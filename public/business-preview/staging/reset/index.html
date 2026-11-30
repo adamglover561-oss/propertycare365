@@ -1,0 +1,24 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>PC360 Business — reset password</title><style>body{margin:0;background:#f4f8f7;color:#142e40;font:16px/1.5 system-ui,sans-serif}main{max-width:520px;margin:auto;padding:22px}section{padding:18px;background:white;border:1px solid #cbdcd8;border-radius:14px}label{display:grid;gap:6px;margin:12px 0}input,button{font:inherit;padding:12px;border-radius:9px;border:1px solid #9db8b4}button{background:#087f75;color:white;cursor:pointer}button:disabled{opacity:.6}a{color:#087f75}[hidden]{display:none!important}</style></head><body><main><h1>Reset your Business password</h1><p>Testing accounts only. This does not change your domestic account.</p><p id="status" role="status" aria-live="polite">Loading…</p><section id="request" hidden><form id="request-form"><label>Registered email<input name="email" type="email" autocomplete="email" required></label><button>Send reset email</button></form></section><section id="change" hidden><form id="change-form"><label>New password<input name="password" type="password" autocomplete="new-password" minlength="12" required></label><label>Confirm new password<input name="confirm" type="password" autocomplete="new-password" minlength="12" required></label><button>Save new password</button></form></section><p><a href="../">Return to business sign in</a></p><script type="module">
+const config={"projectUrl":"https://enswcgozxupywqxpvits.supabase.co","publishableKey":"sb_publishable_fuun0JPPt9y7Eue4euQv7Q_1wFzl2gc"};
+const expectedOrigin="https://propertycare360-business-testing.onrender.com";
+const redirectTo=expectedOrigin+"/business-preview/staging/reset/";
+const $=s=>document.querySelector(s), status=t=>$('#status').textContent=t;
+let client=null,ready=false,busy=false;
+async function perform(form,fn){if(busy)return;busy=true;const b=form.querySelector('button');b.disabled=true;try{await fn();}catch{status('The request could not be completed. Try again or contact the administrator.');}finally{busy=false;b.disabled=false;}}
+const params=new URLSearchParams(location.hash.slice(1));const recovery=params.get('type')==='recovery'&&params.has('access_token')&&params.has('refresh_token');const failed=params.has('error')||params.has('error_code');
+try{
+ if(location.origin!==expectedOrigin)throw Error('Wrong origin');
+ const {createClient}=await import('https://esm.sh/@supabase/supabase-js@2.57.4');
+ client=createClient(config.projectUrl,config.publishableKey,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+ if(recovery){
+ const access_token=params.get('access_token'),refresh_token=params.get('refresh_token');
+ history.replaceState(null,'',location.pathname);
+ const {data,error}=await client.auth.setSession({access_token,refresh_token});
+ if(error||!data.session)throw Error('Invalid recovery session');
+ const {data:{user},error:ue}=await client.auth.getUser();if(ue||!user)throw Error('Invalid user');
+ ready=true;$('#change').hidden=false;status('Choose a new password with at least 12 characters.');
+ }else{if(location.hash)history.replaceState(null,'',location.pathname);$('#request').hidden=false;status(failed?'This reset link is invalid or expired. Request a new one.':'Enter the email address you registered with.');}
+}catch{if(location.hash)history.replaceState(null,'',location.pathname);$('#request').hidden=!client;status('Unable to open the recovery session. Request a fresh reset email if available.');}
+$('#request-form').addEventListener('submit',e=>{e.preventDefault();if(!client)return;const f=e.currentTarget;perform(f,async()=>{const {error}=await client.auth.resetPasswordForEmail(f.elements.email.value.trim(),{redirectTo});status(error?'Reset email request failed. Check the address or try later.':'If the account exists, a reset email has been requested. Open the newest email.');});});
+$('#change-form').addEventListener('submit',e=>{e.preventDefault();if(!client||!ready)return;const f=e.currentTarget,p=f.elements.password.value;if(p!==f.elements.confirm.value){status('Passwords do not match.');return;}perform(f,async()=>{const {error}=await client.auth.updateUser({password:p});if(error){status('Password update failed. Request a new link if needed.');return;}ready=false;f.reset();$('#change').hidden=true;const {error:signout}=await client.auth.signOut({scope:'global'});status(signout?'Password changed. Session sign-out reported an error; close this page.':'Password changed. Return to sign in using your new password.');});});
+</script></main></body></html>
