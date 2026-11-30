@@ -84,7 +84,7 @@
 <div class="card"><h3 class="section-title">Your appointment requests</h3><div id="bookingList" class="list"></div></div>
 </section>
 
-<section id="reportsPage" class="hidden"><div class="card"><h3 class="section-title">Reports</h3><div id="reportList" class="list"></div></div></section>
+<section id="reportsPage" class="hidden"><div class="card"><h3 class="section-title">Property passport &amp; reports</h3><p class="muted small">Your recorded service and inspection findings, organised by property. Reports reflect the work performed on the date shown; they are not a guarantee of safety or future condition.</p><div class="field" style="margin-bottom:12px"><label for="reportPropertyFilter">Show reports for</label><select id="reportPropertyFilter"><option value="">All your properties</option></select></div><div id="reportList" class="list"></div></div></section>
 <section id="billingPage" class="hidden"><div class="card"><h3 class="section-title">Billing</h3><div class="notice">Payments are processed securely by Stripe. Card details are never stored in this app.</div><div id="billingList" class="list" style="margin-top:12px"></div></div></section>
 </main>
 </div>
@@ -278,8 +278,31 @@ function render(){el("statProperties").textContent=state.properties.length;el("s
     const sync=j.calendar_sync_status||"pending";
     const label=sync==="synced"?"confirmed":sync==="conflict"?"time unavailable":sync==="error"?"needs attention":"checking calendar";
     return '<div class="item"><div class="row"><div><h4>'+esc(j.title)+'</h4><div class="muted small">'+esc(p?.property_name||p?.address_line1||"Property")+' · '+new Date(j.scheduled_for).toLocaleString("en-GB")+'</div><div class="small" style="margin-top:5px">'+esc(j.description||"")+'</div></div>'+statusTag(label)+'</div></div>';
-  }).join(""):'<div class="empty">No appointment requests yet.</div>';el("jobList").innerHTML=state.jobs.length?state.jobs.map(j=>'<div class="item"><div class="row"><div><h4>'+esc(j.title)+'</h4><div class="muted small">'+esc(j.description||"")+'</div><div class="muted small">'+fmtDate(j.created_at)+"</div></div>"+statusTag(j.status)+"</div></div>").join(""):'<div class="empty">No jobs or call-outs yet.</div>';el("reportList").innerHTML=state.reports.length?state.reports.map(r=>'<div class="item"><h4>'+esc(r.report_type)+'</h4><div class="muted small">'+esc(r.summary||"")+'</div><div class="small" style="margin-top:6px">'+fmtDate(r.created_at)+(r.storage_path?'<button class="btn secondary openReport" data-id="'+esc(r.id)+'" style="margin-top:8px">Open report</button>':r.file_url?' · <a href="'+esc(r.file_url)+'" target="_blank">Open report</a>':"")+"</div></div>").join(""):'<div class="empty">Reports will appear here after inspections, services and completed jobs.</div>';el("billingList").innerHTML=state.billing.length?state.billing.map(b=>'<div class="item"><div class="row"><div><h4>'+esc(b.description||"Payment")+'</h4><div class="muted small">'+fmtDate(b.created_at)+" · "+fmtMoney(b.amount_pence)+"</div></div>"+statusTag(b.status)+"</div>"+(b.hosted_invoice_url?'<div style="margin-top:8px"><a href="'+esc(b.hosted_invoice_url)+'" target="_blank">View Stripe invoice</a></div>':"")+"</div>").join(""):'<div class="empty">No billing activity yet.</div>';}
+  }).join(""):'<div class="empty">No appointment requests yet.</div>';el("jobList").innerHTML=state.jobs.length?state.jobs.map(j=>'<div class="item"><div class="row"><div><h4>'+esc(j.title)+'</h4><div class="muted small">'+esc(j.description||"")+'</div><div class="muted small">'+fmtDate(j.created_at)+"</div></div>"+statusTag(j.status)+"</div></div>").join(""):'<div class="empty">No jobs or call-outs yet.</div>';renderPassport();el("billingList").innerHTML=state.billing.length?state.billing.map(b=>'<div class="item"><div class="row"><div><h4>'+esc(b.description||"Payment")+'</h4><div class="muted small">'+fmtDate(b.created_at)+" · "+fmtMoney(b.amount_pence)+"</div></div>"+statusTag(b.status)+"</div>"+(b.hosted_invoice_url?'<div style="margin-top:8px"><a href="'+esc(b.hosted_invoice_url)+'" target="_blank">View Stripe invoice</a></div>':"")+"</div>").join(""):'<div class="empty">No billing activity yet.</div>';}
 
+function renderPassport(){
+  const filter=el("reportPropertyFilter");
+  const selected=filter.value;
+  filter.replaceChildren(new Option("All your properties",""));
+  for(const p of state.properties)filter.add(new Option(p.property_name||p.address_line1||"Property",p.id));
+  filter.value=state.properties.some(p=>p.id===selected)?selected:"";
+  const reports=state.reports.filter(r=>!filter.value||r.property_id===filter.value);
+  const list=el("reportList");
+  list.replaceChildren();
+  if(!reports.length){const empty=document.createElement("div");empty.className="empty";empty.textContent="No reports for this selection yet.";list.append(empty);return;}
+  for(const report of reports){
+    const p=state.properties.find(x=>x.id===report.property_id);
+    const item=document.createElement("div");item.className="item";
+    const title=document.createElement("h4");title.textContent=report.report_type||"Report";
+    const meta=document.createElement("div");meta.className="muted small";meta.textContent=(p?.property_name||p?.address_line1||"Property record")+" · "+fmtDate(report.created_at);
+    const summary=document.createElement("div");summary.className="small";summary.style.whiteSpace="pre-wrap";summary.style.overflowWrap="anywhere";summary.style.marginTop="8px";summary.textContent=report.summary||"";
+    item.append(title,meta,summary);
+    if(report.storage_path){const button=document.createElement("button");button.type="button";button.className="btn secondary openReport";button.dataset.id=report.id;button.style.marginTop="8px";button.textContent="Open report";item.append(button);}
+    else if(report.file_url){try{const url=new URL(report.file_url,location.origin);if(url.protocol==="https:"){const link=document.createElement("a");link.href=url.href;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Open report";link.style.display="block";link.style.marginTop="8px";item.append(link);}}catch{}}
+    list.append(item);
+  }
+}
+el("reportPropertyFilter").addEventListener("change",renderPassport);
 el("reportList").addEventListener("click",async event=>{
   const button=event.target.closest(".openReport");
   if(!button)return;
