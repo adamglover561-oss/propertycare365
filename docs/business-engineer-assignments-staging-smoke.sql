@@ -1,12 +1,12 @@
--- Execute only against isolated Commercial staging after deployment.
--- Uses synthetic rows and rolls back the transaction, with no authentication email sent.
+-- Execute only against isolated Commercial staging after both feature migrations.
+-- Uses synthetic rows and rolls back; no authentication email sent.
 begin;
 
 insert into auth.users(id) values ('a65e02b4-0000-4000-8000-000000000001'),('a65e02b4-0000-4000-8000-000000000002'),('a65e02b4-0000-4000-8000-000000000003'),('a65e02b4-0000-4000-8000-000000000004');
 insert into public.pc360_business_orgs(id,name) values ('a65e02b4-0000-4000-8000-000000000010','Fictional rollback-only QA park'),('a65e02b4-0000-4000-8000-000000000011','Fictional unrelated QA park');
 insert into public.pc360_business_members(org_id,user_id,role) values ('a65e02b4-0000-4000-8000-000000000010','a65e02b4-0000-4000-8000-000000000001','manager'),('a65e02b4-0000-4000-8000-000000000011','a65e02b4-0000-4000-8000-000000000003','manager');
 insert into public.pc360_business_operators(user_id) values ('a65e02b4-0000-4000-8000-000000000002');
-insert into public.pc360_business_properties(id,org_id,name,property_type,fuel) values ('a65e02b4-0000-4000-8000-000000000020','a65e02b4-0000-4000-8000-000000000010','Fictional Caravan A1','holiday_let','lpg'),('a65e02b4-0000-4000-8000-000000000021','a65e02b4-0000-4000-8000-000000000010','Fictional Shared Shower Block','commercial','unknown');
+insert into public.pc360_business_properties(id,org_id,name,property_type,fuel) values ('a65e02b4-0000-4000-8000-000000000020','a65e02b4-0000-4000-8000-000000000010','Fictional Caravan A1','caravan','lpg'),('a65e02b4-0000-4000-8000-000000000021','a65e02b4-0000-4000-8000-000000000010','Fictional Shared Shower Block','shared_facility','unknown');
 
 insert into public.pc360_business_engineers values ('a65e02b4-0000-4000-8000-000000000004','Fictional Engineer');
 set local role authenticated;
