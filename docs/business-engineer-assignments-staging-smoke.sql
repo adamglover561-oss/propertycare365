@@ -1,5 +1,5 @@
--- Execute only against isolated Commercial staging after both feature migrations.
--- Uses synthetic rows and rolls back; no authentication email sent.
+-- Execute only against isolated Commercial staging after all three feature migrations.
+-- Uses synthetic rows and rolls back; no authentication email or job alert sent.
 begin;
 
 insert into auth.users(id) values ('a65e02b4-0000-4000-8000-000000000001'),('a65e02b4-0000-4000-8000-000000000002'),('a65e02b4-0000-4000-8000-000000000003'),('a65e02b4-0000-4000-8000-000000000004');
@@ -53,6 +53,17 @@ set local "request.jwt.claims" = '{"sub":"a65e02b4-0000-4000-8000-000000000003",
 do $q$ begin if exists(select 1 from public.pc360_business_jobs where org_id='a65e02b4-0000-4000-8000-000000000010') then raise exception 'Different park saw fixture jobs'; end if; end $q$;
 set local "request.jwt.claims" = '{"sub":"a65e02b4-0000-4000-8000-000000000001","role":"authenticated"}';
 do $q$ begin if (select count(*) from public.pc360_business_jobs where org_id='a65e02b4-0000-4000-8000-000000000010' and status='Completed' and completed_at is not null)<>2 then raise exception 'Park manager must see completed caravan and block jobs'; end if; end $q$;
+reset role;
+do $q$ begin
+ if (select count(*) from pc360_internal.job_alert_outbox a join public.pc360_business_jobs j on j.id=a.job_id where j.org_id='a65e02b4-0000-4000-8000-000000000010' and a.event_type='maintenance_requested' and a.state='pending' and a.attempts=0 and a.provider_ref is null)<>2 then
+   raise exception 'Exactly one undelivered alert must be queued for each new report';
+ end if;
+ if has_schema_privilege('authenticated','pc360_internal','USAGE')
+   or has_table_privilege('authenticated','pc360_internal.job_alert_outbox','SELECT')
+   or has_table_privilege('anon','pc360_internal.job_alert_outbox','SELECT') then
+   raise exception 'Client roles must not see the alert outbox';
+ end if;
+end $q$;
 rollback;
-select 'PASS: scoped role, both completions, quote approval required, other park blocked, rollback' result,
+select 'PASS: scoped role, both completions, quote approval required, other park blocked, 2 private alerts queued without delivery, rollback' result,
  (select count(*) from auth.users where id='a65e02b4-0000-4000-8000-000000000004') as fixture_engineers_remaining;
