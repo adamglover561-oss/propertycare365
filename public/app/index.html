@@ -97,24 +97,15 @@ const SUPABASE_URL="https://zwehrboymqtmzrqucyyc.supabase.co";
 const SUPABASE_KEY="sb_publishable_L6cuXJdswjOHnXA0Sl9_2g_K3iTrL31";
 const AUTH_STORAGE_KEY="sb-"+new URL(SUPABASE_URL).hostname.split(".")[0]+"-auth-token";
 const supabase=createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{storageKey:AUTH_STORAGE_KEY}});
-function capturePartnerReferral(){
-  const params=new URLSearchParams(location.search);
+function pc360Referral(search,origin,pathname){
+  const params=new URLSearchParams(search);
   const ref=(params.get("ref")||"").trim().toLowerCase().replace(/[^a-z0-9_-]/g,"").slice(0,80);
-  const partner=(params.get("partner")||"").trim().slice(0,120);
-  if(ref){
-    localStorage.setItem("pc360_partner_ref",ref);
-    if(partner) localStorage.setItem("pc360_partner_name",partner);
-    if(!localStorage.getItem("pc360_partner_first_url")) localStorage.setItem("pc360_partner_first_url",location.href);
-  }
+  const partner=ref?(params.get("partner")||"").trim().slice(0,120):"";
+  return {partner_ref:ref,partner_name:partner,partner_first_url:ref?origin+pathname+"?ref="+encodeURIComponent(ref):""};
 }
-function partnerReferral(){
-  return {
-    partner_ref:(localStorage.getItem("pc360_partner_ref")||"").slice(0,80),
-    partner_name:(localStorage.getItem("pc360_partner_name")||"").slice(0,120),
-    partner_first_url:(localStorage.getItem("pc360_partner_first_url")||"").slice(0,500)
-  };
-}
-capturePartnerReferral();
+// Snapshot the explicit referral for this signup page. No marketing storage before consent.
+const signupReferral=pc360Referral(location.search,location.origin,location.pathname);
+function partnerReferral(){return {...signupReferral};}
 const el=id=>document.getElementById(id);
 let state={user:null,customer:null,properties:[],subscriptions:[],covers:[],plans:[],jobs:[],reports:[],billing:[],balances:[]};
 

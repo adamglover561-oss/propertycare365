@@ -68,6 +68,7 @@ button,input,select,textarea{font:inherit}.wrap{max-width:1180px;margin:0 auto;p
 <div class="stat"><strong id="nCovered">0</strong><span>Covered properties</span></div>
 </div>
 <div class="card" style="margin-top:14px"><h3 class="section-title">Incoming work</h3><div id="incomingJobs"></div></div>
+<div class="card"><h3 class="section-title">Marketing performance</h3><p class="muted small">All-time registered customer accounts by original referral, including archived accounts but excluding known internal/demo accounts. Paid means a positive paid GBP subscription invoice is recorded; active monthly revenue is gross recurring plan value, not profit. Unknown sources stay unknown.</p><div id="marketingResults" aria-live="polite">Loading marketing performance…</div></div>
 <div class="card"><h3 class="section-title">Recent customers</h3><div id="recentCustomers"></div></div>
 </section>
 
@@ -368,6 +369,26 @@ async function load(){
   for(const q of qs)if(q.error)throw q.error;
   [s.customers,s.properties,s.subscriptions,s.covers,s.jobs,s.reports,s.billing,s.plans,s.leads,s.deletions,s.balances]=qs.map(q=>q.data||[]);
   render();
+  void loadMarketing();
+}
+let marketingRequest=0;
+async function loadMarketing(){
+  const request=++marketingRequest;
+  const target=el("marketingResults");
+  try{
+    const {data,error}=await supabase.rpc("pc360_marketing_summary");
+    if(request!==marketingRequest)return;
+    if(error)throw error;
+    const rows=data||[];
+    target.innerHTML=rows.length?rows.map(r=>{
+      const registered=Number(r.registrations)||0,paid=Number(r.paying_customers)||0;
+      const conversion=registered?(100*paid/registered).toFixed(1)+"%":"—";
+      return '<div class="item"><h4>'+esc(r.source)+'</h4><div class="muted small">'+registered+' registrations · '+paid+' paying customers · '+conversion+' conversion</div><div>'+esc(money(Number(r.active_mrr_pence)||0))+' active monthly revenue</div></div>';
+    }).join(""):'<div class="empty">No marketing data yet.</div>';
+  }catch(error){
+    if(request===marketingRequest)target.textContent="Marketing report unavailable; the database update may still be pending.";
+    console.warn("Marketing report unavailable",error);
+  }
 }
 function options(){
   const ps=s.properties.map(p=>'<option value="'+esc(p.id)+'">'+esc(propLabel(p))+"</option>").join("");

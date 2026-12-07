@@ -15,24 +15,21 @@
 <section class="section"><div class="card app-download"><div><span class="eyebrow">Property Care 360 app</span><h2 style="margin:0 0 8px">Keep every property in your pocket.</h2><p class="muted" style="margin:0">Install Property Care 360 on your phone for quick access to properties, bookings, breakdown requests, reports and billing.</p><div class="app-buttons"><button id="installAndroid" class="store-btn" type="button"><span class="store-icon">A</span><span class="store-copy"><small>INSTALL FOR</small><strong>Android</strong></span></button><a class="store-btn" href="https://apps.apple.com/gb/app/id6819398331"><span class="store-icon" aria-hidden="true"></span><span class="store-copy"><small>Download on the</small><strong>App Store</strong></span></a></div></div><div class="store-note"><strong>Free to download on iPhone.</strong><p>Membership is paid separately. On Android, use the install button or open Property Care 360 in your browser.</p><p style="margin-top:9px"><a href="/app/">Open Property Care 360 now →</a></p></div></div></section><footer style="padding-top:28px" class="small"><a href="https://adamgloverplumbingandheating.com/" style="color:#076f67">Adam Glover Plumbing & Heating</a> · <a href="mailto:adamglover561@gmail.com" style="color:#076f67">adamglover561@gmail.com</a> · <a href="/terms/" style="color:#076f67">Terms</a> · <a href="/privacy/" style="color:#076f67">Privacy</a> · <a href="/support/" style="color:#076f67">Support</a> · <a href="/delete-account/" style="color:#076f67">Delete account</a></footer>
 </div><script>
 (function(){
-  const params=new URLSearchParams(location.search);
+function pc360Referral(search,origin,pathname){
+  const params=new URLSearchParams(search);
   const ref=(params.get("ref")||"").trim().toLowerCase().replace(/[^a-z0-9_-]/g,"").slice(0,80);
-  const partner=(params.get("partner")||"").trim().slice(0,120);
-  if(ref){
-    localStorage.setItem("pc360_partner_ref",ref);
-    localStorage.setItem("pc360_partner_first_url",location.href);
-    if(partner) localStorage.setItem("pc360_partner_name",partner);
-  }
-  const savedRef=localStorage.getItem("pc360_partner_ref")||"";
-  const savedName=localStorage.getItem("pc360_partner_name")||"";
-  if(savedRef){
-    document.querySelectorAll('a[href="/app/"]').forEach(a=>{
-      const u=new URL(a.getAttribute("href"),location.origin);
-      u.searchParams.set("ref",savedRef);
-      if(savedName) u.searchParams.set("partner",savedName);
-      a.setAttribute("href",u.pathname+u.search);
-    });
-  }
+  const partner=ref?(params.get("partner")||"").trim().slice(0,120):"";
+  return {partner_ref:ref,partner_name:partner,partner_first_url:ref?origin+pathname+"?ref="+encodeURIComponent(ref):""};
+}
+  const source=pc360Referral(location.search,location.origin,location.pathname);
+  if(!source.partner_ref)return;
+  document.querySelectorAll("a[href]").forEach(a=>{
+    const u=new URL(a.getAttribute("href"),location.origin);
+    if(u.origin!==location.origin||!["/app/","/app"].includes(u.pathname))return;
+    u.searchParams.set("ref",source.partner_ref);
+    if(source.partner_name)u.searchParams.set("partner",source.partner_name);
+    a.setAttribute("href",u.pathname+u.search+u.hash);
+  });
 })();
 </script><script>
 let pc360InstallPrompt=null;
