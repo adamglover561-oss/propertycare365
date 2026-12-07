@@ -49,3 +49,9 @@ test("integration contracts preserved",()=>{
  assert.doesNotMatch(homeBlock,/localStorage|sessionStorage/);
  assert.doesNotMatch(appBlock,/localStorage|sessionStorage/);
 });
+
+test('verified MRR requires exact invoice subscription identity',()=>{
+ assert.match(sql,/pp\.attribution_stripe_subscription_id=s\.stripe_subscription_id/);
+ const webhook=fs.readFileSync('supabase/functions/stripe-webhook/index.ts','utf8');
+ assert.match(webhook,/attribution_stripe_subscription_id: stripeSubscriptionId/);
+});

@@ -351,6 +351,11 @@ async function processInvoice(invoice: Record<string, any>, paid: boolean) {
       currency: invoice.currency || "gbp",
       status: paid ? "paid" : "failed",
       invoice_sync_status: "sent",
+      // Only the signed invoice event establishes the exact subscription identity.
+      ...(subscriptionDbId && stripeSubscriptionId && propertyId ? {
+        attribution_stripe_subscription_id: stripeSubscriptionId,
+        customer_id: customerId, property_id: propertyId
+      } : {}),
       hosted_invoice_url: invoice.hosted_invoice_url || null,
       updated_at: new Date().toISOString()
     })
@@ -368,6 +373,9 @@ async function processInvoice(invoice: Record<string, any>, paid: boolean) {
       currency: invoice.currency || "gbp",
       status: paid ? "paid" : "failed",
       invoice_sync_status: "sent",
+      ...(subscriptionDbId && stripeSubscriptionId && propertyId ? {
+        attribution_stripe_subscription_id: stripeSubscriptionId
+      } : {}),
       description: paid ? "Property Care 360 subscription payment" : "Property Care 360 subscription payment failed",
       hosted_invoice_url: invoice.hosted_invoice_url || null
     });
