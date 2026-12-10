@@ -282,25 +282,34 @@ async function ownerJobs(page=0){if(!isOperator)return;await Promise.all([refres
 function resetFaultAlertWatch(){
  currentAlertWatch++;const p=$('#fault-alert-delivery');p.hidden=true;p.replaceChildren();
 }
-async function faultReference(payload){
+async function faultStorageKey(payload){
  const {data:{user},error}=await client.auth.getUser();
  if(error||!user?.id)throw Error('Verified session required');
  const bytes=new TextEncoder().encode(JSON.stringify([user.id,payload]));
  const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('');
- const storageKey='pc360-fault-pending-v1:'+digest;
- let id=localStorage.getItem(storageKey);
- if(!id||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)){id=crypto.randomUUID();localStorage.setItem(storageKey,id);}
- return {storageKey,id};
+ return 'pc360-fault-pending-v1:'+digest;
+}
+async function coordinatedFault(storageKey,payload,form,{locks,storage,uuid,ask,rpc,notice}){
+ if(!locks||typeof locks.request!=='function'){notice('Secure cross-tab request coordination is unavailable. Use an updated browser or contact maintenance directly. No request sent.');return null;}
+ try{return await locks.request(storageKey,async()=>{
+  const previous=storage.getItem(storageKey)||'';
+  const confirmed=previous.startsWith('confirmed:');
+  const oldId=confirmed?previous.slice(10):previous;
+  const valid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(oldId);
+  let id=valid?oldId:uuid();
+  if(valid&&confirmed&&ask('A matching request has already been recorded. Select OK only if this is a separate new fault; Cancel rechecks the existing reference.'))id=uuid();
+  storage.setItem(storageKey,id);
+  let result;
+  try{result=await rpc({p_request:id,...payload});}catch{notice('Submission not confirmed. Keep the same details and retry on this device; the same reference will be reused. For urgency contact maintenance directly.');return null;}
+  if(result!==id){notice('Submission not confirmed. Keep the same details and retry; contact maintenance if necessary.');return null;}
+  try{storage.setItem(storageKey,'confirmed:'+id);}catch{/* pending reference remains safe to replay */}
+  form.reset();return id;
+ });}catch{notice('Could not complete request confirmation. Check your history before retrying; contact maintenance for urgent issues.');return null;}
 }
 async function submitFaultOnce(form,payload){
- let ref;
- try{ref=await faultReference(payload);}catch{message('Request not sent. Secure reference storage or sign-in is unavailable. Reconnect and try again.');return null;}
- let id;
- try{id=await call('pc360_ss_report_fault_once',{p_request:ref.id,...payload});}catch{message('Submission not confirmed. Keep the same details and retry on this device; the same reference will be reused. For urgency contact maintenance directly.');return null;}
- if(id!==ref.id){message('Submission not confirmed. Keep the same details and retry; contact maintenance if necessary.');return null;}
- try{if(localStorage.getItem(ref.storageKey)===ref.id)localStorage.removeItem(ref.storageKey);}catch{/* confirmed job; stale key safely replays */}
- form.reset();
- return id;
+ let storageKey;
+ try{storageKey=await faultStorageKey(payload);}catch{message('Request not sent. Secure reference storage or sign-in is unavailable. Reconnect and try again.');return null;}
+ return coordinatedFault(storageKey,payload,form,{locks:navigator.locks,storage:localStorage,uuid:()=>crypto.randomUUID(),ask:confirm,rpc:params=>call('pc360_ss_report_fault_once',params),notice:message});
 }
 function watchFaultAlertDelivery(){const p=$('#fault-alert-delivery');p.hidden=false;p.textContent='Request recorded. Email delivery and engineer attendance are not confirmed. For an urgent issue use your agreed direct maintenance contact.';}
 $('#job-form').addEventListener('submit',e=>{e.preventDefault();if(!client||role()!=='manager'||busy)return;const f=e.currentTarget,issue=f.elements.issue.value.trim(),property=f.elements.property.value;if(!issue||!currentProperties.some(p=>p.id===property))return;const payload={p_property:property,p_issue:issue,p_impact:f.elements.impact.value,p_org:$('#org').value,p_guest_arrival:f.elements.arrival.value||null,p_model:f.elements.model.value.trim()||null,p_code:f.elements.code.value.trim()||null,p_context:f.elements.context.value.trim()||null};run(async()=>{const id=await submitFaultOnce(f,payload);if(!id)return;const saved='Request saved. Reference: '+id+'. Attendance is not confirmed.';message(saved);watchFaultAlertDelivery(id);try{await Promise.all([customerJobs(),loadParkReadiness($('#org').value)]);}catch{message(saved+' Refresh the dashboard; do not submit the same request again.');return;}message(saved);});});
