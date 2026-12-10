@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "status": "draft_not_for_sale",
+  "currency": "GBP",
+  "billing_interval": "month",
+  "prices_vat_treatment": "to_be_confirmed_before_quote",
+  "public_enrolment": false,
+  "billing_enabled": false,
+  "default_assignment": null,
+  "tiers": [
+    {
+      "id": "essential",
+      "name": "360 Essential",
+      "monthly_price_pence": 4900,
+      "property_limit": 25,
+      "maintenance_contract_required": false,
+      "capabilities": [
+        "property_portfolio",
+        "staff_fault_reporting",
+        "job_tracking",
+        "service_reminders",
+        "maintenance_history"
+      ],
+      "physical_work": "separately_quoted"
+    },
+    {
+      "id": "professional",
+      "name": "360 Professional",
+      "monthly_price_pence": 9900,
+      "property_limit": 100,
+      "maintenance_contract_required": false,
+      "inherits": "essential",
+      "capabilities": [
+        "engineer_assignment",
+        "guestready",
+        "photo_evidence",
+        "cost_reporting"
+      ],
+      "physical_work": "separately_quoted"
+    },
+    {
+      "id": "complete",
+      "name": "360 Complete",
+      "monthly_price_pence": null,
+      "property_limit": null,
+      "maintenance_contract_required": true,
+      "inherits": "professional",
+      "capabilities": [
+        "contracted_servicing",
+        "contracted_preventative_maintenance",
+        "contracted_callouts",
+        "contracted_response_terms",
+        "account_management"
+      ],
+      "physical_work": "only_as_specified_in_signed_contract"
+    },
+    {
+      "id": "enterprise",
+      "name": "360 Enterprise",
+      "monthly_price_pence": null,
+      "property_limit": null,
+      "maintenance_contract_required": false,
+      "inherits": "professional",
+      "capabilities": [
+        "multi_site",
+        "contracted_onboarding",
+        "contracted_support"
+      ],
+      "physical_work": "separately_quoted_unless_signed_maintenance_contract"
+    }
+  ],
+  "contract_requirements": [
+    "service_area",
+    "asset_inventory",
+    "annual_service_scope",
+    "callout_allowance",
+    "included_labour",
+    "parts_exclusions",
+    "out_of_hours_terms",
+    "response_targets_not_guaranteed_attendance",
+    "additional_work_rates",
+    "vat",
+    "renewal_and_cancellation"
+  ],
+  "release_requirements": [
+    "verified_customer_isolation",
+    "server_side_org_entitlements",
+    "atomic_property_limit_enforcement",
+    "verified_billing_webhooks_and_reconciliation",
+    "existing_customer_data_export_and_access_on_downgrade",
+    "verified_mobile_and_notification_workflows",
+    "approved_terms_and_pricing"
+  ],
+  "rules": [
+    "Role and property authorization always precede plan entitlements.",
+    "Safety reporting and access to existing job history must not be blocked solely by plan limits or payment state; handle delinquency and termination through agreed policy.",
+    "Never derive entitlement from client-supplied price, tier, or unverified checkout success.",
+    "No automatic upgrade, customer charge or plan assignment from this draft.",
+    "Do not offer unlimited physical work. All physical obligations require written scope and validated capacity.",
+    "Do not publish or enable any plan before explicit release approval."
+  ]
+}
