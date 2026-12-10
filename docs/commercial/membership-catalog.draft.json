@@ -1,9 +1,9 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "status": "draft_not_for_sale",
   "currency": "GBP",
   "billing_interval": "month",
-  "prices_vat_treatment": "to_be_confirmed_before_quote",
+  "prices_vat_treatment": "illustrative_excluding_vat_where_applicable_not_approved_for_sale",
   "public_enrolment": false,
   "billing_enabled": false,
   "default_assignment": null,
@@ -11,7 +11,7 @@
     {
       "id": "essential",
       "name": "360 Essential",
-      "monthly_price_pence": 4900,
+      "monthly_price_pence": 2900,
       "property_limit": 25,
       "maintenance_contract_required": false,
       "capabilities": [
@@ -24,9 +24,19 @@
       "physical_work": "separately_quoted"
     },
     {
+      "id": "essential_plus",
+      "name": "360 Essential Plus",
+      "monthly_price_pence": 4900,
+      "property_limit": 50,
+      "maintenance_contract_required": false,
+      "inherits": "essential",
+      "capabilities": [],
+      "physical_work": "separately_quoted"
+    },
+    {
       "id": "professional",
       "name": "360 Professional",
-      "monthly_price_pence": 9900,
+      "monthly_price_pence": 7900,
       "property_limit": 100,
       "maintenance_contract_required": false,
       "inherits": "essential",
@@ -98,5 +108,23 @@
     "No automatic upgrade, customer charge or plan assignment from this draft.",
     "Do not offer unlimited physical work. All physical obligations require written scope and validated capacity.",
     "Do not publish or enable any plan before explicit release approval."
-  ]
+  ],
+  "draft_quote_simulator": {
+    "status": "fictional_testing_only",
+    "path": "public/business-preview/membership-builder/index.html",
+    "standard_annual_service_pence": {
+      "gas": 8500,
+      "lpg": 8500,
+      "oil": 13000,
+      "cylinder": 9000
+    },
+    "annual_callout_unit_pence": 7500,
+    "annual_callout_limit": 20,
+    "property_limit": 100,
+    "per_property_per_asset_limit": 20,
+    "monthly_rounding": "ceil_to_penny",
+    "manual_review": "unconfirmed service area, oversized, unusual or poor-condition appliances, outside standard limits",
+    "billing_enabled": false,
+    "authoritative_server_pricing": false
+  }
 }
