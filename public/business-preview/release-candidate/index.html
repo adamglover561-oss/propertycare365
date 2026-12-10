@@ -272,16 +272,48 @@ async function customerJobs(trail=[]){
 }
 async function refreshNotificationHealth(){if(!isOperator)return;const panel=$('#notification-health');panel.replaceChildren();const [legacy,current]=await Promise.all([client.rpc('pc360_commercial_admin_notification_health'),client.rpc('pc360_notify_admin_health')]);for(const [label,result] of [['Scheduled worker — new records',current],['Historical test records',legacy]]){panel.append(make('h3',label));if(result.error){panel.append(make('p','Notification status unavailable. Do not assume alerts were sent.'));continue;}for(const r of result.data||[]){panel.append(make('p',r.kind+' — '+r.state.replaceAll('_',' ')+': '+r.total));}if(!result.data?.length)panel.append(make('p','No notification records.'));}panel.append(make('small','Provider acceptance is not proof of inbox delivery. Scheduled sending is restricted to approved staging routes.'));}
 $('#notification-refresh').addEventListener('click',()=>run(refreshNotificationHealth));
-async function ownerJobs(trail=[]){if(!isOperator)return;await Promise.all([refreshNotificationHealth(),refreshApprovals()]);const list=$('#owner-jobs');const {data:rows,error}=await jobPage(client.from('pc360_business_jobs').select(jobColumns),trail);if(error)throw error;const data=rows.slice(0,jobPageSize);
+const ownerQueueModes={safety:'Safety concerns',leaks:'Active leaks',arrivals:'Guest arrival due or overdue',essential:'Heating / hot water unavailable',all:'All requests'};
+let ownerQueueMode='safety';
+function ownerQueueCutoff(now=new Date()){
+ const day=dateParts(now).slice(0,10);
+ const d=new Date(day+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+2);
+ return d.toISOString().slice(0,10);
+}
+function ownerQueueQuery(query,mode,cutoff){
+ if(mode==='all')return query;
+ query=query.not('status','in','(Completed,Cancelled)');
+ if(mode==='safety')return query.eq('reported_impact','safety_concern');
+ if(mode==='leaks')return query.eq('reported_impact','active_leak');
+ if(mode==='arrivals')return query.lte('guest_arrival',cutoff);
+ if(mode==='essential')return query.eq('reported_impact','heating_hot_water');
+ throw Error('Invalid queue filter');
+}
+async function ownerQueueCounts(cutoff){
+ const results=await Promise.all(Object.keys(ownerQueueModes).filter(k=>k!=='all').map(async mode=>{
+  const result=await ownerQueueQuery(client.from('pc360_business_jobs').select('id',{count:'exact',head:true}),mode,cutoff);
+  return [mode,result.error||!Number.isInteger(result.count)?null:result.count];
+ }));
+ return Object.fromEntries(results);
+}
+function ownerQueueControls(list,mode,counts){
+ const panel=make('section');panel.append(make('h3','Whole-portfolio priority queues'));
+ panel.append(make('p','Each filter searches all permitted jobs, not just the current page. A fault may appear in more than one category. Review safety concerns and active leaks through your agreed emergency procedure; this queue does not dispatch engineers.'));
+ for(const [key,label] of Object.entries(ownerQueueModes)){
+  const suffix=key==='all'?'':counts[key]==null?' — count unavailable':' — '+counts[key];
+  const b=make('button',label+suffix+(key===mode?' (selected)':''));b.type='button';b.setAttribute('aria-pressed',String(key===mode));b.addEventListener('click',()=>run(()=>ownerJobs([],key),{recoverRead:true}));panel.append(b);
+ }
+ list.append(panel);
+}
+async function ownerJobs(trail=[],mode=ownerQueueMode){if(!isOperator)return;if(!Object.hasOwn(ownerQueueModes,mode))throw Error('Invalid queue');await Promise.all([refreshNotificationHealth(),refreshApprovals()]);const list=$('#owner-jobs'),cutoff=ownerQueueCutoff();const [result,counts]=await Promise.all([jobPage(ownerQueueQuery(client.from('pc360_business_jobs').select(jobColumns),mode,cutoff),trail),ownerQueueCounts(cutoff)]);const {data:rows,error}=result;if(error)throw error;const data=rows.slice(0,jobPageSize);
  const ids=[...new Set(data.map(j=>j.property_id))],orgIds=[...new Set(data.map(j=>j.org_id))];let props=[],orgs=[];
  if(ids.length){const [pr,or]=await Promise.all([client.from('pc360_business_properties').select('id,name,postcode').in('id',ids),client.from('pc360_business_orgs').select('id,name').in('id',orgIds)]);if(pr.error||or.error)throw Error('Job lookup failed');props=pr.data;orgs=or.data;}
  const {data:logs,error:le}=ids.length?await client.from('pc360_business_work_logs').select('*').in('job_id',data.map(j=>j.id)):{data:[],error:null};if(le)throw le;
  const totals=logs.reduce((a,l)=>{const m=workTotals(l);return {minutes:a.minutes+m.minutes,cost:a.cost+m.cost,revenue:a.revenue+l.job_revenue_pence};},{minutes:0,cost:0,revenue:0});const summary=$('#pilot-totals');summary.replaceChildren(make('strong','Recorded job costs — '+data.length+' jobs on this page'),make('p','Time: '+(totals.minutes/60).toFixed(2)+' hours · Cost: '+gbp(totals.cost)+' · Job-specific revenue: '+gbp(totals.revenue)),make('small','Excludes membership income and unallocated overhead. Not a profit statement.'));
  const {engineers,assignments}=await assignmentDashboard(data.map(j=>j.id));
- list.replaceChildren(make('h3','Requests on this page'));
- for(const j of [...data].sort((a,b)=>guestFlag(a).rank-guestFlag(b).rank)){const el=jobCard(j,(orgs.find(o=>o.id===j.org_id)?.name||'Business')+' — '+(props.find(p=>p.id===j.property_id)?.name||'Property'));const form=make('form'),sl=make('label','Status'),select=make('select');for(const st of jobStatuses){const o=make('option',st);o.value=st;select.append(o);}select.value=j.status;sl.append(select);const dl=make('label','Appointment (UK time, optional)'),date=make('input');date.type='datetime-local';date.value=j.appointment_at?dateParts(j.appointment_at):'';dl.append(date);const save=make('button','Save job update');form.append(sl,dl);const getProof=proofFields(j,select,form);form.append(save);if(j.completed_at){form.dataset.locked='true';select.disabled=true;date.disabled=true;save.disabled=true;}form.addEventListener('submit',e=>{e.preventDefault();let appointment;try{appointment=toLondonIso(date.value);}catch{message('Choose a valid, unambiguous UK appointment time.');return;}run(async()=>{const {data:updated,error:ue}=await unchangedJob(client.from('pc360_business_jobs').update({status:select.value,appointment_at:appointment,...getProof()}),j).select('id').maybeSingle();if(ue||!updated){message(ue?.code==='23514'?ue.message:'Update could not be confirmed or another user changed the job. Refresh and check before retrying.');return;}try{await ownerJobs(trail);}catch{message('Job status saved. Dashboard refresh failed; do not repeat the update. No notification sent.');return;}message('Job status saved to database. No notification sent.');});});el.append(make('p','Postcode: '+(props.find(p=>p.id===j.property_id)?.postcode||'Not recorded')),form,...(assignmentSupport?[assignmentForm(j,engineers,assignments.find(a=>a.job_id===j.id))]:[]),photoPanel(j,true),quotePanel(j,true),workForm(j,logs.find(l=>l.job_id===j.id)));list.append(el);}
+ ownerQueueMode=mode;list.replaceChildren();ownerQueueControls(list,mode,counts);list.append(make('h3',ownerQueueModes[mode]+' — requests on this page'));
+ for(const j of [...data].sort((a,b)=>guestFlag(a).rank-guestFlag(b).rank)){const el=jobCard(j,(orgs.find(o=>o.id===j.org_id)?.name||'Business')+' — '+(props.find(p=>p.id===j.property_id)?.name||'Property'));const form=make('form'),sl=make('label','Status'),select=make('select');for(const st of jobStatuses){const o=make('option',st);o.value=st;select.append(o);}select.value=j.status;sl.append(select);const dl=make('label','Appointment (UK time, optional)'),date=make('input');date.type='datetime-local';date.value=j.appointment_at?dateParts(j.appointment_at):'';dl.append(date);const save=make('button','Save job update');form.append(sl,dl);const getProof=proofFields(j,select,form);form.append(save);if(j.completed_at){form.dataset.locked='true';select.disabled=true;date.disabled=true;save.disabled=true;}form.addEventListener('submit',e=>{e.preventDefault();let appointment;try{appointment=toLondonIso(date.value);}catch{message('Choose a valid, unambiguous UK appointment time.');return;}run(async()=>{const {data:updated,error:ue}=await unchangedJob(client.from('pc360_business_jobs').update({status:select.value,appointment_at:appointment,...getProof()}),j).select('id').maybeSingle();if(ue||!updated){message(ue?.code==='23514'?ue.message:'Update could not be confirmed or another user changed the job. Refresh and check before retrying.');return;}try{await ownerJobs(trail,mode);}catch{message('Job status saved. Dashboard refresh failed; do not repeat the update. No notification sent.');return;}message('Job status saved to database. No notification sent.');});});el.append(make('p','Postcode: '+(props.find(p=>p.id===j.property_id)?.postcode||'Not recorded')),form,...(assignmentSupport?[assignmentForm(j,engineers,assignments.find(a=>a.job_id===j.id))]:[]),photoPanel(j,true),quotePanel(j,true),workForm(j,logs.find(l=>l.job_id===j.id)));list.append(el);}
  if(!data.length)list.append(make('p','No maintenance requests on this page.'));
- jobPageNav(list,trail,rows.length>jobPageSize,ownerJobs,'Newest requests grouped by page; priority sorted within each page',pageBoundary(data));
+ jobPageNav(list,trail,rows.length>jobPageSize,nextTrail=>ownerJobs(nextTrail,mode),ownerQueueModes[mode]+' — newest first, priority sorted within this page',pageBoundary(data));
 }
 function resetFaultAlertWatch(){
  currentAlertWatch++;const p=$('#fault-alert-delivery');p.hidden=true;p.replaceChildren();
