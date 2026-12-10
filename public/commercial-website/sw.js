@@ -1,0 +1,4 @@
+// Public launcher only; never cache authenticated portal pages or customer records.
+self.addEventListener('install',()=>self.skipWaiting());
+self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
+self.addEventListener('fetch',e=>{if(e.request.mode!=='navigate'||new URL(e.request.url).origin!==self.location.origin)return;e.respondWith(fetch(e.request).catch(()=>new Response('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>PC360 offline</title><body><h1>You are offline</h1><p>Reconnect to access Property Care 360 Commercial. No maintenance request has been submitted.</p><a href="/">Try again</a></body></html>',{headers:{'Content-Type':'text/html; charset=utf-8'}})));});
