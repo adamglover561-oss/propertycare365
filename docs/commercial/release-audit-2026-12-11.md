@@ -65,7 +65,8 @@ The snapshot lock order was reviewed and sequential conflicting claims were test
 - Homepage, pricing, portal, branding assets, manifest, service worker and linked privacy page returned successfully.
 - Browser-calculated four properties with one gas boiler, one oil boiler, two cylinders and ten shared call-outs: **£109.84/month**, no VAT added.
 - Browser confirmed the Continue button beneath the estimate and before the FAQs.
-- Browser confirmed the same selection and price reached the portal, which completed loading to its sign-in screen.
+- Browser confirmed the same selection and price reached the portal, which completed loading to its sign-in screen. After the portal deployment, reloading retained the incoming estimate; Change estimate returned the four properties and £109.84 to the calculator.
+- Browser also loaded the three-property example, refreshed the page, and used Undo example to recover the original four-property £109.84 estimate.
 - Public calculator event-handler checks covered invalid quantities, bulk additions, example replacement/Undo, refresh recovery and keyboard focus after removing a property.
 - Customer billing endpoint denied an unauthenticated request with HTTP 401. Its allowed-origin preflight succeeded; a foreign-origin preflight was denied with HTTP 403.
 - An unsigned request to the unconfigured webhook returned HTTP 503 without changing membership. This demonstrates a closed configuration boundary, not a successful signed webhook.
@@ -107,7 +108,7 @@ Sources reviewed:
 ## Deployment record
 
 - Website branch: `feature/pc360-commercial-website`, commit `f62137601019ab9d7930caaa8ca95ffed2d266f2`, Render deployment `dep-dce7r0c9v7es73a3qhj0`, verified live.
-- Portal branch: `feature/pc360-commercial-production`; this report is committed with the portal update. Deployment verification is recorded in the final owner handover.
+- Portal branch: `feature/pc360-commercial-production`, application commit `0ea0d7410759c7d598f058f6084b61693ca4c108`, Render deployment `dep-dce83ot9fdbs73e5uhg0`, verified live at 23:06 GMT. The served HTML matched the committed release byte for byte. A later documentation-only commit records the verification without changing deployed application code.
 - Applied database migration: `20261211225410_commercial_billing_checkout_and_verified_status`.
 - Edge Functions: `pc360-commercial-billing` version 2 (JWT gateway required), `pc360-commercial-stripe-webhook` version 2 (own signature verification). Both ACTIVE; payment-collection flags remain false.
 - Domestic deployment and Domestic billing products were not modified by this release.
