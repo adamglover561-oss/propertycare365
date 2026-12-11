@@ -144,12 +144,12 @@ async function account(){
  if(isOperator){$('#back-customer').hidden=true;await ownerJobs();$('#account').hidden=true;$('#operator').hidden=false;message('Administrator signed in.');return;}
  if(engineerId&&!members.length&&!validInvite){await showEngineer();return;}
  $('#invite-accept').hidden=!validInvite;
- if(members.length){const {data:orgs,error:e}=await client.from('pc360_business_orgs').select('id,name').in('id',members.map(m=>m.org_id));if(e)throw e;for(const org of orgs){const o=make('option',org.name);o.value=org.id;$('#org').append(o);}$('#owner-portfolio').hidden=false;await portfolio();await loadMembershipDraft(true);
+ if(members.length){const {data:orgs,error:e}=await client.from('pc360_business_orgs').select('id,name').in('id',members.map(m=>m.org_id));if(e)throw e;for(const org of orgs){const o=make('option',org.name);o.value=org.id;$('#org').append(o);}$('#owner-portfolio').hidden=false;await portfolio();await loadMembershipDraft(true);if(incomingEstimateRaw&&role()==='manager'){$('#membership-panel').scrollIntoView({block:'start'});$('#membership-save').focus({preventScroll:true});}
  const tagged=initialHash.get('property');if(tagged&&currentProperties.some(p=>p.id===tagged)&&role()==='manager'){customerView('jobs',false);$('#job-form').elements.property.value=tagged;}
  }
  const locations=await refreshReporter();
  if(!members.length&&!locations.length&&!validInvite&&!engineerId){const approved=await call('pc360_prod_can_create_owner');$('#new-owner').hidden=!approved;message(approved?'Your email is verified. Set up your business.':'Business setup is unavailable for this account. Contact Property Care 360 if you need assistance.');}
- else message('Signed in. Review your permitted properties and requests.');
+ else message(incomingEstimateRaw&&role()==='manager'?'Your estimate is ready. Save it below to keep it in your business account.':'Signed in. Review your permitted properties and requests.');
 }
 async function run(fn){if(busy)return;busy=true;const controls=document.querySelectorAll('button,select');controls.forEach(e=>e.disabled=true);try{await fn();}catch{clear();$('#login').hidden=false;await client.auth.signOut({scope:'local'}).catch(()=>{});message('Operation could not be completed. Sign in again and check permissions.');}finally{busy=false;controls.forEach(e=>{if(!e.closest('form[data-locked="true"]'))e.disabled=false;});if(!$('#operator').hidden)refreshActivity(true);else if(!$('#account').hidden)refreshActivity(false);}}
 async function initialisePortal(){
