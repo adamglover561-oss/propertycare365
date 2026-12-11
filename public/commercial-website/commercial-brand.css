@@ -70,3 +70,14 @@ button:enabled:hover{filter:brightness(.96)}
 .pc360-pricing label:has(>input[type=checkbox]){display:flex;align-items:flex-start;gap:9px}.pc360-pricing label>input[type=checkbox]{margin:3px 0 0}
 .pc360-pricing button{font-weight:700;border-radius:10px}.pc360-pricing footer{padding:20px 0}
 @media(max-width:420px){.pc360-pricing main{padding:22px 16px}.pc360-pricing section{padding:17px}.pc360-pricing .price-preview{padding:17px}.pc360-pricing #continue-estimate{width:100%}}
+
+
+/* Keep calculator correction and example recovery close to the affected controls. */
+.pc360-pricing .quantity-error{display:block;color:#9d251c;font-size:13px;line-height:1.4;font-weight:650;margin-top:5px}
+.pc360-pricing input[aria-invalid="true"]{border-color:#b42318;box-shadow:0 0 0 1px #b42318}
+.pc360-pricing #error{color:#9d251c;font-weight:650;margin-bottom:10px}
+.pc360-pricing #review-quantity-errors{margin-bottom:14px}
+.pc360-pricing #sample-status:not(:empty){padding:10px 12px;background:#edf5f3;border-left:3px solid #087f75;border-radius:6px}
+.pc360-pricing #undo-sample{margin-top:8px}
+.pc360-pricing footer a{min-height:44px}
+.pc360-home footer a{display:inline-flex;align-items:center;min-height:44px}
