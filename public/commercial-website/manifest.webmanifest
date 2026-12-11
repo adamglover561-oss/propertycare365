@@ -1,12 +1,12 @@
 {
   "id": "/",
   "name": "Property Care 360 Commercial",
-  "short_name": "PC360 Business",
-  "description": "Commercial property maintenance portal entry and enquiries.",
+  "short_name": "PC360 Commercial",
+  "description": "Commercial property care for landlords, letting agents and holiday parks in Cornwall.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "theme_color": "#142e40",
+  "theme_color": "#f4f8f7",
   "background_color": "#f4f8f7",
   "icons": [
     {
