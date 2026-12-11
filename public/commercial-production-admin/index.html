@@ -244,7 +244,36 @@ function resetFaultAlertWatch(){
  currentAlertWatch++;const p=$('#fault-alert-delivery');p.hidden=true;p.replaceChildren();
 }
 function watchFaultAlertDelivery(){const p=$('#fault-alert-delivery');p.hidden=false;p.textContent='Request recorded. Email delivery and engineer attendance are not confirmed. For an urgent issue use your agreed direct maintenance contact.';}
-$('#job-form').addEventListener('submit',e=>{e.preventDefault();if(!client||role()!=='manager')return;const f=e.currentTarget,issue=f.elements.issue.value.trim(),property=f.elements.property.value;if(!issue||!currentProperties.some(p=>p.id===property))return;run(async()=>{const {data,error}=await client.from('pc360_business_jobs').insert({org_id:$('#org').value,property_id:property,issue,guest_arrival:f.elements.arrival.value||null,reported_impact:f.elements.impact.value,appliance_model:f.elements.model.value.trim()||null,fault_code:f.elements.code.value.trim()||null,fault_context:f.elements.context.value.trim()||null}).select('id').maybeSingle();if(error||!data){message('Request could not be saved.');return;}f.reset();const saved='Request saved. Reference: '+data.id+'. Attendance is not confirmed.';message(saved);try{await Promise.all([customerJobs(),loadParkReadiness($('#org').value)]);}catch{message(saved+' Refresh the dashboard; do not submit the same request again.');return;}message(saved);watchFaultAlertDelivery(data.id);});});
+async function faultStorageKey(payload){
+ const {data:{user},error}=await client.auth.getUser();
+ if(error||!user?.id)throw Error('Verified session required');
+ const bytes=new TextEncoder().encode(JSON.stringify([user.id,payload]));
+ const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('');
+ return 'pc360-fault-pending-v1:'+digest;
+}
+async function coordinatedFault(storageKey,payload,form,{locks,storage,uuid,ask,rpc,notice}){
+ if(!locks||typeof locks.request!=='function'){notice('Secure cross-tab request coordination is unavailable. Use an updated browser or contact maintenance directly. No request sent.');return null;}
+ try{return await locks.request(storageKey,async()=>{
+  const previous=storage.getItem(storageKey)||'';
+  const confirmed=previous.startsWith('confirmed:');
+  const oldId=confirmed?previous.slice(10):previous;
+  const valid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(oldId);
+  let id=valid?oldId:uuid();
+  if(valid&&confirmed&&ask('A matching request has already been recorded. Select OK only if this is a separate new fault; Cancel rechecks the existing reference.'))id=uuid();
+  storage.setItem(storageKey,id);
+  let result;
+  try{result=await rpc({p_request:id,...payload});}catch{notice('Submission not confirmed. Keep the same details and retry on this device; the same reference will be reused. For urgency contact maintenance directly.');return null;}
+  if(result!==id){notice('Submission not confirmed. Keep the same details and retry; contact maintenance if necessary.');return null;}
+  try{storage.setItem(storageKey,'confirmed:'+id);}catch{/* pending reference remains safe to replay */}
+  form.reset();return id;
+ });}catch{notice('Could not complete request confirmation. Check your history before retrying; contact maintenance for urgent issues.');return null;}
+}
+async function submitFaultOnce(form,payload){
+ let storageKey;
+ try{storageKey=await faultStorageKey(payload);}catch{message('Request not sent. Secure reference storage or sign-in is unavailable. Reconnect and try again.');return null;}
+ try{return await coordinatedFault(storageKey,payload,form,{locks:navigator.locks,storage:localStorage,uuid:()=>crypto.randomUUID(),ask:promptText=>window.confirm(promptText),rpc:params=>call('pc360_ss_report_fault_once',params),notice:message});}catch{message('Secure reference storage is unavailable. Check request history before retrying.');return null;}
+}
+$('#job-form').addEventListener('submit',e=>{e.preventDefault();if(!client||role()!=='manager'||busy)return;const f=e.currentTarget,issue=f.elements.issue.value.trim(),property=f.elements.property.value;if(!issue||!currentProperties.some(p=>p.id===property))return;const payload={p_property:property,p_issue:issue,p_impact:f.elements.impact.value,p_org:$('#org').value,p_guest_arrival:f.elements.arrival.value||null,p_model:f.elements.model.value.trim()||null,p_code:f.elements.code.value.trim()||null,p_context:f.elements.context.value.trim()||null};run(async()=>{const id=await submitFaultOnce(f,payload);if(!id)return;const saved='Request saved. Reference: '+id+'. Attendance is not confirmed.';message(saved);watchFaultAlertDelivery(id);try{await Promise.all([customerJobs(),loadParkReadiness($('#org').value)]);}catch{message(saved+' Refresh the dashboard; do not submit the same request again.');return;}message(saved);});});
 $('#reload-jobs').addEventListener('click',()=>run(()=>Promise.all([customerJobs(),loadParkReadiness($('#org').value)])));
 
 async function assignmentDashboard(jobIds){
@@ -351,7 +380,7 @@ $('#copy-invite').addEventListener('click',()=>run(async()=>{try{await navigator
 $('#accept-invite').addEventListener('click',()=>run(async()=>{if(!validInvite)return;try{await call('pc360_ss_accept_invite',{p_invite:inviteId});}catch{message('Invitation unavailable for this email or expired. Ask the business owner for a new link.');return;}await account();$('#invite-accept').hidden=true;message('Property access confirmed.');}));
 async function refreshReporter(){const rows=await call('pc360_ss_my_locations');const select=$('#staff-report').elements.property;select.replaceChildren();$('#staff-jobs').replaceChildren();$('#reporter').hidden=!rows.length;if(!rows.length)return rows;for(const p of rows){const o=make('option',p.name);o.value=p.id;select.append(o);}for(const j of await call('pc360_ss_my_faults'))$('#staff-jobs').append(make('p',(rows.find(p=>p.id===j.property_id)?.name||'Property')+' — '+j.issue+' — '+j.status));return rows;}
 $('#staff-refresh').addEventListener('click',()=>run(refreshReporter));
-$('#staff-report').addEventListener('submit',e=>{e.preventDefault();const f=e.currentTarget;run(async()=>{let id;try{id=await call('pc360_ss_report_fault',{p_property:f.elements.property.value,p_issue:f.elements.issue.value,p_impact:f.elements.impact.value});}catch{message('Request not saved. Check your property access and description.');return;}f.reset();const saved='Request saved. Reference: '+id+'. Attendance is not confirmed.';message(saved);try{await refreshReporter();}catch{message(saved+' Refresh history; do not submit again.');return;}message(saved);});});
+$('#staff-report').addEventListener('submit',e=>{e.preventDefault();const f=e.currentTarget;if(busy)return;const payload={p_property:f.elements.property.value,p_issue:f.elements.issue.value.trim(),p_impact:f.elements.impact.value,p_org:null,p_guest_arrival:null,p_model:null,p_code:null,p_context:null};run(async()=>{const id=await submitFaultOnce(f,payload);if(!id)return;const saved='Request saved. Reference: '+id+'. Attendance is not confirmed.';message(saved);try{await refreshReporter();}catch{message(saved+' Refresh history; do not submit again.');return;}message(saved);});});
 $('#request-reset').addEventListener('click',()=>run(async()=>{const email=$('#login-form').elements.email;if(!email.reportValidity())return;const {error}=await client.auth.resetPasswordForEmail(email.value.trim(),{redirectTo:location.origin+'/?reset=1'});message(error?'Reset request failed. Try again later.':'If the account exists, open the newest reset email.');}));
 $('#resend-confirmation').addEventListener('click',()=>run(async()=>{const email=$('#login-form').elements.email;if(!email.reportValidity())return;const {error}=await client.auth.resend({type:'signup',email:email.value.trim(),options:{emailRedirectTo:location.origin+'/?customer=1'}});message(error?'Confirmation request could not be sent. Try again later.':'If confirmation is required, check the newest email.');}));
 $('#recovery-form').addEventListener('submit',e=>{e.preventDefault();if(!recoveryReady)return;const f=e.currentTarget,p=f.elements.password.value;if(p!==f.elements.confirm.value){message('Passwords do not match.');return;}run(async()=>{const {error}=await client.auth.updateUser({password:p});if(error){message('Password change failed. Request a fresh reset link.');return;}recoveryReady=false;f.reset();$('#recovery').hidden=true;await client.auth.signOut({scope:'global'});$('#login').hidden=false;message('Password updated. Return to the correct sign-in page.');});});
