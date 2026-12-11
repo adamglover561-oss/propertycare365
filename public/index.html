@@ -19,14 +19,19 @@
   const ref=(params.get("ref")||"").trim().toLowerCase().replace(/[^a-z0-9_-]/g,"").slice(0,80);
   const partner=(params.get("partner")||"").trim().slice(0,120);
   if(ref){
+    const previous=localStorage.getItem("pc360_partner_ref")||"";
+    if(previous!==ref){
+      localStorage.removeItem("pc360_partner_name");
+      localStorage.removeItem("pc360_partner_first_url");
+    }
     localStorage.setItem("pc360_partner_ref",ref);
-    localStorage.setItem("pc360_partner_first_url",location.href);
+    if(!localStorage.getItem("pc360_partner_first_url")) localStorage.setItem("pc360_partner_first_url",location.href);
     if(partner) localStorage.setItem("pc360_partner_name",partner);
   }
   const savedRef=localStorage.getItem("pc360_partner_ref")||"";
   const savedName=localStorage.getItem("pc360_partner_name")||"";
   if(savedRef){
-    document.querySelectorAll('a[href="/app/"]').forEach(a=>{
+    document.querySelectorAll('a[href="/app/"],a[href^="/app/?"]').forEach(a=>{
       const u=new URL(a.getAttribute("href"),location.origin);
       u.searchParams.set("ref",savedRef);
       if(savedName) u.searchParams.set("partner",savedName);
