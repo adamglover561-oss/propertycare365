@@ -14,7 +14,7 @@ function fixture(search=''){
  const element=id=>{if(!elements.has(id))elements.set(id,{id,hidden:false,disabled:false,checked:false,textContent:'',value:'',children:[],attrs:{},replaceChildren(){this.children=[];},append(x){this.children.push(x);},removeAttribute(k){delete this.attrs[k];delete this[k];},addEventListener(){}});return elements.get(id);};
  element('#org').value=ORG;element('#membership-editor').hidden=true;
  const f={elements,stored,calls,redirects,reply:()=>({data:ready(),error:null})};
- const context={URL,URLSearchParams,Intl,Date,Number,Error,JSON,console,adminMode:false,verifiedUserId:'user-a',savedEstimateOrg:ORG,viewRevision:1,membershipSaved:true,busy:false,
+ const context={URL,URLSearchParams,Intl,Date,Number,Error,JSON,console,adminMode:false,verifiedUserId:'user-a',savedEstimateOrg:ORG,viewRevision:1,membershipSaved:true,membershipSelection:{service:true,rows:[[6,0,0,0]]},busy:false,
   $:element,role:()=>f.role||'manager',make:(tag,text)=>({tag,textContent:text}),refreshEstimateLinks(){},syncCheckoutJourney(){},
   location:{search,assign:url=>redirects.push(url)},crypto:{randomUUID:()=>REQUEST},
   sessionStorage:{getItem:k=>stored.get(k)||null,setItem:(k,v)=>stored.set(k,v),removeItem:k=>stored.delete(k)},
@@ -103,4 +103,11 @@ test('unscoped and invalid payment-return queries neither select a business nor 
  for(const suffix of ['?billing=success','?billing=success&billing_org=invalid','?billing=invalid&billing_org='+OTHER]){
   const f=fixture(suffix),select={value:ORG,options:[{value:ORG},{value:OTHER}]};assert.equal(f.api.selectBillingReturnBusiness(select),false);await f.api.refreshBillingStatus();assert.doesNotMatch(f.element('#billing-message').textContent,/still being checked|Membership active/);
  }
+});
+
+test('A saved servicing plan with zero appliances must be corrected before a new payment',async()=>{
+ const f=fixture();f.context.membershipSelection={service:true,rows:[[0,0,0,0]]};
+ await f.api.refreshBillingStatus();f.element('#billing-terms-check').checked=true;
+ assert.equal(f.api.billingCanStart(),false);assert.equal(f.element('#billing-start').hidden,true);
+ assert.equal(f.element('#billing-consent').hidden,true);assert.match(f.element('#billing-message').textContent,/add appliances/);
 });
