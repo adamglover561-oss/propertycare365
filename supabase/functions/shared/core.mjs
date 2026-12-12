@@ -1,7 +1,14 @@
-// Framework-independent production handlers. Runtime adapters are in runtime.ts.
+// Framework-independent billing handlers. Runtime adapters are in runtime.ts.
 export const PORTAL_ORIGIN = 'https://propertycare360-commercial.onrender.com';
 export const SITE_ORIGIN = 'https://propertycare360-commercial-website.onrender.com';
+export const PRODUCTION_PROJECT_URL = 'https://banoyvyvkbnpbkwktoyo.supabase.co';
+export const SANDBOX_PROJECT_URL = 'https://enswcgozxupywqxpvits.supabase.co';
+export const SANDBOX_PORTAL_ORIGIN = 'https://propertycare360-business-testing.onrender.com';
+export const SANDBOX_PORTAL_PATH = '/business-preview/billing/';
+export const SANDBOX_TERMS_URL = SANDBOX_PORTAL_ORIGIN + SANDBOX_PORTAL_PATH + 'terms.html';
 const TERMS_ORIGINS = new Set([SITE_ORIGIN, 'https://commercial.propertycare360.co.uk']);
+const PRODUCTION = Object.freeze({origin:PORTAL_ORIGIN,path:'/'});
+const SANDBOX = Object.freeze({origin:SANDBOX_PORTAL_ORIGIN,path:SANDBOX_PORTAL_PATH});
 export const APP = 'pc360_commercial';
 export const API_VERSION = '2026-11-18.endive';
 const INTEGRATION_IDENTIFIER = 'pc360-commercial-subscriptions-yqyyzfam';
@@ -26,30 +33,49 @@ export function quote(selections) {
   const discount=p.service&&p.grouped&&!p.review?(assets>=25?10:assets>=10?5:0):0;
   return {monthly_pence:Math.ceil((platform*12+servicing-Math.floor(servicing*discount/100)+p.calls*6000)/12), standard_pence:Math.ceil((platform*12+servicing+p.calls*6000)/12), discount, counts, properties:p.rows.length};
 }
-function validTerms(url) {
-  try { const u=new URL(url); return TERMS_ORIGINS.has(u.origin) && u.pathname.startsWith('/') && !u.username && !u.password && !u.hash; } catch { return false; }
+function stripeKeyMode(key) {
+  return /^(sk|rk)_live_/.test(key||'')?true:/^(sk|rk)_test_/.test(key||'')?false:null;
 }
-function billingReturnUrl(state,org) {
+function billingEnvironment(c) {
+  // SUPABASE_URL is supplied by the runtime, never by the caller. Bootstrap is
+  // confined to the existing staging project and cannot be used with live keys.
+  if(c.projectUrl===SANDBOX_PROJECT_URL && c.sandboxBootstrap===true && c.livemode===false && stripeKeyMode(c.secretKey)===false && /^acct_[A-Za-z0-9]+$/.test(c.accountId||'')) return SANDBOX;
+  if(c.projectUrl===PRODUCTION_PROJECT_URL && c.sandboxBootstrap!==true) return PRODUCTION;
+  return null;
+}
+function providerEnvironmentValid(c) {
+  const environment=billingEnvironment(c);
+  // Keep production readiness/status readable before keys are configured, while
+  // every provider operation is live-only there and test-only in staging.
+  return environment===SANDBOX || (environment===PRODUCTION && c.livemode===true && stripeKeyMode(c.secretKey)===true);
+}
+function validTerms(url,c) {
+  try { const u=new URL(url); return (TERMS_ORIGINS.has(u.origin) || (billingEnvironment(c)===SANDBOX && url===SANDBOX_TERMS_URL)) && u.pathname.startsWith('/') && !u.username && !u.password && !u.hash; } catch { return false; }
+}
+function billingReturnUrl(c,state,org) {
+  const environment=billingEnvironment(c);
+  if(!environment) fail(503,'billing_environment_invalid','Billing is not configured for this environment.');
   // The org was authorized by the handler; this is navigation context, never proof of payment.
-  const url=new URL('/',PORTAL_ORIGIN);
+  const url=new URL(environment.path,environment.origin);
   url.search=new URLSearchParams({customer:'1',billing:state,billing_org:org}).toString();
   return url.href;
 }
 export function configured(c) {
-  return c.enabled===true && c.taxMode==='none' && typeof c.livemode==='boolean' && /^acct_[A-Za-z0-9]+$/.test(c.accountId||'') && !!c.secretKey && !!c.webhookSecret && !!c.productId && !!c.portalConfiguration && !!c.termsVersion && validTerms(c.termsUrl) && c.sandboxVerified===true;
+  const environment=billingEnvironment(c);
+  return providerEnvironmentValid(c) && c.enabled===true && c.taxMode==='none' && typeof c.livemode==='boolean' && /^acct_[A-Za-z0-9]+$/.test(c.accountId||'') && !!c.secretKey && !!c.webhookSecret && !!c.productId && !!c.portalConfiguration && !!c.termsVersion && validTerms(c.termsUrl,c) && (c.sandboxVerified===true || environment===SANDBOX);
 }
 function managementConfigured(c) {
-  return typeof c.livemode==='boolean' && /^acct_[A-Za-z0-9]+$/.test(c.accountId||'') && !!c.secretKey && !!c.portalConfiguration;
+  return providerEnvironmentValid(c) && /^acct_[A-Za-z0-9]+$/.test(c.accountId||'') && !!c.portalConfiguration;
 }
-function json(data,status=200,origin) {
+function json(data,status=200,origin,allowedOrigin) {
   const headers={'Content-Type':'application/json','Cache-Control':'no-store','Vary':'Origin'};
-  if(origin===PORTAL_ORIGIN) Object.assign(headers,{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'authorization,apikey,content-type,x-client-info','Access-Control-Allow-Methods':'POST, OPTIONS'});
+  if(origin && origin===allowedOrigin) Object.assign(headers,{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'authorization,apikey,content-type,x-client-info','Access-Control-Allow-Methods':'POST, OPTIONS'});
   return new Response(JSON.stringify(data),{status,headers});
 }
-function errorResponse(error,origin) {
-  if(error instanceof PublicError) return json({error:error.code,message:error.message},error.status,origin);
+function errorResponse(error,origin,allowedOrigin) {
+  if(error instanceof PublicError) return json({error:error.code,message:error.message},error.status,origin,allowedOrigin);
   // No raw provider errors, request body, bearer credentials, or Stripe secrets in logs/responses.
-  return json({error:'temporarily_unavailable',message:'This could not be confirmed. Refresh your membership status before trying again.'},503,origin);
+  return json({error:'temporarily_unavailable',message:'This could not be confirmed. Refresh your membership status before trying again.'},503,origin,allowedOrigin);
 }
 function validateBody(body) {
   if(!body || typeof body!=='object' || Array.isArray(body) || Object.keys(body).some(k=>!['action','org_id','request_id','accepted_terms_version'].includes(k)) || !['status','checkout','portal'].includes(body.action) || !UUID.test(body.org_id||'')) fail(400,'invalid_request','Invalid membership request.');
@@ -79,8 +105,8 @@ function publicStatus(c,billing,eligibility,pending,now) {
     checkout_status:processing?'processing':reconciliation?'reconciliation_required':resumable?pending.status:null,
     checkout_monthly_pence:outstanding?pending.monthly_pence:null,
     checkout_terms_version:outstanding?pending.terms_version:null,
-    checkout_terms_url:outstanding&&validTerms(pending.terms_url)?pending.terms_url:null,
-    terms_url:validTerms(c.termsUrl)?c.termsUrl:null,terms_version:c.termsVersion||null};
+    checkout_terms_url:outstanding&&validTerms(pending.terms_url,c)?pending.terms_url:null,
+    terms_url:validTerms(c.termsUrl,c)?c.termsUrl:null,terms_version:c.termsVersion||null};
 }
 async function eligible(deps,user,org) {
   const snapshot=await deps.readQuote(user,org);
@@ -94,10 +120,11 @@ async function eligible(deps,user,org) {
   return {reasons,monthly_pence:local.monthly_pence,snapshot};
 }
 async function checkStripe(deps,c,creatingPayment=true) {
+  if(!providerEnvironmentValid(c)) fail(503,'payments_unavailable','Payments are not available. Your estimate is still saved.');
   const account=await deps.stripe.account();
   if(account.id!==c.accountId || (creatingPayment&&!account.charges_enabled)) fail(503,'payments_unavailable','Payments are not available. Your estimate is still saved.');
   // Keys and product must both be for the explicitly configured test/live environment.
-  const keyMode=/^(sk|rk)_live_/.test(c.secretKey)?true:/^(sk|rk)_test_/.test(c.secretKey)?false:null;
+  const keyMode=stripeKeyMode(c.secretKey);
   if(keyMode!==c.livemode) fail(503,'payments_unavailable','Payments are not available. Your estimate is still saved.');
   if(creatingPayment) {
     const product=await deps.stripe.product(c.productId);
@@ -114,7 +141,7 @@ function checkoutParams(c,user,body,e,billing,now) {
     consent_collection:{terms_of_service:'required'},
     custom_text:{terms_of_service_acceptance:{message:`I agree to the [Commercial membership terms](${c.termsUrl}). No VAT is added.`}},
     client_reference_id:body.request_id,metadata,
-    success_url:billingReturnUrl('success',body.org_id),cancel_url:billingReturnUrl('cancelled',body.org_id),
+    success_url:billingReturnUrl(c,'success',body.org_id),cancel_url:billingReturnUrl(c,'cancelled',body.org_id),
     // A full hour leaves margin above Stripe's 30-minute minimum during network transit.
     expires_at:Math.floor(now/1000)+3600,
     ...(billing?.stripe_customer_id?{customer:billing.stripe_customer_id}:{customer_email:user.email})};
@@ -145,9 +172,12 @@ async function continueCheckout(deps,c,attempt) {
 export function customerHandler(deps,c) {
   return async request => {
     const origin=request.headers.get('origin');
+    const environment=billingEnvironment(c);
+    const respond=(data,status=200)=>json(data,status,origin,environment?.origin);
     try {
-      if(origin && origin!==PORTAL_ORIGIN) fail(403,'origin_denied','This origin cannot access membership billing.');
-      if(request.method==='OPTIONS') return json({},200,origin);
+      if(!environment) fail(503,'billing_environment_invalid','Billing is not configured for this environment.');
+      if(origin && origin!==environment.origin) fail(403,'origin_denied','This origin cannot access membership billing.');
+      if(request.method==='OPTIONS') return respond({});
       if(request.method!=='POST') fail(405,'method_not_allowed','Use POST.');
       const raw=await request.text();if(raw.length>4096) fail(413,'request_too_large','Request too large.');
       let body;try{body=JSON.parse(raw);}catch{fail(400,'invalid_request','Invalid membership request.');}
@@ -160,7 +190,7 @@ export function customerHandler(deps,c) {
         let e;try {e=await eligible(deps,user,body.org_id);}catch{e={reasons:['estimate_unavailable'],monthly_pence:null};}
         const pending=billing?.active_attempt_id?await deps.attempt(billing.active_attempt_id):null;
         if(pending && pending.org_id!==body.org_id) fail(409,'billing_mismatch','Membership details need review.');
-        return json(publicStatus(c,billing,e,pending,deps.now()),200,origin);
+        return respond(publicStatus(c,billing,e,pending,deps.now()));
       }
       if(body.action==='portal') {
         if(!managementConfigured(c)) fail(503,'billing_unavailable','Billing management is temporarily unavailable. Contact support if you need help.');
@@ -168,15 +198,15 @@ export function customerHandler(deps,c) {
         if(!billing?.stripe_customer_id) fail(409,'no_subscription','There is no billing account for this business yet.');
         const portalConfig=await deps.stripe.portalConfiguration(c.portalConfiguration);
         if(portalConfig.id!==c.portalConfiguration || portalConfig.livemode!==c.livemode || portalConfig.active!==true || portalConfig.features?.subscription_update?.enabled!==false || portalConfig.features?.subscription_cancel?.enabled!==false) fail(503,'billing_unavailable','Billing management is temporarily unavailable. Contact support if you need help.');
-        const params={customer:billing.stripe_customer_id,configuration:c.portalConfiguration,return_url:billingReturnUrl('return',body.org_id)};
+        const params={customer:billing.stripe_customer_id,configuration:c.portalConfiguration,return_url:billingReturnUrl(c,'return',body.org_id)};
         const operation=await deps.claimPortal(body.org_id,user.id,body.request_id,params);
         // Reuse only for immediate network retries. A later click needs a fresh request UUID.
         if(deps.now()-Date.parse(operation.created_at)>5*60000) fail(409,'portal_expired','Open billing again to request a fresh link.');
-        if(operation.result_url) return json({url:operation.result_url},200,origin);
+        if(operation.result_url) return respond({url:operation.result_url});
         const portal=await deps.stripe.createPortal(operation.params,{idempotencyKey:'pc360-portal-'+operation.id});
         const url=new URL(portal.url);if(url.protocol!=='https:'||url.hostname!=='billing.stripe.com') fail(503,'invalid_portal_url','Billing is unavailable.');
         await deps.savePortal(operation,portal.url);
-        return json({url:portal.url},200,origin);
+        return respond({url:portal.url});
       }
       if(!configured(c)) fail(503,'checkout_not_enabled','Online payments are not enabled yet. Your estimate is saved; no payment has been taken.');
       await checkStripe(deps,c);
@@ -184,16 +214,16 @@ export function customerHandler(deps,c) {
       const previous=await deps.attempt(body.request_id);
       if(previous) {
         if(previous.org_id!==body.org_id) fail(403,'request_mismatch','This request belongs to another business.');
-        return json(await continueCheckout(deps,c,previous),200,origin);
+        return respond(await continueCheckout(deps,c,previous));
       }
       if(billing?.stripe_subscription_id && !['canceled','incomplete_expired'].includes(billing.subscription_status)) fail(409,'subscription_exists','This business already has a subscription. Manage its billing instead.');
       if(body.accepted_terms_version!==c.termsVersion) fail(422,'terms_required','Read and accept the current Commercial membership terms before paying.');
       const e=await eligible(deps,user,body.org_id);
-      if(e.reasons.length) return json({error:'estimate_not_ready',reasons:e.reasons,message:'Complete the membership details before paying.'},409,origin);
+      if(e.reasons.length) return respond({error:'estimate_not_ready',reasons:e.reasons,message:'Complete the membership details before paying.'},409);
       const params=checkoutParams(c,user,body,e,billing,deps.now());
       const attempt=await deps.claimCheckout({id:body.request_id,org_id:body.org_id,user_id:user.id,monthly_pence:e.monthly_pence,selections:e.snapshot.selections,draft_updated_at:e.snapshot.updated_at,params,terms_version:c.termsVersion,terms_url:c.termsUrl,account_id:c.accountId,livemode:c.livemode,product_id:c.productId});
-      return json(await continueCheckout(deps,c,attempt),200,origin);
-    } catch(error) { return errorResponse(error,origin); }
+      return respond(await continueCheckout(deps,c,attempt));
+    } catch(error) { return errorResponse(error,origin,environment?.origin); }
   };
 }
 function invoiceSubscription(invoice) { return id(invoice?.parent?.subscription_details?.subscription); }
@@ -213,25 +243,33 @@ export function webhookHandler(deps,c) {
   return async request => {
     try {
       if(request.method!=='POST') fail(405,'method_not_allowed','Use POST.');
-      if(!c.secretKey || !c.webhookSecret || !c.accountId || typeof c.livemode!=='boolean') fail(503,'webhook_unconfigured','Webhook is not configured.');
+      if(!billingEnvironment(c)) fail(503,'billing_environment_invalid','Billing is not configured for this environment.');
+      if(!providerEnvironmentValid(c) || !c.webhookSecret || !c.accountId) fail(503,'webhook_unconfigured','Webhook is not configured.');
       const raw=await request.text();if(raw.length>1024*1024) fail(413,'request_too_large','Request too large.');
       let event;try{event=await deps.stripe.verifyEvent(raw,request.headers.get('stripe-signature'),c.webhookSecret);}catch{fail(400,'invalid_signature','Invalid webhook signature.');}
       if(event.livemode!==c.livemode || (event.account && event.account!==c.accountId)) fail(400,'wrong_environment','Webhook environment mismatch.');
       if(!EVENTS.has(event.type)) return json({received:true,ignored:true});
       await checkStripe(deps,c,false);
       const object=event.data?.object;
-      let subId,session;
+      let subId,session,sessionAttempt;
       if(event.type.startsWith('checkout.session.')) {
         session=await deps.stripe.getSession(object.id);
         if(session.metadata?.app!==APP) return json({received:true,ignored:true});
+        if(typeof session.metadata?.attempt_id!=='string' || !UUID.test(session.metadata.attempt_id)) return json({received:true,ignored:true});
         const attempt=await deps.attempt(session.metadata?.attempt_id);
         if(!attempt) fail(503,'record_not_ready','Checkout record is not ready.');
         validateAttemptEnvironment(attempt,c,false);
         validateSession(session,attempt,c);
-        await deps.attachSession(attempt,session);
+        sessionAttempt=attempt;
         subId=id(session.subscription);
         if(!subId) {
-          if(session.status==='expired') {await deps.markExpired(attempt,event.id);return json({received:true});}
+          if(session.status==='expired') {
+            const before=await deps.billing(attempt.org_id);
+            if(before?.stripe_customer_id && id(session.customer) && before.stripe_customer_id!==id(session.customer)) fail(409,'billing_mismatch','Customer reference mismatch.');
+            await deps.attachSession(attempt,session);
+            await deps.markExpired(attempt,event.id);
+            return json({received:true});
+          }
           fail(503,'subscription_pending','Subscription is not ready.');
         }
       } else if(event.type.startsWith('invoice.')) {
@@ -244,15 +282,26 @@ export function webhookHandler(deps,c) {
         // Read CAS version BEFORE retrieving Stripe, so concurrent handlers cannot apply a stale fetch.
         const reference=await deps.stripe.getSubscription(subId);
         if(reference.metadata?.app!==APP) return json({received:true,ignored:true});
+        if(typeof reference.metadata?.attempt_id!=='string' || !UUID.test(reference.metadata.attempt_id)) return json({received:true,ignored:true});
+        if(sessionAttempt && reference.metadata.attempt_id!==sessionAttempt.id) fail(409,'billing_mismatch','Checkout and subscription references do not match.');
         const attempt=await deps.attempt(reference.metadata?.attempt_id);
         if(!attempt) fail(503,'record_not_ready','Subscription record is not ready.');
         validateAttemptEnvironment(attempt,c,false);
         const before=await deps.billing(attempt.org_id);
         const subscription=await deps.stripe.getSubscription(subId);
+        if(subscription.metadata?.app!==APP || typeof subscription.metadata?.attempt_id!=='string' || !UUID.test(subscription.metadata.attempt_id)) return json({received:true,ignored:true});
         const state=subscriptionSnapshot(subscription,attempt,c,deps.now());
+        if(reference.id!==subId || subscription.id!==subId) fail(409,'billing_mismatch','Subscription reference mismatch.');
         if(before?.stripe_customer_id && before.stripe_customer_id!==state.stripe_customer_id) fail(409,'billing_mismatch','Customer reference mismatch.');
+        if(session && (sessionAttempt.id!==attempt.id || id(session.subscription)!==state.stripe_subscription_id || id(session.customer)!==state.stripe_customer_id)) fail(409,'billing_mismatch','Checkout and subscription references do not match.');
         const result=await deps.applyEvent({event_id:event.id,event_type:event.type,attempt_id:attempt.id,org_id:attempt.org_id,expected_version:before?.version||0,state});
-        if(result==='applied'||result==='duplicate') return json({received:true});
+        if(result==='applied'||result==='duplicate') {
+          // The CAS update records validated customer/subscription IDs first.
+          // A retry can finish a missing session attachment after a DB timeout,
+          // without resetting the CAS version after fetching Stripe state.
+          if(session && !attempt.stripe_session_id) await deps.attachSession(attempt,session);
+          return json({received:true});
+        }
         if(result!=='conflict') fail(503,'record_not_ready','Subscription update is not ready.');
       }
       fail(503,'retry_update','Subscription changed while updating. Retry this event.');

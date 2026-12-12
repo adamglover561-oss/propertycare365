@@ -6,7 +6,9 @@ const get=(name:string)=>Deno.env.get(name)||'';
 export function readConfiguration() {
   const mode=get('PC360_STRIPE_LIVEMODE');
   return {
+    projectUrl:get('SUPABASE_URL'),
     enabled:get('PC360_BILLING_ENABLED')==='true',
+    sandboxBootstrap:get('PC360_BILLING_SANDBOX_BOOTSTRAP')==='true',
     sandboxVerified:get('PC360_BILLING_SANDBOX_VERIFIED')==='true',
     taxMode:get('PC360_BILLING_TAX_MODE'),
     accountId:get('PC360_STRIPE_ACCOUNT_ID'),
@@ -33,7 +35,7 @@ function result({data,error}:any) {
 }
 const ref=(value:any)=>typeof value==='string'?value:value?.id||null;
 export function dependencies(config:ReturnType<typeof readConfiguration>) {
-  const url=get('SUPABASE_URL');
+  const url=config.projectUrl;
   const secrets=JSON.parse(get('SUPABASE_SECRET_KEYS')||'{}');
   const serviceKey=secrets.default||get('SUPABASE_SERVICE_ROLE_KEY');
   const anonymousKey=get('PC360_BILLING_PUBLISHABLE_KEY')||get('SUPABASE_ANON_KEY');
