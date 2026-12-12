@@ -1,0 +1,581 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://esm.sh; connect-src https://enswcgozxupywqxpvits.supabase.co https://esm.sh; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'self'">
+<title>PC360 Commercial checkout sandbox</title>
+<style>
+:root{color-scheme:light;--ink:#142e40;--teal:#087f75;--line:#cbdcd8;--muted:#526873}*{box-sizing:border-box}body{margin:0;background:#f4f8f7;color:var(--ink);font:16px/1.55 system-ui,sans-serif}a{color:#086e66;text-underline-offset:3px}header,main{max-width:1080px;margin:auto;padding:20px}header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}header strong{font-size:21px}header nav{display:flex;gap:18px;flex-wrap:wrap}.sandbox-banner{background:#fff3ce;border-block:1px solid #d29e2d;color:#4e3600;padding:16px 24px}.sandbox-banner>div{max-width:1040px;margin:auto}.sandbox-banner strong{display:block;letter-spacing:.04em}.sandbox-banner p{margin:5px 0 0}h1{font-size:clamp(27px,5vw,37px);line-height:1.2}h2{font-size:23px}h3{font-size:19px}.intro{color:var(--muted);max-width:790px}.pc360-panel,main>section,.pc360-billing{background:white;border:1px solid var(--line);border-radius:14px;padding:20px;margin:18px 0}#account{padding:0;border:0;background:transparent}label{display:grid;gap:5px;margin:12px 0}input,select,button{font:inherit;padding:11px;border:1px solid #9db8b4;border-radius:8px;min-height:44px}input,select{min-width:0;max-width:100%;background:white;color:var(--ink)}button{background:var(--teal);color:white;cursor:pointer;font-weight:600}button.secondary{background:white;color:var(--ink)}button:disabled{opacity:.55;cursor:not-allowed}button:hover:enabled{filter:brightness(.96)}:focus-visible{outline:3px solid #bb8209;outline-offset:3px}[hidden]{display:none!important}.job-toolbar,.pc360-tabs{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.pc360-tabs{margin:18px 0}.pc360-tabs button[aria-current]{background:var(--ink)}fieldset{border:1px solid var(--line);border-radius:10px;padding:15px;margin:16px 0;min-width:0}legend{font-weight:650;padding:0 7px}.pc360-appliance-grid,.sandbox-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 20px}.pc360-appliance-grid label,.sandbox-grid label{margin:5px 0}.pc360-property-card{padding:16px;margin:14px 0;background:white;border:1px solid var(--line);border-radius:12px}.pc360-property-card h3{margin-top:0}.pc360-appliance-details,.pc360-appliance-entry{border-top:1px solid var(--line);padding:12px 0}.pc360-appliance-details summary,.pc360-appliance-entry summary{cursor:pointer;font-weight:600}.pc360-billing{border:2px solid var(--teal);margin-top:24px}.pc360-billing-price{font-size:26px;font-weight:750}.pc360-billing-consent{display:flex;gap:12px;align-items:flex-start;background:#f4f8f7;padding:14px;border-radius:8px}.pc360-billing-consent input{min-width:20px;min-height:20px;margin-top:5px}.pc360-billing-consent span{flex:1}small,.help{color:var(--muted)}#message{padding:12px 0;overflow-wrap:anywhere}form{max-width:100%}#login-form,#signup-form,#new-owner-form,#recovery-form{max-width:560px}#membership-editor-price{font-weight:650}.sandbox-note{border-left:4px solid #d29e2d;padding:12px 16px;background:#fff9e9}footer{border-top:1px solid var(--line);margin-top:30px;padding:22px 0;color:var(--muted)}@media(max-width:600px){header,main{padding:16px}.sandbox-banner{padding:14px 16px}.sandbox-grid,.pc360-appliance-grid{grid-template-columns:1fr}.pc360-panel,main>section,.pc360-billing{padding:16px}.job-toolbar>button{flex:1 1 200px}}
+</style>
+</head>
+<body>
+<header><strong>Property Care 360 · Commercial sandbox</strong><nav aria-label="Sandbox navigation"><a href="https://propertycare360-business-testing.onrender.com/business-preview/staging/">Existing staging portal</a><a href="https://propertycare360-business-testing.onrender.com/business-preview/billing/terms.html">Sandbox fixture terms</a></nav></header>
+<aside class="sandbox-banner" aria-label="Test environment notice"><div><strong>SANDBOX — FICTIONAL TEST DATA ONLY</strong><p>Use a designated tester account and invented business, property and appliance details. Use Stripe test payment methods only. This screen creates no real charge, service booking or commercial membership contract.</p></div></aside>
+<main id="content">
+<h1>Test the membership checkout</h1><p class="intro">Choose a test estimate, sign in, add matching fictional properties and appliances, then review the monthly amount before opening Stripe test checkout.</p>
+<p id="message" role="status" aria-live="polite">Checking the isolated staging configuration…</p><button type="button" id="retry-account" class="secondary" hidden>Retry loading test account</button>
+<section id="sandbox-estimate-builder" aria-labelledby="sandbox-estimate-heading">
+<h2 id="sandbox-estimate-heading">1. Choose a test estimate</h2><p>The default example is one fictional property, six gas boilers and five shared annual call-outs: <strong>£94.00/month in the test calculator</strong>. Change the property count to try a larger portfolio.</p>
+<form id="sandbox-estimate-form">
+<div class="sandbox-grid"><label>Number of fictional properties<input name="properties" type="number" min="1" max="100" step="1" value="1" required></label><label>Shared annual call-outs<input name="calls" type="number" min="0" max="20" step="1" value="5" required></label></div>
+<fieldset><legend>Appliances at each fictional property</legend><div class="pc360-appliance-grid"><label>Gas boilers<input name="gas" type="number" min="0" max="20" step="1" value="6" required></label><label>LPG boilers<input name="lpg" type="number" min="0" max="20" step="1" value="0" required></label><label>Oil boilers<input name="oil" type="number" min="0" max="20" step="1" value="0" required></label><label>Unvented cylinders<input name="cylinder" type="number" min="0" max="20" step="1" value="0" required></label></div></fieldset>
+<label>Annual servicing<select name="service"><option value="true">Include in test estimate</option><option value="false">Pay as you go</option></select></label>
+<p class="help">These starting quantities apply to every property. After sign-in, you can adjust each property's estimate separately. No grouped discount or specialist review is selected for this standard example.</p><button>Keep test estimate and continue to sign-in</button>
+</form></section>
+<section id="incoming-estimate" hidden aria-labelledby="incoming-estimate-heading"><h2 id="incoming-estimate-heading">Your test estimate</h2><p id="incoming-estimate-details"></p><p id="incoming-estimate-review"></p><p>Your quantities stay with this sandbox journey while you sign in and finish the fictional property details.</p><button type="button" id="clear-incoming-estimate" class="secondary">Clear test estimate</button></section>
+<section id="login" hidden><h2>2. Sign in to staging</h2><form id="login-form"><label>Tester email<input name="email" type="email" required autocomplete="username"></label><label>Password<input name="password" type="password" required autocomplete="current-password"></label><button>Sign in to sandbox</button></form><p><button type="button" class="secondary" id="request-reset">Email a staging password reset</button></p><p><button type="button" class="secondary" id="resend-confirmation">Resend staging confirmation</button></p><div id="customer-registration"><hr><h3>Create a tester account</h3><p>Use a designated tester email and a unique password of at least 12 characters. Confirm the email before creating a fictional business.</p><form id="signup-form"><label>Tester email<input name="email" type="email" required autocomplete="email"></label><label>New password<input name="password" type="password" required minlength="12" autocomplete="new-password"></label><button>Create staging tester account</button></form></div></section>
+<section id="recovery" hidden><h2>Reset your staging password</h2><form id="recovery-form"><label>New password<input name="password" minlength="12" type="password" autocomplete="new-password" required></label><label>Confirm password<input name="confirm" minlength="12" type="password" required></label><button>Save staging password</button></form></section>
+<section id="account" hidden>
+<div class="job-toolbar"><button id="logout" type="button" class="secondary">Sign out of sandbox</button></div>
+<section id="new-owner" class="pc360-panel" hidden><h2>Create a fictional business</h2><form id="new-owner-form"><label>Fictional business name<input name="name" required minlength="2" maxlength="120" placeholder="Sandbox Example Holdings"></label><button>Create test business</button></form></section>
+<div id="owner-portfolio" hidden>
+<label>Your staging business<select id="org"></select></label><nav class="pc360-tabs" aria-label="Sandbox checkout steps"><button type="button" data-customer-tab="home" aria-controls="customer-view-home" aria-current="page">Estimate and checkout</button><button type="button" class="secondary" data-customer-tab="properties" aria-controls="customer-view-properties">Fictional properties</button></nav>
+<div id="customer-view-home">
+<section class="pc360-panel" id="membership-panel" hidden><h2>Test membership estimate</h2><p id="membership-estimate-summary">No saved test estimate.</p><p id="membership-estimate-status" role="status" aria-live="polite"></p><div class="job-toolbar"><button type="button" id="membership-edit">Build or change test estimate</button><button type="button" id="membership-save" hidden>Save and continue to test checkout</button><button type="button" id="membership-properties" class="secondary">Continue to fictional properties</button></div>
+<form id="membership-editor" hidden><h3>Build your test estimate</h3><label>Annual servicing<select name="service"><option value="true">Include</option><option value="false">Pay as you go</option></select></label><label>Shared annual call-outs<input type="number" name="calls" min="0" max="20" step="1" value="0"></label><label>Grouped discount assessment<select name="grouped"><option value="false">Not requested — standard test checkout</option><option value="true">Request assessment — tests the approval block</option></select></label><label>Specialist review fixture<select name="review"><option value="false">Standard appliances in Cornwall</option><option value="true">Unusual site/appliances — tests the review block</option></select></label><div id="membership-rows"></div><button type="button" class="secondary" id="membership-add-row">Add property to estimate</button><p id="membership-editor-price" role="status"></p><button>Save and continue to test checkout</button> <button type="button" class="secondary" id="membership-cancel-edit">Cancel changes</button></form>
+<section class="pc360-billing" id="billing-review" aria-labelledby="billing-heading"><h3 id="billing-heading" tabindex="-1">3. Review and test checkout</h3><p>After the fictional property and appliance quantities match, review the server-checked monthly amount and sandbox fixture terms.</p><p id="billing-price" class="pc360-billing-price"></p><p id="billing-message" role="status" aria-live="polite">Save your test estimate and add matching fictional properties.</p><ul id="billing-reasons"></ul><label id="billing-consent" class="pc360-billing-consent" hidden><input type="checkbox" id="billing-terms-check"><span>I understand this is a simulated test subscription and accept the <a id="billing-terms-link" target="_blank" rel="noopener noreferrer">sandbox fixture terms</a> for the displayed test monthly amount. This does not purchase a Commercial membership.</span></label><div class="job-toolbar"><button id="billing-start" type="button" hidden disabled>Open Stripe test checkout</button><button id="billing-manage" type="button" hidden>Open test billing</button><button id="billing-refresh" type="button" class="secondary">Refresh test payment status</button></div><p><small>The test calculator adds no VAT. A saved estimate or return from Stripe does not prove a successful test payment. No real service cover is provided.</small></p></section>
+</section></div>
+<div id="customer-view-properties" hidden>
+<section class="pc360-panel" id="portfolio-checkout" hidden aria-labelledby="portfolio-checkout-heading"><h2 id="portfolio-checkout-heading">Complete the fictional portfolio</h2><p id="portfolio-checkout-summary"></p><p id="portfolio-checkout-message" role="status" aria-live="polite"></p><button id="portfolio-checkout-continue" type="button">Review test membership and checkout</button></section><div id="portfolio"></div>
+<form id="property-form" class="pc360-panel" hidden><h2>Add a fictional property</h2><p id="property-checkout-hint" role="status" hidden></p><label>Fictional property name<input name="propertyName" required maxlength="150" placeholder="Sandbox Property 01"></label><label>Test postcode (optional)<input name="postcode" maxlength="10" placeholder="PL25"></label><label>Type<select name="type"><option value="rental">Rental</option><option value="holiday_let">Holiday let</option><option value="commercial">Commercial</option><option value="caravan">Caravan</option><option value="shared_facility">Shared facility</option></select></label><label>Fuel<select name="fuel"><option value="unknown">Unknown</option><option value="gas">Gas</option><option value="lpg">LPG</option><option value="oil">Oil</option><option value="electric">Electric</option><option value="other">Other</option></select></label>
+<fieldset class="pc360-appliance-quantities"><legend>Fictional appliances at this property</legend><div class="pc360-appliance-grid"><label>Gas boilers<input type="number" name="gasQty" min="0" max="20" step="1" inputmode="numeric" value="0"></label><label>LPG boilers<input type="number" name="lpgQty" min="0" max="20" step="1" inputmode="numeric" value="0"></label><label>Oil boilers<input type="number" name="oilQty" min="0" max="20" step="1" inputmode="numeric" value="0"></label><label>Unvented cylinders<input type="number" name="cylinderQty" min="0" max="20" step="1" inputmode="numeric" value="0"></label></div><p id="property-appliance-total" aria-live="polite">0 appliances selected</p><p><small>Quantities carry over from your estimate. Optional make, model and serial number fields must also contain fictional data.</small></p></fieldset><button>Add fictional property and continue</button>
+</form></div>
+</div></section>
+<footer>Isolated checkout test page · <a href="https://propertycare360-business-testing.onrender.com/business-preview/billing/terms.html">Sandbox fixture terms</a> · No live membership is sold here.</footer>
+<script type="module">
+// Derived from the Commercial portal checkout journey, with a staging-only shell.
+// Source portal SHA-256: 6fcedb08c3159a58a4d70cab819ddfbe4972bb0f15d270012dd1633f0754a033
+// Kept: estimate calculation/editor, property/appliance handlers, scoped checkout intent,
+// portfolio matching, explicit consent, idempotent payment requests and webhook-driven status.
+// Adapted: exact staging origin/path/project/terms, separate storage keys, test labels,
+// verified-email staging onboarding and a two-tab shell without operational workflows.
+// Auth return allowlisting and actual Stripe sandbox responses require provider verification.
+const SANDBOX_ORIGIN='https://propertycare360-business-testing.onrender.com';
+const SANDBOX_PATH='/business-preview/billing/';
+const SANDBOX_TERMS_URL=SANDBOX_ORIGIN+SANDBOX_PATH+'terms.html';
+const SANDBOX_TERMS_VERSION='pc360-commercial-sandbox-test-2026-12-12';
+const config=Object.freeze({projectUrl:'https://enswcgozxupywqxpvits.supabase.co',publishableKey:"sb_publishable_fuun0JPPt9y7Eue4euQv7Q_1wFzl2gc"});
+function allowedConfig(c){return location.origin===SANDBOX_ORIGIN&&[SANDBOX_PATH,SANDBOX_PATH+'index.html'].includes(location.pathname)&&c.projectUrl==='https://enswcgozxupywqxpvits.supabase.co'&&/^sb_publishable_[A-Za-z0-9_-]+$/.test(c.publishableKey);}
+function sandboxReturnUrl(recovery=false){const url=new URL(SANDBOX_PATH,SANDBOX_ORIGIN);url.search=recovery?'?customer=1&reset=1':'?customer=1&checkout=1';return url.href;}
+const $=s=>document.querySelector(s),message=t=>$('#message').textContent=t;
+const make=(tag,t)=>{const el=document.createElement(tag);el.textContent=t;return el;};
+let client=null,members=[],busy=false,currentProperties=[],viewRevision=0,verifiedUserId=null;
+const adminMode=false,isOperator=false,validInvite=false;
+const initialHash=new URLSearchParams(location.hash.slice(1));
+const recoveryLink=initialHash.get('type')==='recovery'&&initialHash.has('access_token')&&initialHash.has('refresh_token');
+let recoveryReady=false;
+const estimateStorageKey='pc360-staging-billing-estimate-v1';
+const checkoutDraftStorageKey='pc360-staging-billing-checkout-draft-v1';
+const checkoutFlowStorageKey='pc360-staging-billing-checkout-flow-v1';
+let incomingCheckout=false,checkoutJourneyScope=null;
+let incomingEstimateRaw=null,membershipSelection=null,membershipSaved=false,savedEstimateOrg=null;
+function validateIncomingEstimate(raw){
+ if(typeof raw!=='string'||raw.length>2500)throw Error('Invalid estimate');
+ const p=JSON.parse(raw),plans=['essential','professional','premium','custom'];
+ if(!p||p.v!==1||!plans.includes(p.plan)||!Array.isArray(p.rows)||p.rows.length<1||p.rows.length>100||!Number.isInteger(p.calls)||p.calls<0||p.calls>20||typeof p.service!=='boolean'||typeof p.grouped!=='boolean'||typeof p.review!=='boolean')throw Error('Invalid estimate');
+ const counts=[0,0,0,0];
+ for(const row of p.rows){if(!Array.isArray(row)||row.length!==4||row.some(n=>!Number.isInteger(n)||n<0||n>20))throw Error('Invalid appliance quantities');row.forEach((n,i)=>counts[i]+=n);}
+ const assets=counts.reduce((a,b)=>a+b,0),platform=2900+Math.max(0,Math.min(p.rows.length,50)-25)*80+Math.max(0,p.rows.length-50)*60;
+ const rate=[8000,8000,11000,9000],service=p.service?counts.reduce((sum,n,i)=>sum+n*rate[i],0):0;
+ const pct=p.service&&p.grouped&&!p.review?(assets>=25?10:assets>=10?5:0):0;
+ const monthly=Math.ceil((platform*12+service-Math.floor(service*pct/100)+p.calls*6000)/12);
+ const plan=p.plan==='essential'&&(p.service||p.calls!==0)||p.plan==='professional'&&(!p.service||p.calls!==5)||p.plan==='premium'&&(!p.service||p.calls!==20)?'custom':p.plan;
+ return {plan,counts,properties:p.rows.length,assets,monthly,pct,calls:p.calls,service:p.service,review:p.review};
+}
+function freshCheckoutRecord(value){return !!value&&Number.isFinite(value.at)&&Date.now()>=value.at&&Date.now()-value.at<86400000;}
+function canonicalIncomingEstimate(raw){const p=JSON.parse(raw),q=validateIncomingEstimate(raw);return JSON.stringify({v:1,plan:q.plan,rows:p.rows.map(row=>row.slice()),calls:p.calls,service:p.service,grouped:p.service&&p.grouped,review:p.review});}
+function rememberIncomingEstimate(raw,checkout){
+ raw=canonicalIncomingEstimate(raw);const saved=JSON.stringify({raw,at:Date.now(),checkout:checkout===true});
+ try{sessionStorage.setItem(estimateStorageKey,saved);}catch{}
+ // Only anonymous appliance counts and plan choices persist across email-confirmation tabs.
+ try{if(checkout)localStorage.setItem(checkoutDraftStorageKey,saved);else localStorage.removeItem(checkoutDraftStorageKey);}catch{}
+ return raw;
+}
+function storedIncomingEstimate(){
+ for(const [store,key] of [[()=>sessionStorage,estimateStorageKey],[()=>localStorage,checkoutDraftStorageKey]]){
+  try{const saved=JSON.parse(store().getItem(key)||'null');if(freshCheckoutRecord(saved))return {...saved,raw:canonicalIncomingEstimate(saved.raw)};store().removeItem(key);}catch{try{store().removeItem(key);}catch{}}
+ }
+ return null;
+}
+function discardEstimate(keepCheckout=false){incomingEstimateRaw=null;incomingCheckout=false;try{sessionStorage.removeItem(estimateStorageKey);}catch{}try{localStorage.removeItem(checkoutDraftStorageKey);}catch{}if(keepCheckout!==true)clearCheckoutIntent();$('#incoming-estimate').hidden=true;$('#incoming-estimate-details').textContent='';$('#incoming-estimate-review').textContent='';refreshEstimateLinks();}
+function showIncomingEstimate(){
+ if(adminMode||validInvite||initialHash.has('property')||recoveryLink)return;
+ const fromHash=!initialHash.has('access_token')&&!initialHash.has('error')&&initialHash.has('estimate');
+ let raw=fromHash?initialHash.get('estimate'):null;
+ try{if(fromHash){validateIncomingEstimate(raw);incomingCheckout=new URLSearchParams(location.search).get('checkout')==='1';raw=rememberIncomingEstimate(raw,incomingCheckout);const url=new URL(location.href);url.hash='';history.replaceState(null,'',url.href);}else{const saved=storedIncomingEstimate();if(saved){raw=saved.raw;incomingCheckout=saved.checkout===true;}}
+ if(raw===null)return;const q=validateIncomingEstimate(raw);incomingEstimateRaw=raw;const names={essential:'Essential',professional:'Professional',premium:'Premium',custom:'Build your own'},money=n=>new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'}).format(n/100);
+ $('#incoming-estimate-details').textContent=names[q.plan]+' · '+q.properties+' properties · '+q.counts[0]+' gas, '+q.counts[1]+' LPG, '+q.counts[2]+' oil, '+q.counts[3]+' unvented cylinders · '+q.calls+' shared annual call-outs · '+(q.service?'Annual servicing selected':'Pay-as-you-go servicing')+' · '+money(q.monthly)+'/month estimated.';
+ $('#incoming-estimate-review').textContent=q.review?'Specialist review selected for unusual appliances or locations. Edit your estimate if this does not apply.':q.pct?'Includes conditional '+q.pct+'% grouped servicing discount, subject to approval.':'Your selections will be kept while you finish setup. No payment taken.';
+ $('#incoming-estimate').hidden=false;refreshEstimateLinks();
+ }catch{discardEstimate();}
+}
+// Keep account managers in their current portal; new-tab links carry only estimate selections.
+function canEditCurrentEstimate(){
+ return !adminMode&&!isOperator&&!recoveryLink&&!$('#account').hidden&&!$('#owner-portfolio').hidden&&role()==='manager'&&!!savedEstimateOrg&&savedEstimateOrg===$('#org').value;
+}
+function estimateForNavigation(){
+ if(canEditCurrentEstimate()){
+  if(!$('#membership-editor').hidden){try{return readMembershipEditor();}catch{return null;}}
+  return membershipSelection;
+ }
+ return !adminMode&&!isOperator&&!recoveryLink&&$('#account').hidden&&!$('#login').hidden&&!$('#incoming-estimate').hidden?incomingEstimateRaw:null;
+}
+function estimatePricingUrl(value){
+ const target=new URL(sandboxReturnUrl());
+ if(value===null||value===undefined)return target.href;
+ try{
+  const p=typeof value==='string'?JSON.parse(value):value,q=validateIncomingEstimate(JSON.stringify(p));
+  const selection={v:1,plan:q.plan,rows:p.rows.map(row=>row.slice()),calls:p.calls,service:p.service,grouped:p.service&&p.grouped,review:p.review};
+  target.hash=new URLSearchParams({estimate:JSON.stringify(selection)}).toString();
+ }catch{/* An invalid editor or discarded draft must not fall back to stale selections. */}
+ return target.href;
+}
+function refreshEstimateLinks(){
+ const href=estimatePricingUrl(estimateForNavigation());
+ for(const link of document.querySelectorAll('[data-estimate-link]'))link.href=href;
+}
+function followEstimateLink(event){
+ refreshEstimateLinks();
+ const link=event.currentTarget;
+ if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||(link.target&&link.target!=='_self')||link.hasAttribute('download')||!canEditCurrentEstimate())return;
+ event.preventDefault();if(busy)return;
+ customerView('home',false);openMembershipEditor();
+}
+for(const link of document.querySelectorAll('[data-estimate-link]'))link.addEventListener('click',followEstimateLink);
+$('#clear-incoming-estimate').addEventListener('click',()=>discardEstimate());showIncomingEstimate();
+
+const sandboxRpcs=new Set(['pc360_ss_create_owner','pc360_save_estimate_draft','pc360_add_property_with_appliances']);
+const call=async(name,params={})=>{if(!allowedConfig(config)||!sandboxRpcs.has(name))throw Error('This action is not available in the checkout sandbox.');const {data,error}=await client.rpc(name,params);if(error)throw error;return data;};
+function role(){return members.find(m=>m.org_id===$('#org').value)?.role;}
+const dashboardViews=['home','properties'];
+function customerView(name,scroll=true){
+ if(!dashboardViews.includes(name))return;
+ for(const view of dashboardViews)$('#customer-view-'+view).hidden=view!==name;
+ for(const b of document.querySelectorAll('[data-customer-tab]')){if(b.dataset.customerTab===name)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}
+ if(scroll)window.scrollTo({top:0,behavior:'auto'});
+}
+for(const button of document.querySelectorAll('[data-customer-tab]'))button.addEventListener('click',()=>customerView(button.dataset.customerTab));
+function clear(){
+ viewRevision++;verifiedUserId=null;members=[];currentProperties=[];
+ $('#retry-account').hidden=true;resetMembershipPanel();resetPropertyEntry();customerView('home',false);
+ for(const id of ['account','new-owner','owner-portfolio','property-form'])$('#'+id).hidden=true;
+ $('#portfolio').replaceChildren();$('#org').replaceChildren();$('#sandbox-estimate-builder').hidden=recoveryLink;
+}
+async function portfolio(){
+ const org=$('#org').value,revision=viewRevision,user=verifiedUserId,current=()=>viewRevision===revision&&verifiedUserId===user&&$('#org').value===org&&!$('#account').hidden;
+ $('#portfolio').replaceChildren();$('#property-form').hidden=true;if(!org)return;
+ const {data,error}=await client.from('pc360_business_properties').select('id,name,property_type,fuel,postcode').eq('org_id',org).order('name');
+ if(!current())return;if(error)throw error;currentProperties=data||[];
+ $('#portfolio').append(make('h2','Fictional properties ('+currentProperties.length+')'));
+ for(const property of currentProperties){const card=make('article','');card.className='pc360-property-card';card.append(make('h3',property.name),make('p',property.property_type+' · '+property.fuel+' · '+(property.postcode||'No test postcode')));if(role()==='manager')card.append(propertyDetailsPanel(property,org));card.append(appliancePanel(property,org));$('#portfolio').append(card);}
+ if(!currentProperties.length)$('#portfolio').append(make('p','No fictional properties yet. Add one below to match your test estimate.'));
+ $('#property-form').hidden=role()!=='manager';syncCheckoutJourney();
+}
+async function account(){
+ clear();const revision=viewRevision;
+ const {data:{user},error}=await client.auth.getUser();if(viewRevision!==revision)return;if(error)throw error;
+ if(!user||!user.email_confirmed_at)throw Object.assign(Error('Verified staging account required'),{code:'pc360_auth_required'});verifiedUserId=user.id;
+ const {data,error:memberError}=await client.from('pc360_business_members').select('org_id,role').eq('user_id',user.id);if(viewRevision!==revision)return;if(memberError)throw memberError;members=data||[];
+ $('#login').hidden=true;$('#account').hidden=false;$('#sandbox-estimate-builder').hidden=true;
+ if(!members.length){$('#new-owner').hidden=false;message('Your staging email is verified. Create a fictional business for this test.');return;}
+ const {data:orgs,error:orgError}=await client.from('pc360_business_orgs').select('id,name').in('id',members.map(member=>member.org_id));if(viewRevision!==revision)return;if(orgError)throw orgError;
+ for(const org of orgs||[]){const option=make('option',org.name);option.value=org.id;$('#org').append(option);}
+ if(!selectBillingReturnBusiness($('#org')))selectCheckoutBusiness($('#org'));
+ $('#owner-portfolio').hidden=false;await portfolio();if(viewRevision!==revision)return;await loadMembershipDraft(true);if(viewRevision!==revision)return;
+ if(role()!=='manager'){message('This staging account has read-only access. A manager tester is required for checkout.');return;}
+ if(incomingEstimateRaw){$('#membership-panel').scrollIntoView({block:'start'});$('#membership-save').focus({preventScroll:true});}
+ else if(hasCheckoutIntent()&&membershipSaved)await continueMembershipCheckout();
+ else if(billingReturnOrg===$('#org').value&&['success','cancelled','return'].includes(billingReturn))showCheckoutReview();
+ message(incomingEstimateRaw?'Your test estimate is ready. Save it to this fictional business, then complete its properties.':'Staging account loaded. Build or continue your test estimate.');
+}
+function isAuthenticationFailure(error){
+ return error?.status===401||error?.name==='AuthSessionMissingError'||['pc360_auth_required','session_not_found','refresh_token_not_found','refresh_token_already_used','user_not_found','user_banned','bad_jwt','PGRST301','PGRST302'].includes(error?.code);
+}
+async function handleOperationFailure(error,retryAccount=false){
+ const revision=viewRevision;let invalid=isAuthenticationFailure(error);
+ if(invalid&&client){
+  try{const checked=await client.auth.getUser();if(viewRevision!==revision)return;
+   if(!checked.error&&checked.data?.user?.email_confirmed_at){
+    if(verifiedUserId&&verifiedUserId!==checked.data.user.id){clear();$('#login').hidden=true;$('#retry-account').hidden=false;message('The signed-in account changed. Reload the account before continuing.');return;}
+    invalid=false;
+   }else invalid=checked.error?isAuthenticationFailure(checked.error):true;
+  }catch{invalid=false;}
+ }
+ if(viewRevision!==revision)return;
+ if(invalid){
+  clear();recoveryReady=false;$('#recovery').hidden=true;$('#login').hidden=false;
+  if(client)await client.auth.signOut({scope:'local'}).catch(()=>{});
+  message('Your sign-in is no longer valid. Sign in again to continue.');refreshEstimateLinks();
+ }else{
+  if(verifiedUserId)$('#login').hidden=true;
+  $('#retry-account').hidden=!retryAccount;
+  message(retryAccount?'Your account could not finish loading. Check your connection and retry; you have not been signed out.':'This action could not be confirmed. Check your connection and review the latest records before submitting it again.');
+ }
+ $('#message').scrollIntoView({block:'nearest'});
+}
+
+async function run(fn){
+ if(busy)return;busy=true;
+ const controls=Array.from(document.querySelectorAll('button,select'),element=>({element,wasDisabled:element.disabled}));
+ controls.forEach(({element})=>element.disabled=true);
+ try{await fn();}catch(error){await handleOperationFailure(error,fn===account||!!verifiedUserId&&$('#account').hidden);}
+ finally{busy=false;for(const {element,wasDisabled} of controls){if(element.isConnected&&element.disabled)element.disabled=wasDisabled;}syncBillingControls();}
+}
+$('#retry-account').addEventListener('click',()=>{if(client&&!busy)run(account);});
+async function initialisePortal(){
+ if(!allowedConfig(config)){message('Sandbox configuration mismatch. Sign-in and checkout are disabled.');$('#sandbox-estimate-builder').hidden=true;return;}
+ try{
+  const {createClient}=await import('https://esm.sh/@supabase/supabase-js@2.57.4');
+  client=createClient(config.projectUrl,config.publishableKey,{auth:{persistSession:!recoveryLink,autoRefreshToken:!recoveryLink,detectSessionInUrl:false,storageKey:recoveryLink?'pc360-staging-billing-recovery-ephemeral':'pc360-staging-billing-customer-session-v1'}});
+  if(recoveryLink){
+   $('#sandbox-estimate-builder').hidden=true;const tokens={access_token:initialHash.get('access_token'),refresh_token:initialHash.get('refresh_token')};
+   history.replaceState(null,'',sandboxReturnUrl());const {data,error}=await client.auth.setSession(tokens);if(error||!data.session)throw Error('Invalid staging recovery session');recoveryReady=true;$('#recovery').hidden=false;message('Enter a new password for staging.');
+  }else{
+   if(initialHash.has('access_token')||initialHash.has('error'))history.replaceState(null,'',sandboxReturnUrl());
+   $('#login').hidden=false;message('Ready for staging sign-in. Use fictional test records only.');
+   const {data,error}=await client.auth.getSession();if(!error&&data.session)await run(account);
+   client.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'){clear();$('#login').hidden=false;if(!busy)message('Signed out of the sandbox.');}});
+  }
+ }catch{if(location.hash)history.replaceState(null,'',sandboxReturnUrl());$('#login').hidden=!client;message('Could not initialise staging sign-in. Check the test configuration or request a fresh recovery link.');}
+}
+function sandboxEstimate(form){
+ const properties=Number(form.elements.properties.value);
+ if(!Number.isInteger(properties)||properties<1||properties>100)throw Error('Choose 1–100 fictional properties.');
+ const row=['gas','lpg','oil','cylinder'].map(kind=>applianceQuantity(form.elements[kind].value));
+ const selection={v:1,plan:'custom',rows:Array.from({length:properties},()=>row.slice()),calls:applianceQuantity(form.elements.calls.value),service:form.elements.service.value==='true',grouped:false,review:false};
+ validateIncomingEstimate(JSON.stringify(selection));return selection;
+}
+$('#sandbox-estimate-form').addEventListener('submit',event=>{
+ event.preventDefault();if(busy||!allowedConfig(config)||!event.currentTarget.reportValidity())return;
+ try{const selection=sandboxEstimate(event.currentTarget);initialHash.delete('estimate');rememberIncomingEstimate(JSON.stringify(selection),true);showIncomingEstimate();$('#login').scrollIntoView({block:'start'});$('#login-form').elements.email.focus({preventScroll:true});message('Test estimate kept. Sign in or confirm your tester email to continue.');}catch(error){message(error.message);}
+});
+$('#login-form').addEventListener('submit',event=>{event.preventDefault();if(!client||busy||!allowedConfig(config)||!event.currentTarget.reportValidity())return;const form=event.currentTarget,email=form.elements.email.value.trim(),password=form.elements.password.value;form.elements.password.value='';run(async()=>{const {error}=await client.auth.signInWithPassword({email,password});if(error){message(error.code==='email_not_confirmed'?'Confirm your staging tester email first.':'Staging sign-in failed. Check your credentials and connection.');return;}await account();});});
+$('#signup-form').addEventListener('submit',event=>{event.preventDefault();if(!client||busy||!allowedConfig(config)||!event.currentTarget.reportValidity())return;const form=event.currentTarget,email=form.elements.email.value.trim(),password=form.elements.password.value;form.elements.password.value='';run(async()=>{const {data,error}=await client.auth.signUp({email,password,options:{emailRedirectTo:sandboxReturnUrl()}});if(error){message('Could not create the staging tester account. Check your email or request confirmation again.');return;}if(data.session)await client.auth.signOut({scope:'local'});message('Check your tester email for the newest staging confirmation link, then sign in with your password. Your test estimate stays in this browser.');});});
+$('#request-reset').addEventListener('click',()=>run(async()=>{if(!client||!allowedConfig(config))return;const email=$('#login-form').elements.email;if(!email.reportValidity())return;const {error}=await client.auth.resetPasswordForEmail(email.value.trim(),{redirectTo:sandboxReturnUrl(true)});message(error?'Staging reset request failed.':'If the staging account exists, open its newest password reset email.');}));
+$('#resend-confirmation').addEventListener('click',()=>run(async()=>{if(!client||!allowedConfig(config))return;const email=$('#login-form').elements.email;if(!email.reportValidity())return;const {error}=await client.auth.resend({type:'signup',email:email.value.trim(),options:{emailRedirectTo:sandboxReturnUrl()}});message(error?'Staging confirmation could not be sent.':'If confirmation is required, check the newest staging email.');}));
+$('#recovery-form').addEventListener('submit',event=>{event.preventDefault();if(busy||!recoveryReady||!allowedConfig(config)||!event.currentTarget.reportValidity())return;const form=event.currentTarget,password=form.elements.password.value;if(password!==form.elements.confirm.value){message('Passwords do not match.');return;}run(async()=>{const {error}=await client.auth.updateUser({password});if(error){message('Staging password change failed. Request a fresh reset link.');return;}recoveryReady=false;form.reset();$('#recovery').hidden=true;await client.auth.signOut({scope:'global'});$('#login').hidden=false;message('Staging password updated. Sign in to continue your test.');});});
+$('#new-owner-form').addEventListener('submit',event=>{event.preventDefault();if(busy||!client||!event.currentTarget.reportValidity())return;const form=event.currentTarget;run(async()=>{await call('pc360_ss_create_owner',{p_name:form.elements.name.value});form.reset();await account();message('Fictional business created. Save your test estimate and add matching fictional properties.');});});
+$('#org').addEventListener('change',()=>{if(busy)return;viewRevision++;resetMembershipPanel();resetPropertyEntry();run(async()=>{await portfolio();await loadMembershipDraft(false);if(hasCheckoutIntent()&&membershipSaved)await continueMembershipCheckout();});});
+$('#logout').addEventListener('click',()=>run(async()=>{discardEstimate();clear();const {error}=await client.auth.signOut({scope:'local'});$('#login').hidden=false;message(error?'Local sandbox view cleared; sign-out failed. Close this tab.':'Signed out of sandbox.');}));
+const applianceKinds={gas:'Gas boiler',lpg:'LPG boiler',oil:'Oil boiler',cylinder:'Unvented cylinder'};
+function resetMembershipPanel(){resetBillingPanel();membershipSelection=null;membershipSaved=false;savedEstimateOrg=null;$('#membership-panel').hidden=true;$('#membership-editor').hidden=true;$('#membership-rows').replaceChildren();$('#membership-save').hidden=true;$('#membership-estimate-summary').textContent='No saved estimate.';$('#membership-estimate-status').textContent='';refreshEstimateLinks();syncCheckoutJourney();}
+function membershipSummary(p){const q=validateIncomingEstimate(JSON.stringify(p));return ({essential:'Essential',professional:'Professional',premium:'Premium',custom:'Build your own'})[q.plan]+' · '+q.properties+' '+(q.properties===1?'property':'properties')+' · '+q.assets+' appliances · '+q.calls+' shared annual call-outs · '+new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'}).format(q.monthly/100)+'/month estimated'+(q.review?' · Specialist review required':q.pct?' · Conditional grouped discount':'')+'.';}
+function drawMembershipSummary(){$('#membership-estimate-summary').textContent=membershipSelection?membershipSummary(membershipSelection):'No saved estimate. Build one here.';$('#membership-save').hidden=!membershipSelection||membershipSaved;$('#membership-estimate-status').textContent=membershipSelection?(membershipSaved?'Saved to your business. No payment taken.':'Estimate imported. Save it to your business to keep it for later.'):'Choose your properties, appliances and call-out allowance.';refreshEstimateLinks();syncCheckoutJourney();void refreshBillingStatus();}
+async function loadMembershipDraft(useIncoming){$('#incoming-estimate').hidden=true;refreshEstimateLinks();if(role()!=='manager')return;const org=$('#org').value,revision=viewRevision,current=()=>viewRevision===revision&&savedEstimateOrg===org&&$('#org').value===org&&role()==='manager'&&!$('#account').hidden;$('#membership-panel').hidden=false;savedEstimateOrg=org;try{if(useIncoming&&incomingEstimateRaw){membershipSelection=JSON.parse(incomingEstimateRaw);drawMembershipSummary();return;}const {data,error}=await client.from('pc360_business_estimate_drafts').select('selections').eq('org_id',org).maybeSingle();if(!current())return;if(error)throw Error('read failed');if(data){validateIncomingEstimate(JSON.stringify(data.selections));membershipSelection=data.selections;membershipSaved=true;}drawMembershipSummary();}catch{if(!current())return;$('#membership-estimate-status').textContent='Saved estimate unavailable. Check your connection and retry loading your account.';void refreshBillingStatus();}}
+function addMembershipRow(values=[0,0,0,0]){const rows=$('#membership-rows');if(rows.children.length>=100)return;const field=make('fieldset','');field.className='pc360-appliance-quantities';field.append(make('legend','Property '+(rows.children.length+1)));const grid=make('div','');grid.className='pc360-appliance-grid';Object.values(applianceKinds).forEach((title,i)=>{const lab=make('label',title+'s'),input=make('input','');input.type='number';input.min='0';input.max='20';input.step='1';input.inputMode='numeric';input.value=String(values[i]??0);input.dataset.estimateQty=String(i);lab.append(input);grid.append(lab);});const remove=make('button','Remove property');remove.type='button';remove.className='secondary';remove.onclick=()=>{if(rows.children.length>1){field.remove();renumberMembershipRows();previewMembership();}};field.append(grid,remove);rows.append(field);renumberMembershipRows();}
+function renumberMembershipRows(){const rows=Array.from($('#membership-rows').children);rows.forEach((row,i)=>{row.querySelector('legend').textContent='Property '+(i+1);row.querySelector('button').disabled=rows.length===1;});$('#membership-add-row').disabled=rows.length>=100;}
+function readMembershipEditor(){const f=$('#membership-editor'),service=f.elements.service.value==='true',calls=applianceQuantity(f.elements.calls.value),rows=Array.from($('#membership-rows').children).map(el=>Array.from(el.querySelectorAll('[data-estimate-qty]')).map(x=>applianceQuantity(x.value)));return {v:1,plan:'custom',rows,calls,service,grouped:service&&f.elements.grouped.value==='true',review:f.elements.review.value==='true'};}
+function previewMembership(){try{$('#membership-editor-price').textContent=membershipSummary(readMembershipEditor());}catch{$('#membership-editor-price').textContent='Check appliance quantities and call-out allowance (0–20).';}refreshEstimateLinks();}
+function openMembershipEditor(){if(!canEditCurrentEstimate()||busy)return;const f=$('#membership-editor');if(!f.hidden){f.scrollIntoView({block:'start'});return;}const p=membershipSelection||{rows:[[0,0,0,0]],calls:0,service:true,grouped:false,review:false};f.elements.service.value=String(p.service);f.elements.calls.value=p.calls;f.elements.grouped.value=String(p.grouped);f.elements.review.value=String(p.review);$('#membership-rows').replaceChildren();p.rows.forEach(addMembershipRow);f.hidden=false;previewMembership();f.scrollIntoView({block:'start'});}
+async function saveMembershipSelection(p){const org=$('#org').value,revision=viewRevision;if(role()!=='manager'||org!==savedEstimateOrg)return;try{validateIncomingEstimate(JSON.stringify(p));}catch{$('#membership-estimate-status').textContent='Check your estimate quantities.';return;}const {data,error}=await client.rpc('pc360_save_estimate_draft',{p_org:org,p_selections:p});if(viewRevision!==revision||$('#org').value!==org||savedEstimateOrg!==org||role()!=='manager'||$('#account').hidden)return;if(error||data!==true){$('#membership-estimate-status').textContent='Estimate not confirmed saved. Try again.';return;}membershipSelection=p;membershipSaved=true;discardEstimate(true);$('#membership-editor').hidden=true;drawMembershipSummary();$('#membership-panel').scrollIntoView({block:'start'});return true;}
+$('#membership-edit').onclick=openMembershipEditor;
+$('#membership-save').onclick=()=>{if(membershipSelection&&!busy)run(()=>saveMembershipAndContinue(membershipSelection));};
+$('#membership-properties').onclick=()=>{if(busy)return;run(async()=>{if(membershipSelection){setCheckoutIntent();await showCheckoutProperties();}else customerView('properties');});};
+$('#membership-add-row').onclick=()=>{addMembershipRow();previewMembership();};
+$('#membership-editor').addEventListener('input',previewMembership);
+$('#membership-editor').addEventListener('submit',e=>{e.preventDefault();if(busy||!e.currentTarget.reportValidity())return;let p;try{p=readMembershipEditor();validateIncomingEstimate(JSON.stringify(p));}catch{previewMembership();return;}run(()=>saveMembershipAndContinue(p));});
+function applianceQuantity(value){const str=String(value).trim();if(str==='')return 0;if(!/^\d+$/.test(str))throw Error('Enter whole appliance quantities from 0 to 20.');const n=Number(str);if(!Number.isInteger(n)||n<0||n>20)throw Error('Enter whole appliance quantities from 0 to 20.');return n;}
+function propertyQuantities(form){return Object.fromEntries(Object.keys(applianceKinds).map(k=>[k,applianceQuantity(form.elements[k+'Qty'].value)]));}
+function refreshPropertyTotal(){try{const q=propertyQuantities($('#property-form'));const total=Object.values(q).reduce((a,b)=>a+b,0);$('#property-appliance-total').textContent=total+' appliance'+(total===1?'':'s')+' selected';}catch(e){$('#property-appliance-total').textContent=e.message;}}
+function resetPropertyEntry(){$('#property-form').reset();delete $('#property-form').dataset.checkoutDirty;$('#property-checkout-hint').hidden=true;$('#property-checkout-hint').textContent='';refreshPropertyTotal();}
+$('#property-form').addEventListener('input',event=>{event.currentTarget.dataset.checkoutDirty='true';refreshPropertyTotal();});
+$('#property-form').addEventListener('submit',e=>{
+ e.preventDefault();if(!client||role()!=='manager'||busy)return;const f=e.currentTarget,name=f.elements.propertyName.value.trim();if(!name||!f.reportValidity())return;
+ let q;try{q=propertyQuantities(f);}catch(err){message(err.message);return;}
+ const org=$('#org').value,revision=viewRevision,user=verifiedUserId,current=()=>viewRevision===revision&&verifiedUserId===user&&$('#org').value===org&&!$('#account').hidden,payload={p_org:org,p_name:name,p_type:f.elements.type.value,p_fuel:f.elements.fuel.value,p_postcode:f.elements.postcode.value.trim(),p_gas:q.gas,p_lpg:q.lpg,p_oil:q.oil,p_cylinder:q.cylinder};
+ run(async()=>{const {data,error}=await client.rpc('pc360_add_property_with_appliances',payload);if(!current())return;if(error||!data){message('Property save not confirmed. Refresh and check your properties before retrying.');return;}resetPropertyEntry();try{await portfolio();}catch{message('Property saved. Refresh to see the appliance records; do not submit again.');return;}if(!current())return;message('Property and '+Object.values(q).reduce((a,b)=>a+b,0)+' appliance records saved.');await continueMembershipCheckout({onlyIfReady:true});});
+});
+function propertyDetailsPanel(property,org){
+ const panel=make('details',''),form=make('form',''),status=make('p',''),revision=viewRevision,user=verifiedUserId;
+ panel.className='pc360-appliance-details';status.setAttribute('role','status');status.setAttribute('aria-live','polite');
+ const permitted=()=>panel.isConnected&&viewRevision===revision&&!!user&&verifiedUserId===user&&$('#org').value===org&&role()==='manager'&&!$('#account').hidden;
+ const nameLabel=make('label','Property name or address'),name=make('input',''),postcodeLabel=make('label','Postcode'),postcode=make('input','');
+ name.type='text';name.required=true;name.maxLength=150;name.value=property.name;postcode.type='text';postcode.maxLength=10;postcode.autocomplete='postal-code';postcode.value=property.postcode||'';
+ nameLabel.append(name);postcodeLabel.append(postcode);const cancel=make('button','Cancel');cancel.type='button';cancel.className='secondary';
+ cancel.addEventListener('click',()=>{name.value=property.name;postcode.value=property.postcode||'';status.textContent='';panel.open=false;});
+ form.append(nameLabel,postcodeLabel,make('button','Save property details'),cancel);panel.append(make('summary','Edit property details'),form,status);
+ form.addEventListener('submit',e=>{
+  e.preventDefault();if(busy||!permitted()||!form.reportValidity())return;
+  const values={name:name.value.trim(),postcode:postcode.value.trim().toUpperCase()||null};
+  if(!values.name||values.name.length>150||values.postcode?.length>10){status.textContent='Enter a property name or address up to 150 characters and a postcode up to 10 characters.';return;}
+  if(values.name===property.name&&values.postcode===(property.postcode||null)){status.textContent='No changes to save.';return;}
+  run(async()=>{
+   let update=client.from('pc360_business_properties').update(values).eq('org_id',org).eq('id',property.id).eq('name',property.name);
+   update=property.postcode===null||property.postcode===undefined?update.is('postcode',null):update.eq('postcode',property.postcode);
+   const {data,error}=await update.select('id').maybeSingle();if(!permitted())return;
+   if(error||!data){status.textContent='Changes were not confirmed. Refresh the property to check whether someone else has edited it, then try again.';return;}
+   try{await portfolio();if(viewRevision===revision&&verifiedUserId===user&&$('#org').value===org)message('Property details saved.');}
+   catch{if(viewRevision===revision&&verifiedUserId===user&&$('#org').value===org)message('Property details saved. Refresh the portfolio to see them; do not submit again.');}
+  });
+ });
+ return panel;
+}
+function appliancePanel(property,org){
+ const details=make('details','');details.className='pc360-appliance-details';
+ const summary=make('summary','Appliances — view or add details'),status=make('p',''),list=make('div','');status.setAttribute('role','status');status.setAttribute('aria-live','polite');details.append(summary,status,list);
+ const permitted=()=>details.isConnected&&$('#org').value===org;
+ let loading=false;
+ async function load(){
+  if(loading||!permitted())return;loading=true;status.textContent='Loading appliances…';list.replaceChildren();
+  try{
+   const {data,error}=await client.from('pc360_business_appliances').select('id,kind,label,make,model,serial_number,reported_last_service,reported_next_service').eq('org_id',org).eq('property_id',property.id).order('created_at').order('label').limit(501);
+   if(!permitted())return;if(error){status.textContent='Appliance records unavailable. Close and reopen to retry.';return;}
+   const records=data||[];summary.textContent='Appliances ('+(records.length>500?'500+':records.length)+') — view details';status.textContent=records.length>500?'Showing the first 500 appliance records. Contact support for larger sites.':records.length?'Select an appliance to add optional details.':'No appliances recorded. Add one below if known.';
+   for(const a of records.slice(0,500)){
+    const entry=make('details','');entry.className='pc360-appliance-entry';entry.append(make('summary',a.label+' — '+(a.make||a.model?[a.make,a.model].filter(Boolean).join(' '):'Details not entered')));
+    if(role()!=='manager'){entry.append(make('p','Serial: '+(a.serial_number||'Not recorded')),make('p','Reported service: '+(a.reported_last_service||'Not recorded')),make('p','Reported next service: '+(a.reported_next_service||'Not recorded')));list.append(entry);continue;}
+    const form=make('form','');const fields=[['label','Appliance name','text',100],['make','Make (optional)','text',120],['model','Model (optional)','text',120],['serial_number','Serial number (optional)','text',120],['reported_last_service','Last service date (optional)','date',0],['reported_next_service','Next service date (optional)','date',0]];
+    for(const [key,title,type,max] of fields){const lab=make('label',title),input=make('input','');input.name=key;input.type=type;input.value=a[key]||'';if(max)input.maxLength=max;input.required=key==='label';lab.append(input);form.append(lab);}
+    form.append(make('small','Service dates are customer-reported, not verified inspections or booked appointments. Use fictional values only; no inspection or service is booked.'),make('button','Save appliance details'));
+    form.addEventListener('submit',e=>{e.preventDefault();if(!permitted()||role()!=='manager'||busy||!form.reportValidity())return;const values=Object.fromEntries(fields.map(([key])=>[key,form.elements[key].value.trim()||null]));if(!values.label)return;
+     run(async()=>{const {data,error}=await client.from('pc360_business_appliances').update(values).eq('org_id',org).eq('property_id',property.id).eq('id',a.id).select('id').maybeSingle();if(!permitted())return;if(error||!data){status.textContent='Details not confirmed. Reopen this panel before retrying.';return;}await load();status.textContent='Appliance details saved.';});
+    });entry.append(form);list.append(entry);
+   }
+   if(role()==='manager'&&records.length<=500){
+    const addForm=make('form',''),kindLabel=make('label','Add another appliance'),kind=make('select','');kind.name='kind';for(const [k,v] of Object.entries(applianceKinds)){const option=make('option',v);option.value=k;kind.append(option);}kindLabel.append(kind);addForm.append(kindLabel,make('button','Add appliance'));
+    addForm.addEventListener('submit',e=>{e.preventDefault();if(!permitted()||role()!=='manager'||busy)return;const k=kind.value;if(!Object.hasOwn(applianceKinds,k))return;run(async()=>{const {data:existing,error:readError}=await client.from('pc360_business_appliances').select('label,kind').eq('org_id',org).eq('property_id',property.id).limit(501);if(!permitted())return;if(readError||!Array.isArray(existing)||existing.length>=500){status.textContent='Unable to check existing appliances. Refresh before adding more.';return;}const used=new Set(existing.map(a=>a.label));let n=1;while(used.has(applianceKinds[k]+' '+n))n++;const {error}=await client.from('pc360_business_appliances').insert({org_id:org,property_id:property.id,kind:k,label:applianceKinds[k]+' '+n});if(!permitted())return;if(error){status.textContent='Addition not confirmed. Reopen to check before retrying.';return;}await load();status.textContent='Appliance added. Complete details whenever convenient.';await continueMembershipCheckout({onlyIfReady:true});});});list.append(addForm);
+   }
+  }catch{if(permitted())status.textContent='Unable to load appliances. Close and reopen to retry.';}finally{loading=false;}
+ }
+ details.addEventListener('toggle',()=>{if(details.open)load();});
+ return details;
+}
+// Checkout journey: property setup leads to a review, never directly to a charge.
+function checkoutJourneyContext(){return !adminMode&&!isOperator&&verifiedUserId&&role()==='manager'&&!$('#account').hidden&&savedEstimateOrg===$('#org').value?{user:verifiedUserId,org:$('#org').value,revision:viewRevision}:null;}
+function readCheckoutIntent(){
+ if(freshCheckoutRecord(checkoutJourneyScope))return checkoutJourneyScope;
+ try{const stored=JSON.parse(sessionStorage.getItem(checkoutFlowStorageKey)||'null');if(freshCheckoutRecord(stored)&&typeof stored.user==='string'&&typeof stored.org==='string')return stored;sessionStorage.removeItem(checkoutFlowStorageKey);}catch{}
+ return null;
+}
+function setCheckoutIntent(){const context=checkoutJourneyContext();if(!context)return;checkoutJourneyScope={user:context.user,org:context.org,at:Date.now()};try{sessionStorage.setItem(checkoutFlowStorageKey,JSON.stringify(checkoutJourneyScope));}catch{}}
+function clearCheckoutIntent(){checkoutJourneyScope=null;try{sessionStorage.removeItem(checkoutFlowStorageKey);}catch{}}
+function hasCheckoutIntent(){const context=checkoutJourneyContext(),saved=readCheckoutIntent();return !!context&&!!saved&&saved.user===context.user&&saved.org===context.org;}
+function selectCheckoutBusiness(select){const saved=readCheckoutIntent();if(!saved||saved.user!==verifiedUserId||!Array.from(select.options||[]).some(option=>option.value===saved.org))return false;select.value=saved.org;return true;}
+function syncCheckoutJourney(){
+ const context=checkoutJourneyContext(),panel=$('#portfolio-checkout'),button=$('#portfolio-checkout-continue');
+ panel.hidden=!context||!membershipSelection;if(panel.hidden)return;
+ $('#portfolio-checkout-summary').textContent=membershipSummary(membershipSelection);
+ const expected=membershipSelection.rows.length,recorded=currentProperties.length;
+ let text=recorded+' of '+expected+' estimated '+(expected===1?'property':'properties')+' recorded. Add the property names and appliance quantities below.';
+ if(recorded>=expected)text='Property details recorded. Continue to review the saved plan, confirm eligibility and see payment options.';
+ if(billingState?.reasons?.includes('add_matching_properties')&&recorded>=expected)text='Your recorded properties or appliance quantities differ from the estimate. Check them or change the estimate before payment.';
+ if(billingState?.membership_active)text='This sandbox subscription is already active in test mode. Added fictional records do not change its simulated subscription.';
+ $('#portfolio-checkout-message').textContent=text;
+ button.textContent=membershipSaved?'Review membership and checkout':'Save estimate and continue';
+ button.disabled=busy||billingBusy||!$('#membership-editor').hidden;
+}
+function showCheckoutReview(){customerView('home',false);$('#billing-review').scrollIntoView({block:'start'});$('#billing-heading').focus({preventScroll:true});}
+function remainingCheckoutRows(expected,recorded){
+ const remaining=expected.map(row=>row.slice());
+ for(const actual of recorded){const at=remaining.findIndex(row=>row.length===actual.length&&row.every((count,i)=>count===actual[i]));if(at<0)return null;remaining.splice(at,1);}
+ return remaining;
+}
+async function prefillNextCheckoutProperty(context){
+ const f=$('#property-form'),hint=$('#property-checkout-hint');
+ if(!context||!sameBillingContext(context)||!membershipSelection||currentProperties.length>=membershipSelection.rows.length)return;
+ if(f.dataset.checkoutDirty==='true'||f.elements.propertyName.value.trim()||f.elements.postcode.value.trim()||Object.keys(applianceKinds).some(k=>Number(f.elements[k+'Qty'].value)!==0))return;
+ const kinds=Object.keys(applianceKinds),counts=new Map(currentProperties.map(p=>[p.id,[0,0,0,0]]));
+ try{
+  if(counts.size){
+   for(let offset=0;offset<=8000;offset+=500){
+    const {data,error}=await client.from('pc360_business_appliances').select('property_id,kind').eq('org_id',context.org).order('id').range(offset,offset+499);
+    if(!sameBillingContext(context))return;if(error||!Array.isArray(data))throw Error('read failed');
+    for(const appliance of data){const row=counts.get(appliance.property_id),kind=kinds.indexOf(appliance.kind);if(!row||kind<0)throw Error('unknown appliance');row[kind]++;}
+    if(data.length<500)break;if(offset>=8000)throw Error('portfolio too large');
+   }
+  }
+  if(!sameBillingContext(context))return;
+  const remaining=remainingCheckoutRows(membershipSelection.rows,Array.from(counts.values()));
+  if(!remaining?.length){hint.textContent='Check the recorded appliance quantities against your estimate before adding another property.';hint.hidden=false;return;}
+  // Do not replace a draft typed while the appliance records were loading.
+  if(f.dataset.checkoutDirty==='true'||f.elements.propertyName.value.trim()||f.elements.postcode.value.trim()||kinds.some(k=>Number(f.elements[k+'Qty'].value)!==0))return;
+  kinds.forEach((k,i)=>f.elements[k+'Qty'].value=remaining[0][i]);refreshPropertyTotal();
+  hint.textContent='Appliance quantities carried over from your estimate. Add the next property name or address; you can change the quantities if needed.';hint.hidden=false;
+ }catch{if(sameBillingContext(context)){hint.textContent='Your estimate is saved, but the next property quantities could not be loaded. Retry Review membership and checkout or enter the quantities below.';hint.hidden=false;}}
+}
+async function showCheckoutProperties(){
+ const context=checkoutJourneyContext();if(!context||!membershipSelection)return;
+ customerView('properties',false);syncCheckoutJourney();
+ await prefillNextCheckoutProperty(context);
+ if(!sameBillingContext(context)||!membershipSelection)return;
+ $('#portfolio-checkout').scrollIntoView({block:'start'});
+ if(currentProperties.length<membershipSelection.rows.length)$('#property-form').elements.propertyName.focus({preventScroll:true});
+}
+async function saveMembershipAndContinue(selection){
+ const context=checkoutJourneyContext();if(!context)return;setCheckoutIntent();
+ if(await saveMembershipSelection(selection)!==true)return;
+ if(!sameBillingContext(context))return;await continueMembershipCheckout();
+}
+async function continueMembershipCheckout({onlyIfReady=false}={}){
+ const context=checkoutJourneyContext();if(!context||!membershipSelection||!membershipSaved)return false;
+ if(!onlyIfReady)setCheckoutIntent();
+ const state=await refreshBillingStatus();
+ if(!sameBillingContext(context)||!state)return false;
+ if(state.membership_active||state.reasons?.includes('subscription_exists')){clearCheckoutIntent();syncCheckoutJourney();if(!onlyIfReady)showCheckoutReview();return false;}
+ const missing=state.reasons?.some(reason=>['save_estimate','add_matching_properties','estimate_unavailable'].includes(reason));
+ if(missing){if(!onlyIfReady)await showCheckoutProperties();else if(hasCheckoutIntent())await prefillNextCheckoutProperty(context);syncCheckoutJourney();return false;}
+ // Disabled payments, eligibility review and payment-in-progress all have honest review states.
+ setCheckoutIntent();showCheckoutReview();return true;
+}
+$('#portfolio-checkout-continue').addEventListener('click',()=>{if(busy||billingBusy||!membershipSelection)return;run(()=>membershipSaved?continueMembershipCheckout():saveMembershipAndContinue(membershipSelection));});
+// Commercial billing UI. Kept inline in the portal deployment; no payment credentials here.
+let billingState=null,billingRevision=0,billingBusy=false,billingRequestId=null;
+const billingUuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const billingReturnParams=new URLSearchParams(location.search);
+const billingReturn=billingReturnParams.get('billing');
+const billingReturnOrg=billingUuid.test(billingReturnParams.get('billing_org')||'')?billingReturnParams.get('billing_org'):null;
+function selectBillingReturnBusiness(select){
+ if(!billingReturnOrg||!['success','cancelled','return'].includes(billingReturn))return false;
+ if(!Array.from(select.options||[]).some(option=>option.value===billingReturnOrg))return false;
+ select.value=billingReturnOrg;return true;
+}
+const billingReasonText={
+ save_estimate:'Save your estimate to this business first.',
+ add_matching_properties:'Add the properties and appliance quantities in your estimate. Make, model and serial numbers can be added later.',
+ specialist_review_required:'This test selection requires specialist review, so checkout is blocked. Use standard selections to test self-service checkout.',
+ discount_approval_required:'This test selection needs grouped discount approval. Choose the standard undiscounted estimate to test self-service checkout.',
+ subscription_exists:'This business already has a subscription. Use Manage billing to view invoices or update payment details.',
+ estimate_unavailable:'Your saved estimate could not be checked. Refresh or save a valid estimate before starting a new subscription.',
+ payment_processing:'Payment confirmation is still being processed. Refresh membership status; do not start another payment.',
+ checkout_reconciliation_required:'An earlier checkout needs checking. Contact support before trying another payment.'
+};
+function billingContext(){return !adminMode&&verifiedUserId&&role()==='manager'&&!$('#account').hidden&&savedEstimateOrg===$('#org').value?{org:$('#org').value,user:verifiedUserId,revision:viewRevision}:null;}
+function sameBillingContext(context){const now=billingContext();return !!now&&now.org===context.org&&now.user===context.user&&now.revision===context.revision;}
+function billingStorageKey(context){return 'pc360-staging-billing-checkout:'+context.user+':'+context.org;}
+function readBillingRequest(context){try{const value=sessionStorage.getItem(billingStorageKey(context));return billingUuid.test(value||'')?value:null;}catch{return null;}}
+function storeBillingRequest(context,value){billingRequestId=value;try{if(value)sessionStorage.setItem(billingStorageKey(context),value);else sessionStorage.removeItem(billingStorageKey(context));}catch{}}
+function resetBillingPanel(){
+ billingRevision++;billingState=null;billingBusy=false;billingRequestId=null;
+ $('#billing-message').textContent='Save your estimate, add your properties, then review your membership and payment options.';
+ $('#billing-price').textContent='';$('#billing-reasons').replaceChildren();$('#billing-consent').hidden=true;$('#billing-terms-check').checked=false;
+ $('#billing-terms-link').removeAttribute('href');$('#billing-start').hidden=true;$('#billing-start').disabled=true;$('#billing-manage').hidden=true;
+}
+function safeBillingTerms(raw){try{const url=new URL(raw);return url.href===SANDBOX_TERMS_URL&&!url.username&&!url.password&&!url.search&&!url.hash?url.href:null;}catch{return null;}}
+function safeBillingRedirect(raw,portal=false){
+ try{
+  const url=new URL(raw);if(url.protocol!=='https:'||url.username||url.password||url.port||url.origin!==(portal?'https://billing.stripe.com':'https://checkout.stripe.com'))return null;
+  // Secondary fail-closed check. The server must also verify test mode, account and product.
+  if(!portal)return /^\/c\/pay\/cs_test_[A-Za-z0-9_]+$/.test(url.pathname)&&!url.search?url.href:null;
+  const secret=url.searchParams.get('secret');
+  const queryForm=url.pathname==='/p/session'&&url.searchParams.getAll('secret').length===1&&Array.from(url.searchParams.keys()).every(key=>key==='secret')&&/^test_[A-Za-z0-9_]+$/.test(secret||'');
+  const pathForm=/^\/p\/session\/test_[A-Za-z0-9_]+$/.test(url.pathname)&&!url.search;
+  return !url.hash&&(queryForm||pathForm)?url.href:null;
+ }catch{return null;}
+}
+function billingResume(){return !!billingState&&billingUuid.test(billingState.checkout_request_id||'')&&['pending','open'].includes(billingState.checkout_status)&&Number.isSafeInteger(billingState.checkout_monthly_pence)&&billingState.checkout_monthly_pence>0;}
+function billingCanStart(){
+ const context=billingContext(),s=billingState;
+ if(!context||!s||!s.enabled||billingBusy||busy||!allowedConfig(config)||!$('#membership-editor').hidden)return false;
+ if(billingResume())return !!safeBillingTerms(s.checkout_terms_url)&&s.checkout_terms_version===SANDBOX_TERMS_VERSION;
+ return membershipSaved&&s.eligible===true&&Number.isSafeInteger(s.monthly_pence)&&s.monthly_pence>0&&!!safeBillingTerms(s.terms_url)&&s.terms_version===SANDBOX_TERMS_VERSION&&$('#billing-terms-check').checked;
+}
+function syncBillingControls(){
+ if(!$('#billing-start'))return;
+ syncCheckoutJourney();
+ $('#billing-start').disabled=!billingCanStart();
+ $('#billing-refresh').disabled=busy||billingBusy||!billingContext();
+ $('#billing-manage').disabled=busy||billingBusy||!billingContext()||!billingState?.can_manage_billing;
+}
+function renderBillingStatus(){
+ const s=billingState;if(!s)return;const resume=billingResume(),reasons=Array.isArray(s.reasons)?s.reasons:[];
+ $('#billing-reasons').replaceChildren();
+ for(const reason of reasons){if(billingReasonText[reason]&&!(resume&&['save_estimate','add_matching_properties','discount_approval_required','specialist_review_required'].includes(reason)))$('#billing-reasons').append(make('li',billingReasonText[reason]));}
+ const committed=['pending','open','processing','reconciliation_required'].includes(s.checkout_status)&&Number.isSafeInteger(s.checkout_monthly_pence);
+ const existing=!['none','canceled','incomplete_expired'].includes(s.subscription_status);
+ const pence=existing?s.subscription_monthly_pence:committed?s.checkout_monthly_pence:s.monthly_pence;
+ $('#billing-price').textContent=Number.isSafeInteger(pence)&&pence>0?new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'}).format(pence/100)+'/month · No VAT added.':'';
+ let status='';
+ if(s.membership_active===true){status='Sandbox subscription active. A test payment has been confirmed. This creates no real service cover or Commercial membership.';if(s.cancel_at_period_end&&s.paid_until)status+=' It is scheduled to end on '+new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeZone:'Europe/London'}).format(new Date(s.paid_until))+'.';}
+ else if(s.checkout_status==='processing'){status='Payment has been submitted and confirmation is being processed. Refresh membership status; do not start another payment.';}
+ else if(s.checkout_status==='reconciliation_required'){status='An earlier payment request needs checking. Contact support before trying to pay again.';}
+ else if(['past_due','unpaid','incomplete'].includes(s.subscription_status)){status='Payment needs attention. Open Manage billing to review it. Membership is not confirmed active.';}
+ else if(s.subscription_status==='canceled'){status='This subscription has ended.';}
+ else if(!s.enabled){status='Sandbox checkout is not configured yet. Your test estimate and fictional properties stay saved. No payment can be taken here.';}
+ else if(resume){status='A secure checkout has already been started at the amount shown. Continue that checkout to avoid starting another. Changes made afterwards are not included.';}
+ else if(!membershipSaved){status='Save your estimate before starting a subscription.';}
+ else if(!s.eligible){status='Complete the steps below before payment.';}
+ else{status='Review the sandbox fixture terms, then open Stripe test checkout. A test status never creates real service cover.';}
+ if(billingReturnOrg===$('#org').value&&billingReturn==='success'&&s.membership_active!==true&&!['past_due','unpaid','canceled'].includes(s.subscription_status))status='Payment confirmation is still being checked. Use Refresh membership status before trying to pay again. '+(s.enabled?'': 'Online payments are currently unavailable.');
+ else if(billingReturnOrg===$('#org').value&&billingReturn==='cancelled'&&s.membership_active!==true&&s.enabled)status='You returned from checkout. No payment is confirmed. '+status;
+ $('#billing-message').textContent=status;
+ const terms=resume?s.checkout_terms_url:s.terms_url,url=safeBillingTerms(terms);
+ $('#billing-consent').hidden=resume||!s.enabled||!s.eligible||!membershipSaved||!url;
+ if(url)$('#billing-terms-link').href=url;else $('#billing-terms-link').removeAttribute('href');
+ $('#billing-start').hidden=!s.enabled||!(resume||s.eligible&&membershipSaved);
+ $('#billing-start').textContent=resume?'Continue Stripe test checkout':'Open Stripe test checkout'+(Number.isSafeInteger(pence)&&pence>0?' — '+new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'}).format(pence/100)+'/month':'');
+ $('#billing-manage').hidden=!s.can_manage_billing;
+ syncBillingControls();
+}
+async function billingCall(body){
+ if(!allowedConfig(config))throw Error('Sandbox configuration mismatch. Billing requests are blocked.');
+ const {data,error}=await client.functions.invoke('pc360-commercial-billing',{body});
+ if(error){let detail=null;try{if(error.context?.json)detail=await error.context.json();}catch{}
+  const ex=Error(detail?.message||'Membership status could not be checked. Check your connection and refresh.');ex.code=detail?.error||'billing_unavailable';throw ex;
+ }
+ if(!data||typeof data!=='object'||data.error){const ex=Error(data?.message||'Membership status could not be confirmed.');ex.code=data?.error||'billing_unavailable';throw ex;}
+ return data;
+}
+async function refreshBillingStatus(){
+ const context=billingContext();if(!context)return;const revision=++billingRevision;
+ billingState=null;
+ $('#billing-message').textContent='Checking your saved estimate and membership status…';
+ $('#billing-price').textContent='';$('#billing-reasons').replaceChildren();
+ $('#billing-terms-check').checked=false;$('#billing-terms-link').removeAttribute('href');
+ $('#billing-consent').hidden=true;$('#billing-start').hidden=true;$('#billing-manage').hidden=true;
+ syncBillingControls();
+ try{
+  const data=await billingCall({action:'status',org_id:context.org});
+  if(!sameBillingContext(context)||revision!==billingRevision)return;
+  if(typeof data.enabled!=='boolean'||typeof data.eligible!=='boolean'||data.currency!=='GBP'||data.vat_pence!==0)throw Error('Membership status could not be confirmed.');
+  if(data.enabled&&((data.terms_version!==SANDBOX_TERMS_VERSION||!safeBillingTerms(data.terms_url))||(data.checkout_request_id&&(data.checkout_terms_version!==SANDBOX_TERMS_VERSION||!safeBillingTerms(data.checkout_terms_url)))))throw Error('Sandbox terms do not match this test fixture. Checkout is blocked.');
+  billingState=data;
+  if(billingUuid.test(data.checkout_request_id||''))storeBillingRequest(context,data.checkout_request_id);
+  else if(data.membership_active===true||!['processing','reconciliation_required'].includes(data.checkout_status))storeBillingRequest(context,null);
+  else billingRequestId=readBillingRequest(context);
+  renderBillingStatus();return data;
+ }catch(error){if(!sameBillingContext(context)||revision!==billingRevision)return;billingState=null;$('#billing-start').hidden=true;$('#billing-consent').hidden=true;$('#billing-manage').hidden=true;$('#billing-message').textContent=error.message;syncBillingControls();}
+}
+async function startMembershipCheckout(){
+ if(!billingCanStart())return;const context=billingContext(),snapshot=billingState,resume=billingResume();if(!context)return;
+ const request=resume?snapshot.checkout_request_id:billingRequestId||readBillingRequest(context)||crypto.randomUUID();
+ storeBillingRequest(context,request);
+ await run(async()=>{
+  billingBusy=true;$('#billing-message').textContent='Opening Stripe test checkout…';syncBillingControls();
+  try{
+   const data=await billingCall({action:'checkout',org_id:context.org,request_id:request,accepted_terms_version:resume?snapshot.checkout_terms_version:snapshot.terms_version});
+   if(!sameBillingContext(context))return;
+   if(data.status==='checkout'){const url=safeBillingRedirect(data.url);if(!url)throw Error('Secure payment could not be opened. Refresh membership status.');location.assign(url);return;}
+   if(data.status==='expired')storeBillingRequest(context,null);
+   await refreshBillingStatus();
+   if(sameBillingContext(context)&&!billingState?.membership_active)$('#billing-message').textContent=data.message||'Refresh membership status to check payment confirmation.';
+  }catch(error){if(sameBillingContext(context))$('#billing-message').textContent=error.message;}
+  finally{billingBusy=false;syncBillingControls();}
+ });
+ syncBillingControls();
+}
+async function openMembershipBilling(){
+ const context=billingContext();if(!context||busy||billingBusy||!billingState?.can_manage_billing)return;
+ await run(async()=>{
+  billingBusy=true;syncBillingControls();
+  try{const data=await billingCall({action:'portal',org_id:context.org,request_id:crypto.randomUUID()});if(!sameBillingContext(context))return;const url=safeBillingRedirect(data.url,true);if(!url)throw Error('Billing could not be opened. Refresh and try again.');location.assign(url);}
+  catch(error){if(sameBillingContext(context))$('#billing-message').textContent=error.message;}
+  finally{billingBusy=false;syncBillingControls();}
+ });
+ syncBillingControls();
+}
+$('#billing-refresh').addEventListener('click',()=>{if(!busy&&!billingBusy)void refreshBillingStatus();});
+$('#billing-terms-check').addEventListener('change',syncBillingControls);
+$('#billing-start').addEventListener('click',()=>{void startMembershipCheckout();});
+$('#billing-manage').addEventListener('click',()=>{void openMembershipBilling();});
+$('#membership-cancel-edit').addEventListener('click',()=>{$('#membership-editor').hidden=true;refreshEstimateLinks();if(billingState)renderBillingStatus();});
+
+
+await initialisePortal();
+</script>
+</main>
+</body>
+</html>
+
