@@ -2,11 +2,17 @@
 
 ## Current status
 
-Release deployment: both functions are ACTIVE at version 2, with new checkout and sandbox-verification flags false. Anonymous/cross-origin rejection and the unconfigured webhook boundary were checked over HTTP.
+Updated 12 December 2026. Both Commercial functions are ACTIVE at version 3. The Commercial website and portal checkout-navigation changes are published; payment collection remains disabled. The release passed 135 automated tests, and the public £94/month calculator-to-sign-in handoff was verified in the browser. See the [12 December release record](release-2026-12-12.md) for commit IDs and verification limits.
 
-The integration is implemented and tested with mocked Stripe/database adapters and real transactional database regression tests. It is **disabled by default**. No live charges, customer subscriptions, webhook endpoints or Stripe secrets are created by this code package. A separate authorized setup action created the Commercial-only billing portal configuration listed below. A disabled deployment is safe to use for membership status; it returns a clear checkout-not-enabled state after authentication.
+The integration is implemented and tested with mocked Stripe/database adapters and real transactional database regression tests. It is **disabled by default**. No live charges, customer subscriptions, webhook endpoints or Stripe secrets were created by this release. Anonymous billing returned 401, cross-origin preflight returned 403, and the unsigned webhook returned 503 `webhook_unconfigured`. A disabled deployment is safe to use for membership status; it returns a clear checkout-not-enabled state after authentication.
 
-This is separate from the Domestic application. Commercial uses Supabase project `banoyvyvkbnpbkwktoyo`, the Commercial portal origin, product `pc360_commercial_membership`, and evidenced Commercial Stripe account `acct_1UPHodRZOLvyIAJG`. Do not substitute the other connected account merely because its business display name is similar.
+**Authoritative Stripe account decision, 12 December 2026:** Adam explicitly approved using the existing Property Care 360 Stripe account for Commercial too. The selected live account is **`acct_1UMnEtDiULGT2IoB`**, the existing account associated with `propertycare360.co.uk`. This supersedes the earlier choice of the other connected account. Use this exact account ID for all future Commercial live setup, even when connector display names are similar.
+
+Commercial still uses its separate Supabase project `banoyvyvkbnpbkwktoyo`, portal and billing handlers. Its own product, customer billing portal configuration, registered webhook and credentials must now be created or verified in `acct_1UMnEtDiULGT2IoB`. Their setup is pending; the account decision does not establish that the runtime has been configured. Do not change Domestic services, subscriptions, products or webhooks when configuring Commercial.
+
+### Historical account objects — do not reuse
+
+The former account `acct_1UPHodRZOLvyIAJG`, its product `pc360_commercial_membership`, and portal configuration `bpc_1UlccNRZOLvyIAJGEx3xjsX0` are historical references only. **Do not use those objects or their credentials/signing secrets with the newly selected account.** Obtain and record the selected account's own Commercial object IDs. The similarly named product in mocked tests is a fixture, not evidence that a live product exists in the selected account.
 
 ## Customer API
 
@@ -53,12 +59,12 @@ Use Supabase Edge Function secrets/configuration. Never paste secret values into
 | `PC360_BILLING_ENABLED` | `false` until the release checks below pass |
 | `PC360_BILLING_SANDBOX_VERIFIED` | `false` until an actual end-to-end sandbox flow passes; mocked tests do not qualify |
 | `PC360_BILLING_TAX_MODE` | `none`, as confirmed by Adam on 11 December 2026 |
-| `PC360_STRIPE_ACCOUNT_ID` | Commercial account ID; test runs must use their selected sandbox account |
+| `PC360_STRIPE_ACCOUNT_ID` | Selected live account `acct_1UMnEtDiULGT2IoB`; configuration pending. Test runs must use their separately selected sandbox account |
 | `PC360_STRIPE_LIVEMODE` | `true` for the live account, `false` for a sandbox |
-| `PC360_STRIPE_PRODUCT_ID` | The correct mode's Commercial product; its metadata must include `app=pc360_commercial` |
-| `PC360_STRIPE_SECRET_KEY` | Server-side `sk_…` or appropriately scoped `rk_…` key for that account and mode |
-| `PC360_STRIPE_WEBHOOK_SECRET` | Exact `whsec_…` signing secret for this endpoint and mode |
-| `PC360_STRIPE_PORTAL_CONFIGURATION_ID` | Live Commercial configuration `bpc_1UlccNRZOLvyIAJGEx3xjsX0`; invoice history and payment method updates enabled, customer/subscription updates and cancellation disabled pending contract decisions |
+| `PC360_STRIPE_PRODUCT_ID` | Pending: selected account's own Commercial product for the correct mode, with metadata `app=pc360_commercial`; do not reuse the historical account's product |
+| `PC360_STRIPE_SECRET_KEY` | Pending: Commercial restricted server key for the selected account and mode; keep it in the secure provider configuration |
+| `PC360_STRIPE_WEBHOOK_SECRET` | Pending: exact `whsec_…` signing secret for the Commercial endpoint registered in the selected account and mode |
+| `PC360_STRIPE_PORTAL_CONFIGURATION_ID` | Pending: selected account's own Commercial configuration. Enable invoice history/payment-method updates; preserve the current runtime's restrictions on customer/subscription changes and cancellation until approved contract behavior is implemented |
 | `PC360_MEMBERSHIP_TERMS_VERSION` | Owner-approved Commercial contract version |
 | `PC360_MEMBERSHIP_TERMS_URL` | Published HTTPS terms page on the Commercial website origin |
 | `PC360_BILLING_PUBLISHABLE_KEY` | Optional explicit Supabase public key; otherwise the runtime's `SUPABASE_ANON_KEY` is used |
@@ -121,7 +127,7 @@ Run the production-core tests using:
 node --test supabase/functions/tests/commercial-billing.test.mjs tests/commercial/*.test.mjs
 ```
 
-The 39 tests cover price examples, strict quantity schema, authorization and cross-business denial, disabled/missing configuration, key/account mode mismatch, client amount injection, saved-estimate and portfolio checks, terms, no VAT, retries, response/save timeouts, the 23-hour reconciliation bound, concurrent requests, resume after reload, completed requests, origin and signature rejection, duplicate/older/CAS events, current paid period, webhook-before-save and customer billing portal ownership. The subscribed monthly amount comes from the immutable attempt linked to the stored current subscription and account, so changing or corrupting the editable draft cannot alter the displayed subscribed price. If that linkage cannot be verified, the amount is null rather than inferred from the draft.
+The backend suite now contains 40 tests covering price examples, strict quantity schema, authorization and cross-business denial, disabled/missing configuration, key/account mode mismatch, client amount injection, saved-estimate and portfolio checks, terms, no VAT, retries, response/save timeouts, the 23-hour reconciliation bound, concurrent requests, resume after reload, completed requests, origin and signature rejection, duplicate/older/CAS events, current paid period, webhook-before-save and customer billing portal ownership. The subscribed monthly amount comes from the immutable attempt linked to the stored current subscription and account, so changing or corrupting the editable draft cannot alter the displayed subscribed price. If that linkage cannot be verified, the amount is null rather than inferred from the draft. The complete 12 December website/portal/backend release ran 135 automated tests successfully.
 
 The actual schema was subsequently applied by the deployment task. `docs/commercial/tests/billing-database-regression.sql` passed against the Commercial database using temporary fixtures and local role changes inside one transaction, followed by ROLLBACK. This verified real grants, RLS/column access, manager/viewer/foreign/anonymous isolation, price validation, immutable request replay, duplicate claim prevention, expiry, webhook-before-save ordering, event deduplication/CAS, stale-attempt isolation and customer-bound portal claims. It did not run two independent database sessions concurrently; concurrency lock structure was reviewed statically.
 
@@ -137,7 +143,7 @@ Before enabling collection:
 4. Configure sandbox keys, product, webhook, terms and a billing portal configuration. Verify no plan/quantity changes are exposed without the validated Commercial amendment flow; configure cancellation consistently with the approved contract.
 5. Complete sandbox checkout with a fresh account, repeat the button, close/reopen, cancel, fail/require authentication, retry, return after payment and replay webhooks. Verify an expired one-hour session can be restarted while an unknown outcome is not duplicated.
 6. Verify payment-method update, invoice access, cancellation and webhook delivery failures. Check mobile Safari/in-app browser and ordinary browser session persistence.
-7. Configure matching live account keys and endpoint, then set sandbox verification and enablement true only after reviewing the result. Confirm the final payable amount/no-VAT wording in Stripe and the portal before exposing the public pay CTA.
+7. Configure Commercial's own live product, portal configuration, restricted key and registered endpoint in the selected account `acct_1UMnEtDiULGT2IoB`. Verify the account ID and each object's live mode; do not reuse the historical account's objects. Set sandbox verification and enablement true only after reviewing the genuine sandbox result and remaining release checks. Confirm the final payable amount/no-VAT wording in Stripe and the portal before exposing the public pay CTA.
 
 ## Primary implementation references
 
