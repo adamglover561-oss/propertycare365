@@ -126,6 +126,16 @@ test('current terms consent required; identifiers are not required',async()=>{
   const f=fixture();assert.equal((await call(f,checkoutBody({accepted_terms_version:'old'}))).status,422);
   const r=await call(f,checkoutBody());assert.equal(r.status,200);assert.equal(r.body.monthly_pence,9400);
   const p=f.stripeCreateCalls[0].params;assert.equal(p.mode,'subscription');assert.equal(p.ui_mode,'hosted_page');assert.deepEqual(p.automatic_tax,{enabled:false});assert.deepEqual(p.subscription_data.default_tax_rates,[]);assert.equal(p.line_items[0].price_data.unit_amount,9400);assert.equal(p.allow_promotion_codes,false);
+  assert.equal('payment_method_types' in p,false);assert.equal(p.line_items[0].price_data.currency,'gbp');assert.match(p.integration_identifier,/^pc360-commercial-subscriptions-[a-z]{8}$/);
+});
+test('branded Commercial terms are accepted, lookalike and untrusted origins fail closed',async()=>{
+  const f=fixture();f.config.termsUrl='https://commercial.propertycare360.co.uk/terms/';
+  const status=await call(f,{action:'status',org_id:ORG});assert.equal(status.body.enabled,true);assert.equal(status.body.terms_url,f.config.termsUrl);
+  assert.equal((await call(f,checkoutBody())).status,200);
+  assert.ok(f.stripeCreateCalls[0].params.custom_text.terms_of_service_acceptance.message.includes(f.config.termsUrl));
+  for(const url of ['https://commercial.propertycare360.co.uk.evil.invalid/terms/','http://commercial.propertycare360.co.uk/terms/','https://commercial.propertycare360.co.uk:8443/terms/','https://propertycare360.co.uk/terms/','https://user:pass@commercial.propertycare360.co.uk/terms/','https://commercial.propertycare360.co.uk/terms/#unapproved']){
+    const g=fixture();g.config.termsUrl=url;assert.equal((await call(g,checkoutBody())).status,503,url);assert.equal(g.actualSessions,0,url);
+  }
 });
 test('checkout return links preserve only authorized business context on the fixed portal origin',async()=>{
   const f=fixture();await call(f,checkoutBody());const params=f.stripeCreateCalls[0].params;

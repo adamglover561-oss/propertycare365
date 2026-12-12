@@ -65,6 +65,27 @@ Use Supabase Edge Function secrets/configuration. Never paste secret values into
 
 The runtime reads Supabase's existing server-only `SUPABASE_SECRET_KEYS.default` or `SUPABASE_SERVICE_ROLE_KEY`. It does not need a Supabase secret in the browser. Both configured Stripe account identity and product mode are verified before creating hosted sessions.
 
+### Restricted Stripe key: required operations
+
+Use a separate restricted key for Commercial. The following is the exact operation list from `supabase/functions/shared/runtime.ts`; it deliberately uses API operations rather than assuming the labels currently shown in Stripe's key-permission editor.
+
+| Required operation | Purpose |
+| --- | --- |
+| `GET /v1/account` | Verify the selected Stripe account and whether it can accept charges. |
+| `GET /v1/products/{id}` | Verify the Commercial product, its active state, metadata and live/test mode. |
+| `POST /v1/checkout/sessions` | Create an authenticated business's subscription checkout with a stable idempotency key. |
+| `GET /v1/checkout/sessions/{id}` | Resume or reconcile the existing checkout and validate webhook references. |
+| `GET /v1/subscriptions/{id}` | Verify current payment and membership state; the request expands `latest_invoice` and `items.data.price.product`. |
+| `GET /v1/invoices/{id}` | Resolve invoice events to the associated subscription. |
+| `GET /v1/billing_portal/configurations/{id}` | Verify the approved Commercial customer billing portal settings. |
+| `POST /v1/billing_portal/sessions` | Open an owned customer's invoice/payment-method management portal. |
+
+The runtime does not directly create refunds, transfers, payouts, payment intents, products, prices, webhook endpoints or portal configurations. Those are not reasons to grant write access to the application's key. Checkout creates its related customer/subscription/price records internally; verify the restricted key's complete permissions in the sandbox journey, including the expanded resources above, and use Stripe's denied-request details to identify any additional required permission. Do not replace this test with an unrestricted-key assumption.
+
+Webhook signature verification uses the separate endpoint signing secret and Stripe's local cryptographic helper; it does not call an Events API. Store both credentials through the secure Supabase secrets configuration. No credential value belongs in this repository or the customer page.
+
+The frontend and backend accept a Commercial terms page on the exact Render website origin or `https://commercial.propertycare360.co.uk`; publish and verify the chosen URL before configuring it. Payment enablement and sandbox-verification switches remain separate from this allowlist.
+
 ## Webhook
 
 Deploy `pc360-commercial-stripe-webhook/index.ts` as `pc360-commercial-stripe-webhook`, with gateway JWT verification disabled and the same shared files. Its URL is:

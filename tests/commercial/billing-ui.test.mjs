@@ -15,7 +15,7 @@ function fixture(search=''){
  element('#org').value=ORG;element('#membership-editor').hidden=true;
  const f={elements,stored,calls,redirects,reply:()=>({data:ready(),error:null})};
  const context={URL,URLSearchParams,Intl,Date,Number,Error,JSON,console,adminMode:false,verifiedUserId:'user-a',savedEstimateOrg:ORG,viewRevision:1,membershipSaved:true,busy:false,
-  $:element,role:()=>f.role||'manager',make:(tag,text)=>({tag,textContent:text}),refreshEstimateLinks(){},
+  $:element,role:()=>f.role||'manager',make:(tag,text)=>({tag,textContent:text}),refreshEstimateLinks(){},syncCheckoutJourney(){},
   location:{search,assign:url=>redirects.push(url)},crypto:{randomUUID:()=>REQUEST},
   sessionStorage:{getItem:k=>stored.get(k)||null,setItem:(k,v)=>stored.set(k,v),removeItem:k=>stored.delete(k)},
   client:{functions:{invoke:async(_name,options)=>{calls.push(options.body);return await f.reply(options.body);}}}

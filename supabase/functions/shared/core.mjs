@@ -1,8 +1,10 @@
 // Framework-independent production handlers. Runtime adapters are in runtime.ts.
 export const PORTAL_ORIGIN = 'https://propertycare360-commercial.onrender.com';
 export const SITE_ORIGIN = 'https://propertycare360-commercial-website.onrender.com';
+const TERMS_ORIGINS = new Set([SITE_ORIGIN, 'https://commercial.propertycare360.co.uk']);
 export const APP = 'pc360_commercial';
 export const API_VERSION = '2026-11-18.endive';
+const INTEGRATION_IDENTIFIER = 'pc360-commercial-subscriptions-yqyyzfam';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const EVENTS = new Set(['checkout.session.completed','checkout.session.expired','checkout.session.async_payment_succeeded','checkout.session.async_payment_failed','customer.subscription.created','customer.subscription.updated','customer.subscription.deleted','invoice.paid','invoice.payment_failed','invoice.updated','invoice.voided','invoice.marked_uncollectible']);
 const id = x => typeof x === 'string' ? x : x?.id;
@@ -25,7 +27,7 @@ export function quote(selections) {
   return {monthly_pence:Math.ceil((platform*12+servicing-Math.floor(servicing*discount/100)+p.calls*6000)/12), standard_pence:Math.ceil((platform*12+servicing+p.calls*6000)/12), discount, counts, properties:p.rows.length};
 }
 function validTerms(url) {
-  try { const u=new URL(url); return u.origin===SITE_ORIGIN && u.pathname.startsWith('/') && !u.username && !u.password && !u.hash; } catch { return false; }
+  try { const u=new URL(url); return TERMS_ORIGINS.has(u.origin) && u.pathname.startsWith('/') && !u.username && !u.password && !u.hash; } catch { return false; }
 }
 function billingReturnUrl(state,org) {
   // The org was authorized by the handler; this is navigation context, never proof of payment.
@@ -104,7 +106,8 @@ async function checkStripe(deps,c,creatingPayment=true) {
 }
 function checkoutParams(c,user,body,e,billing,now) {
   const metadata={app:APP,org_id:body.org_id,attempt_id:body.request_id,terms_version:c.termsVersion,monthly_pence:String(e.monthly_pence)};
-  return {mode:'subscription',ui_mode:'hosted_page',payment_method_types:['card'],
+  // Eligible payment methods come from Stripe settings.
+  return {mode:'subscription',ui_mode:'hosted_page',integration_identifier:INTEGRATION_IDENTIFIER,
     line_items:[{price_data:{currency:'gbp',unit_amount:e.monthly_pence,product:c.productId,recurring:{interval:'month'},tax_behavior:'exclusive'},quantity:1}],
     subscription_data:{billing_mode:{type:'flexible'},metadata,default_tax_rates:[]},
     automatic_tax:{enabled:false},allow_promotion_codes:false,
