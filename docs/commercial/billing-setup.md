@@ -2,17 +2,47 @@
 
 ## Current status
 
-Updated 12 December 2026. Both Commercial functions are ACTIVE at version 3. The Commercial website and portal checkout-navigation changes are published; payment collection remains disabled. The release passed 135 automated tests, and the public £94/month calculator-to-sign-in handoff was verified in the browser. See the [12 December release record](release-2026-12-12.md) for commit IDs and verification limits.
+Updated 12 December 2026. Both production Commercial functions are **ACTIVE at version 4**, published from commit `cf34f261a701c4ce359146f7c8ff7347bc982267`. The Commercial website and portal checkout-navigation changes remain published; payment collection remains disabled. The original navigation release passed 135 automated tests and its public £94/month calculator-to-sign-in handoff was verified in the browser. The follow-on billing hardening passed **153 portal/backend tests**, including 61 backend tests. See the [12 December release record](release-2026-12-12.md) for the distinct releases and verification limits.
 
-The integration is implemented and tested with mocked Stripe/database adapters and real transactional database regression tests. It is **disabled by default**. No live charges, customer subscriptions, webhook endpoints or Stripe secrets were created by this release. Anonymous billing returned 401, cross-origin preflight returned 403, and the unsigned webhook returned 503 `webhook_unconfigured`. A disabled deployment is safe to use for membership status; it returns a clear checkout-not-enabled state after authentication.
+The integration is implemented and tested with mocked Stripe/database adapters and real transactional database regression tests. It is **disabled by default**. No live charges, customer subscriptions, registered webhook endpoints or Stripe secrets were created by these releases. After version 4 deployment, anonymous billing returned 401, cross-origin preflight returned 403, and the unsigned webhook returned 503 `webhook_unconfigured`. Missing payment credentials still permit authenticated membership readiness/status and the exact production-origin preflight; they do not permit provider operations.
 
 **Authoritative Stripe account decision, 12 December 2026:** Adam explicitly approved using the existing Property Care 360 Stripe account for Commercial too. The selected live account is **`acct_1UMnEtDiULGT2IoB`**, the existing account associated with `propertycare360.co.uk`. This supersedes the earlier choice of the other connected account. Use this exact account ID for all future Commercial live setup, even when connector display names are similar.
 
-Commercial still uses its separate Supabase project `banoyvyvkbnpbkwktoyo`, portal and billing handlers. Its own product, customer billing portal configuration, registered webhook and credentials must now be created or verified in `acct_1UMnEtDiULGT2IoB`. Their setup is pending; the account decision does not establish that the runtime has been configured. Do not change Domestic services, subscriptions, products or webhooks when configuring Commercial.
+Commercial still uses its separate Supabase project `banoyvyvkbnpbkwktoyo`, portal and billing handlers. Its live and separate test-mode products are verified in `acct_1UMnEtDiULGT2IoB`, and its dedicated non-default live portal configuration is created and installed. The test portal configuration, registered webhooks and runtime Stripe credentials remain pending. The first-created shared account default has now been neutralised following explicit owner approval and verified by API readback; it still exists as an active default. Both environments explicitly keep checkout disabled. No existing customers, subscriptions or transactions were changed.
+
+### Verified Stripe objects in the selected account
+
+| Mode | Product | Default price | Purpose |
+| --- | --- | --- | --- |
+| Live | `prod_VnMfE1LU9CTEn3` — **Property Care 360 Commercial Membership** | `price_1UllwaDiULGT2IoB1vI8mlCG`, £29 GBP/month, lookup `pc360_commercial_software_monthly` | Software-only starting rate; no included servicing or call-outs. |
+| Test | `prod_VnN9h6oMYYGxo4` — **Property Care 360 Commercial - Sandbox Test** | `price_1UlmPNDiULGT2IoBAB0cjfpr`, £94 GBP/month | Test fixture only. The dashboard showed test mode with no real transactions. |
+
+Both products have verified metadata `app=pc360_commercial`. The live default price description is exactly: “Software-only starting plan: up to 25 properties, no included servicing or call-outs. Calculated portfolios use their own checkout amount.” The default prices were added as part of dashboard product creation. **Runtime checkout must continue calculating an inline price from the saved portfolio; neither default price replaces that amount.** In particular, the live £29 default must never be substituted for the £94 serviced portfolio.
+
+Test mode uses the **same account ID `acct_1UMnEtDiULGT2IoB` with separate test-mode objects and keys**, not the historical account or live product. [Verified test product](https://dashboard.stripe.com/acct_1UMnEtDiULGT2IoB/test/products/prod_VnN9h6oMYYGxo4). No Checkout Session, subscription or payment was created during this setup. A real Stripe test payment and signed webhook round trip remain outstanding.
+
+### Live portal configurations and verified default neutralisation
+
+The selected live account initially returned an empty configuration list. Creating the first profile caused Stripe to assign it as the account default automatically. A second dedicated profile is now used explicitly by Commercial:
+
+| Configuration | Observed state | Usage |
+| --- | --- | --- |
+| `bpc_1UlmeBDiULGT2IoBnOyCU2ch` | Active, live, `is_default:true` | Neutralised: all six feature blocks and login disabled; headline and default return URL are null. |
+| `bpc_1UlmlJDiULGT2IoB20PwJiPr` | Active, live, `is_default:false` | Dedicated Commercial profile, installed as production `PC360_STRIPE_PORTAL_CONFIGURATION_ID`. |
+
+The dedicated profile permits invoice history and payment-method updates only. Customer updates, subscription cancellation, subscription updates, subscription pause and the login page are disabled. Readback verified metadata `app=pc360_commercial`, `environment=production`, `purpose=explicit_commercial_configuration`, a Commercial billing headline and the Commercial portal return destination `https://propertycare360-commercial.onrender.com/?customer=1`.
+
+**Commercial policy overrides are still required before activating the portal.** The dedicated profile has no explicit Commercial `business_profile.terms_of_service_url` or `business_profile.privacy_policy_url`, so it inherits the account's Domestic policy destinations. The observed owner Dashboard privacy field also points to terms. Publish the appropriate approved Commercial terms and privacy documents, then set both URLs explicitly on the dedicated Commercial profile. Do not change the Domestic account-wide policy values to solve this.
+
+Initial API attempts to deactivate or neutralise the first/default profile failed with Stripe 400. Automatic approval review initially blocked the Dashboard save because the shared-default change could affect Domestic billing pages. The owner subsequently gave explicit approval. After fresh verification of the correct profile, all seven action checkboxes and the empty headline/return fields, **Dashboard Save succeeded**.
+
+API readback confirmed `customer_update`, `invoice_history`, `payment_method_update`, `subscription_cancel`, `subscription_update` and `subscription_pause` are all disabled on that default; login is disabled, `headline` is null and `default_return_url` is null. Its name and metadata remain unchanged for audit. This is **neutralisation**, not archival or deletion, and it does not restore the original zero-configuration state. Separate readback confirmed the dedicated Commercial profile and its production binding are unchanged. Account-wide public policy settings were not changed, and no customer session, subscription or charge was created.
+
+No configuration that existed before this setup was overwritten, and no existing customers, subscriptions or transactions were changed. The dedicated profile was created through an existing authorized management connection; compatibility with the application's eventual restricted key still needs provider verification. No customer portal session or payment was created. The Commercial test-mode profile remains pending.
 
 ### Historical account objects — do not reuse
 
-The former account `acct_1UPHodRZOLvyIAJG`, its product `pc360_commercial_membership`, and portal configuration `bpc_1UlccNRZOLvyIAJGEx3xjsX0` are historical references only. **Do not use those objects or their credentials/signing secrets with the newly selected account.** Obtain and record the selected account's own Commercial object IDs. The similarly named product in mocked tests is a fixture, not evidence that a live product exists in the selected account.
+The former account `acct_1UPHodRZOLvyIAJG`, its product `pc360_commercial_membership`, and portal configuration `bpc_1UlccNRZOLvyIAJGEx3xjsX0` are historical references only. **Do not use those objects or their credentials/signing secrets with the selected account.** The similarly named product in mocked tests is a fixture; the verified live and test product IDs are recorded above.
 
 ## Customer API
 
@@ -28,13 +58,13 @@ All requests are POST JSON with `action` and `org_id`. The server verifies the s
 
 Generate a request UUID once per checkout and keep it across retries. Reuse the pending `checkout_request_id` from status after reload. A new UUID does not bypass an existing checkout or subscription. For a pending operation, show its checkout_monthly_pence and checkout_terms_version/checkout_terms_url rather than the editable draft price. Expired attempts are no longer offered for resume. A completed checkout awaiting its webhook returns checkout_status=processing and prevents a new purchase. An unknown outcome older than 23 hours returns reconciliation_required instead of a retry loop. A malformed or temporarily unavailable editable draft never hides existing billing management; it only blocks a new purchase with estimate_unavailable. Navigate the browser to the returned URL; returning JSON alone does not send the customer to Checkout. The UI must not mark membership active because the return URL contains `billing=success`.
 
-The exact return origins are fixed in source:
+The production return destinations are fixed in source:
 
 - Success: `https://propertycare360-commercial.onrender.com/?customer=1&billing=success&billing_org=<authorized-org-uuid>`
 - Cancel: `https://propertycare360-commercial.onrender.com/?customer=1&billing=cancelled&billing_org=<authorized-org-uuid>`
 - Billing portal: `https://propertycare360-commercial.onrender.com/?customer=1&billing=return&billing_org=<authorized-org-uuid>`
 
-The server adds `billing_org` from the business it just authorized, without accepting a client redirect. This preserves context for managers with several businesses. The frontend must select it only if it is among the authenticated user's actual business options, scope the return message to that business, and fetch authoritative billing status. The parameter is never evidence of payment. Existing requests retain their original immutable return URLs when replayed.
+The server adds `billing_org` from the business it just authorized, without accepting a client redirect. This preserves context for managers with several businesses. The frontend must select it only if it is among the authenticated user's actual business options, scope the return message to that business, and fetch authoritative billing status. The parameter is never evidence of payment. Existing requests retain their original immutable return URLs when replayed. The isolated staging destination is fixed separately at `https://propertycare360-business-testing.onrender.com/business-preview/billing/`, with the same query fields and exact-origin restriction.
 
 ### Eligibility
 
@@ -50,28 +80,61 @@ Mutations consistently acquire locks in business → billing account → attempt
 
 Stripe IDs are saved immediately after a confirmed provider response. A lost response or failed save reuses exactly the persisted parameters and stable idempotency key. Unknown creation outcomes older than 23 hours are held for reconciliation rather than retried after Stripe's idempotency retention window. Do not clear an unknown attempt just to unblock the button; first reconcile Stripe's outcome using its original request information.
 
+The existing isolated staging project `enswcgozxupywqxpvits` now has its prerequisites through migration `20261212091426_commercial_staging_billing_prerequisites`. The exact reviewed SQL was applied in one transaction, then the unchanged billing database regression passed in a separate **BEGIN/ROLLBACK** transaction. A further read confirmed no synthetic users, organisations or new billing/portfolio fixtures remained. Staging billing/webhook functions are ACTIVE version 1 with the reviewed version 4 source. Its test bootstrap option is saved as true, while checkout enablement and verification remain false; absent Stripe credentials and portal configuration still prevent payment operations. See [staging preparation and validation](staging-billing-preparation-2026-12-12.md).
+
+The [isolated testing portal](https://propertycare360-business-testing.onrender.com/business-preview/billing/) and its test-only terms are now published from testing-branch commit `b3655a14ce1153ac1d01d74d8830cd2080b7b075`. Render reported the exact commit LIVE at 09:25:40.395562 UTC on 12 December, and both served files matched their committed bytes. Browser verification confirmed the test notice, £94 example, signed-out estimate summary and reload persistence. No authentication user or payment was created; the authenticated purchase and signed-webhook journey remain pending. Detailed hashes and deployment evidence are in the [release record](release-2026-12-12.md).
+
 ## Server configuration
 
 Use Supabase Edge Function secrets/configuration. Never paste secret values into a public file, frontend, report or chat. Default to `PC360_BILLING_ENABLED=false` and `PC360_BILLING_SANDBOX_VERIFIED=false`.
 
+### Saved environment state — 12 December 2026
+
+An existing authenticated secure management route was used; no new management credentials were created. Both configuration writes returned success, followed by a configuration-name/presence check. The following are non-secret values or credential-presence states, not secret material.
+
+| Setting | Production `banoyvyvkbnpbkwktoyo` | Staging `enswcgozxupywqxpvits` |
+| --- | --- | --- |
+| `PC360_BILLING_ENABLED` | `false` | `false` |
+| `PC360_BILLING_SANDBOX_VERIFIED` | `false` | `false` |
+| `PC360_BILLING_SANDBOX_BOOTSTRAP` | `false` | `true` |
+| `PC360_BILLING_TAX_MODE` | `none` | `none` |
+| `PC360_STRIPE_ACCOUNT_ID` | `acct_1UMnEtDiULGT2IoB` | `acct_1UMnEtDiULGT2IoB` |
+| `PC360_STRIPE_LIVEMODE` | `true` | `false` |
+| `PC360_STRIPE_PRODUCT_ID` | `prod_VnMfE1LU9CTEn3` | `prod_VnN9h6oMYYGxo4` |
+| `PC360_STRIPE_PORTAL_CONFIGURATION_ID` | `bpc_1UlmlJDiULGT2IoB20PwJiPr`; dedicated non-default live profile, exact expected value verified | Pending; no Commercial test configuration set |
+| `PC360_MEMBERSHIP_TERMS_VERSION` | Not changed; owner-approved terms remain pending | `pc360-commercial-sandbox-test-2026-12-12` |
+| `PC360_MEMBERSHIP_TERMS_URL` | Not changed; approved publication remains pending | `https://propertycare360-business-testing.onrender.com/business-preview/billing/terms.html` |
+| `PC360_STRIPE_SECRET_KEY` | **Absent** | **Absent** |
+| `PC360_STRIPE_WEBHOOK_SECRET` | **Absent** | **Absent** |
+
+The production portal setting's expected hash and the exact false enablement/verification values were verified after installation. The staging bootstrap flag permits only a correctly configured test environment; it does not enable checkout by itself. A real Stripe test payment and signed webhook proof have not occurred.
+
+### Variable requirements
+
 | Variable | Value/purpose |
 |---|---|
-| `PC360_BILLING_ENABLED` | `false` until the release checks below pass |
-| `PC360_BILLING_SANDBOX_VERIFIED` | `false` until an actual end-to-end sandbox flow passes; mocked tests do not qualify |
+| `SUPABASE_URL` | Built-in runtime project URL; do not replace it with a caller-controlled or arbitrary project override. Only the exact production and staging project URLs are allowed. |
+| `PC360_BILLING_ENABLED` | Keep production `false` until release checks pass. A separately configured isolated staging deployment can be enabled to perform its actual test. |
+| `PC360_BILLING_SANDBOX_BOOTSTRAP` | Saved `false` in production and `true` in staging. `true` is accepted only for `enswcgozxupywqxpvits`, test mode and test keys, permitting the first real test without claiming verification. |
+| `PC360_BILLING_SANDBOX_VERIFIED` | `false` until an actual end-to-end test flow passes; mocked tests, schema tests and product creation do not qualify. Production checkout requires this proof. |
 | `PC360_BILLING_TAX_MODE` | `none`, as confirmed by Adam on 11 December 2026 |
-| `PC360_STRIPE_ACCOUNT_ID` | Selected live account `acct_1UMnEtDiULGT2IoB`; configuration pending. Test runs must use their separately selected sandbox account |
-| `PC360_STRIPE_LIVEMODE` | `true` for the live account, `false` for a sandbox |
-| `PC360_STRIPE_PRODUCT_ID` | Pending: selected account's own Commercial product for the correct mode, with metadata `app=pc360_commercial`; do not reuse the historical account's product |
+| `PC360_STRIPE_ACCOUNT_ID` | Saved as `acct_1UMnEtDiULGT2IoB` in both selected live and test-mode contexts. |
+| `PC360_STRIPE_LIVEMODE` | Production requires `true` with a live key; isolated staging requires `false` with a test key. Provider operations reject the opposite mode. |
+| `PC360_STRIPE_PRODUCT_ID` | Saved live `prod_VnMfE1LU9CTEn3` and test `prod_VnN9h6oMYYGxo4` in their respective projects. Keep each deployment bound to its own mode. |
 | `PC360_STRIPE_SECRET_KEY` | Pending: Commercial restricted server key for the selected account and mode; keep it in the secure provider configuration |
 | `PC360_STRIPE_WEBHOOK_SECRET` | Pending: exact `whsec_…` signing secret for the Commercial endpoint registered in the selected account and mode |
-| `PC360_STRIPE_PORTAL_CONFIGURATION_ID` | Pending: selected account's own Commercial configuration. Enable invoice history/payment-method updates; preserve the current runtime's restrictions on customer/subscription changes and cancellation until approved contract behavior is implemented |
-| `PC360_MEMBERSHIP_TERMS_VERSION` | Owner-approved Commercial contract version |
-| `PC360_MEMBERSHIP_TERMS_URL` | Published HTTPS terms page on the Commercial website origin |
+| `PC360_STRIPE_PORTAL_CONFIGURATION_ID` | Production is bound to `bpc_1UlmlJDiULGT2IoB20PwJiPr`, replacing the cleared historical-account binding. The separate test profile remains pending. Keep subscription-change/cancellation controls disabled until approved behavior is implemented. |
+| `PC360_MEMBERSHIP_TERMS_VERSION` | Production requires an owner-approved Commercial contract version. Staging uses saved test-only version `pc360-commercial-sandbox-test-2026-12-12`. |
+| `PC360_MEMBERSHIP_TERMS_URL` | Production requires approved published HTTPS terms on an exact trusted Commercial website origin. Staging is configured to its only additional allowed URL, `https://propertycare360-business-testing.onrender.com/business-preview/billing/terms.html`. |
 | `PC360_BILLING_PUBLISHABLE_KEY` | Optional explicit Supabase public key; otherwise the runtime's `SUPABASE_ANON_KEY` is used |
 
 The runtime reads Supabase's existing server-only `SUPABASE_SECRET_KEYS.default` or `SUPABASE_SERVICE_ROLE_KEY`. It does not need a Supabase secret in the browser. Both configured Stripe account identity and product mode are verified before creating hosted sessions.
 
+Version 4 binds the configuration and database adapter to the same built-in project URL. Arbitrary origin/project overrides are not supported. Production rejects the bootstrap flag even if sandbox proof is already true. The staging exception never enables live-mode provider operations or changes the verification flag.
+
 ### Restricted Stripe key: required operations
+
+**Prepared, not created:** the live restricted-key form in the selected account is named **PC360 Commercial Supabase - production**. Its six selected Dashboard permissions are Accounts **Read**, Products **Read**, Subscriptions **Read**, Invoices **Read**, Checkout Sessions **Write**, and Customer Portal **Write**. The form was not submitted: no key was generated, copied or configured. Separate test credentials remain pending. These selections still require verification against actual test-mode API requests; a prepared form is not an enabled integration.
 
 Use a separate restricted key for Commercial. The following is the exact operation list from `supabase/functions/shared/runtime.ts`; it deliberately uses API operations rather than assuming the labels currently shown in Stripe's key-permission editor.
 
@@ -113,9 +176,9 @@ Use snapshot events and pin the endpoint API version to `2026-11-18.endive`, mat
 - `invoice.voided`
 - `invoice.marked_uncollectible`
 
-The handler uses Stripe's official asynchronous signature helper on the raw body, with a five-minute timestamp tolerance. A wrong signature, account, mode, org/attempt reference, product, price, currency, tax or customer is rejected. No unsigned payload can activate membership.
+The handler uses Stripe's official asynchronous signature helper on the raw body, with a five-minute timestamp tolerance. A wrong signature, account or mode is rejected. Ordinary Domestic events are acknowledged and ignored without Commercial database calls. Missing or syntactically invalid Commercial attempt metadata is also ignored after signature/environment validation; a valid but unknown attempt remains retryable with `record_not_ready`. A mismatch in a recognised Commercial org/attempt, product, amount, currency, tax or customer is rejected without billing writes. No unsigned payload can activate membership.
 
-The handler retrieves the current subscription and current invoice. A snapshot is applied with a compare-and-set database version; a concurrent update forces another Stripe retrieval. Event receipt and state update happen in the same transaction. This handles duplicate and old events and a webhook arriving before the checkout API response is stored. Only an active subscription with a fully paid current-period invoice activates membership, and `paid_until` must still be in the future. A URL redirect or `checkout.session.completed` alone cannot activate it.
+The handler retrieves the current subscription and current invoice. For checkout events, the session and subscription must agree on the exact attempt, subscription ID and customer before any billing mutation. The validated snapshot is applied with a compare-and-set database version captured before the current Stripe retrieval; a concurrent update forces another retrieval. Event receipt and state update happen in the same transaction. A missing session ID is attached only after a successful or duplicate application, allowing a retry to finish an interrupted attachment without weakening the version check. Only an active subscription with a fully paid current-period invoice activates membership, and `paid_until` must still be in the future. A URL redirect or `checkout.session.completed` alone cannot activate it.
 
 Turning checkout off does not turn the webhook or existing-customer billing management off. Existing subscriptions keep synchronizing after an emergency disablement, and customers can still access invoices/update payment methods while the account/key/portal configuration remain usable. Refunds, disputes, negotiated amendments and the operational call-out/service entitlements require explicit business workflows and are not silently inferred from a billing flag.
 
@@ -127,23 +190,23 @@ Run the production-core tests using:
 node --test supabase/functions/tests/commercial-billing.test.mjs tests/commercial/*.test.mjs
 ```
 
-The backend suite now contains 40 tests covering price examples, strict quantity schema, authorization and cross-business denial, disabled/missing configuration, key/account mode mismatch, client amount injection, saved-estimate and portfolio checks, terms, no VAT, retries, response/save timeouts, the 23-hour reconciliation bound, concurrent requests, resume after reload, completed requests, origin and signature rejection, duplicate/older/CAS events, current paid period, webhook-before-save and customer billing portal ownership. The subscribed monthly amount comes from the immutable attempt linked to the stored current subscription and account, so changing or corrupting the editable draft cannot alter the displayed subscribed price. If that linkage cannot be verified, the amount is null rather than inferred from the draft. The complete 12 December website/portal/backend release ran 135 automated tests successfully.
+The backend suite contains **61 tests** covering price examples, quantity validation, authorization, eligibility, terms, no VAT, retries, concurrency, signed current-payment activation, portal ownership and the fixed production/staging boundaries. New regressions prove Domestic-event isolation, malformed-ID acknowledgement, zero writes for mismatched session/subscription references, and recovery after event-application or session-attachment response loss. The subscribed amount remains tied to the immutable attempt for the stored current subscription, not an editable draft. The original navigation release passed 135 tests; the later version 4 portal/backend run passed **153 tests**. Neither count is a Stripe payment test.
 
-The actual schema was subsequently applied by the deployment task. `docs/commercial/tests/billing-database-regression.sql` passed against the Commercial database using temporary fixtures and local role changes inside one transaction, followed by ROLLBACK. This verified real grants, RLS/column access, manager/viewer/foreign/anonymous isolation, price validation, immutable request replay, duplicate claim prevention, expiry, webhook-before-save ordering, event deduplication/CAS, stale-attempt isolation and customer-bound portal claims. It did not run two independent database sessions concurrently; concurrency lock structure was reviewed statically.
+`docs/commercial/tests/billing-database-regression.sql` previously passed against Commercial production and was subsequently run unchanged against the prepared staging database on 12 December. Each run used synthetic fixtures and local role changes inside one transaction followed by ROLLBACK. It verified real grants, RLS/column access, manager/viewer/foreign/anonymous isolation, price validation, immutable request replay, duplicate claim prevention, expiry, event application before session save, event deduplication/CAS, stale-attempt isolation and customer-bound portal claims. Independent staging queries confirmed no fixtures persisted. It did not run two independent database sessions concurrently; concurrency lock structure was reviewed statically.
 
-The adapter calls the pinned Stripe signature SDK; the unit suite mocks that external SDK boundary. It is not a real Stripe sandbox payment test. No test account, real customer password, live card or payment was used.
+The adapter calls the pinned Stripe signature SDK; the unit suite mocks that external SDK boundary. It is not a real Stripe test payment. No real customer credentials, live card or Stripe payment was used; temporary database audit identities existed only inside the rolled-back transactions.
 
 ## Final release checks
 
 Before enabling collection:
 
-1. Approve and publish Commercial-specific membership terms, including commitment/cancellation, annual allowance reset, service and attendance scope, eligibility, price changes, refund handling and contact/privacy information. Do not substitute Domestic terms or invent a labour promise.
-2. Connect a Stripe sandbox and use a separate Supabase test project/isolated test deployment. Do not mix sandbox billing rows with live org billing rows.
-3. Apply schema and test real database grants, row isolation, manager-only reads, amount recomputation, duplicate checkout claims, CAS and event idempotency inside rollback transactions.
-4. Configure sandbox keys, product, webhook, terms and a billing portal configuration. Verify no plan/quantity changes are exposed without the validated Commercial amendment flow; configure cancellation consistently with the approved contract.
+1. Approve the [owner decision draft](membership-owner-decisions-2026-12-12.md), then publish Commercial-specific membership terms covering commitment/cancellation, annual allowances, service/attendance scope, eligibility, amendments, refunds and contacts. The draft contains proposals, not accepted customer terms.
+2. Use the published isolated testing portal and existing Supabase `enswcgozxupywqxpvits`. Its public estimate/reload checks and the selected account's test product are complete. Keep test-mode rows outside production and use the test product and credentials.
+3. Staging schema and rollback regression are complete; retain their [recorded evidence](staging-billing-preparation-2026-12-12.md). Verify the remaining authenticated sign-in, owner/property registration and purchase workflow.
+4. Complete test keys, the registered webhook/signing secret and a Commercial billing portal configuration, retaining the saved product/mode settings and verified test terms URL. Verify no plan/quantity changes are exposed without the validated Commercial amendment flow; configure cancellation consistently with the approved contract.
 5. Complete sandbox checkout with a fresh account, repeat the button, close/reopen, cancel, fail/require authentication, retry, return after payment and replay webhooks. Verify an expired one-hour session can be restarted while an unknown outcome is not duplicated.
 6. Verify payment-method update, invoice access, cancellation and webhook delivery failures. Check mobile Safari/in-app browser and ordinary browser session persistence.
-7. Configure Commercial's own live product, portal configuration, restricted key and registered endpoint in the selected account `acct_1UMnEtDiULGT2IoB`. Verify the account ID and each object's live mode; do not reuse the historical account's objects. Set sandbox verification and enablement true only after reviewing the genuine sandbox result and remaining release checks. Confirm the final payable amount/no-VAT wording in Stripe and the portal before exposing the public pay CTA.
+7. Preserve the neutralised shared default, set explicit approved Commercial terms/privacy URLs on the dedicated profile, verify that profile with the runtime restricted key, and complete the live key and registered endpoint in `acct_1UMnEtDiULGT2IoB`. Do not edit Domestic global policy links or reuse the first/default, historical-account or test-mode configuration for Commercial's runtime binding. Set production sandbox verification and enablement true only after reviewing the genuine test result and remaining release checks. Confirm the calculated amount/no-VAT wording in Stripe and the portal before exposing the public pay CTA.
 
 ## Primary implementation references
 
