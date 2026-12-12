@@ -548,3 +548,14 @@ test('subscribed price is not inferred from a different subscription/account att
     const s=await call(f,{action:'status',org_id:ORG});assert.equal(s.status,200);assert.equal(s.body.subscription_monthly_pence,null);
   }
 });
+
+test('an empty servicing estimate and a small grouped request cannot open checkout',async()=>{
+ for(const [qty,grouped,reason] of [[0,false,'add_service_appliances'],[6,true,'discount_approval_required']]){
+  const f=fixture();f.selections.rows=[[qty,0,0,0]];f.selections.grouped=grouped;
+  const result=await call(f,checkoutBody());assert.equal(result.status,409);assert.ok(result.body.reasons.includes(reason));assert.equal(f.actualSessions,0);
+ }
+});
+test('pay-as-you-go without listed appliances is still a valid choice',async()=>{
+ const f=fixture();Object.assign(f.selections,{plan:'essential',calls:0,service:false,rows:[[0,0,0,0]]});
+ const result=await call(f,checkoutBody());assert.equal(result.status,200);assert.equal(result.body.monthly_pence,2900);
+});

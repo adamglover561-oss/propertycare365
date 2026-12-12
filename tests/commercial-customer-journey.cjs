@@ -13,7 +13,7 @@ async function fixture(t,url=start,enabled=true){
  const $=id=>w.document.getElementById(id);
  const module=code.replace(/await import\('https:\/\/esm\.sh\/[^']+'\)/,'({createClient:()=>window.stub})');
  w.stub={rpc:async name=>({data:name==='pc360_prod_enrolment_status'?enabled:[]}),auth:{getSession:async()=>({data:{session:null}}),onAuthStateChange:()=>{}}};
- const api=await w.eval('(async()=>{'+module+'\nreturn {validateIncomingEstimate,parseLocationList,addPropertySearch,refreshReporter,requestNextStep,coordinatedFault,showRequestReceipt,accountEntry,clear,remainingCheckoutRows,needsAppliances,manager(){verifiedUserId="u";members=[{org_id:"site",role:"manager"}];$("#account").hidden=false;$("#org").append(new Option("Site","site"));$("#customer-view-properties").hidden=false;$("#property-form").hidden=false;},mockSave(){portfolio=async()=>{};refreshActivity=async()=>{};},busy:()=>busy};})()');
+ const api=await w.eval('(async()=>{'+module+'\nreturn {validateIncomingEstimate,parseLocationList,addPropertySearch,refreshReporter,requestNextStep,coordinatedFault,showRequestReceipt,accountEntry,clear,remainingCheckoutRows,needsAppliances,manager(){verifiedUserId="u";members=[{org_id:"site",role:"manager"}];$("#account").hidden=false;$("#org").append(new Option("Site","site"));$("#customer-view-properties").hidden=false;$("#property-form").hidden=false;},batch(n){membershipSaved=true;savedEstimateOrg="site";membershipSelection={v:1,rows:Array.from({length:n},(_,i)=>i%2?[0,1,0,0]:[1,0,0,0]),plan:"custom",calls:0,service:true,review:false,grouped:false};},mockSave(){portfolio=async()=>{};refreshActivity=async()=>{};},busy:()=>busy};})()');
  return {w,$,api};
 }
 test('Estimate reaches Create account, with working sign-in switch and recovery',async t=>{
@@ -84,4 +84,27 @@ test('Saved rows with a different mix do not trigger automatic quantity guesses'
 test('A stale staff link must not choose a different property even with only one available',async t=>{
  const {$,w,api}=await fixture(t,'?customer=1#property=old');w.stub.rpc=async name=>({data:name==='pc360_ss_my_locations'?[{id:'other',name:'Different property'}]:[]});
  await api.refreshReporter();const p=$('staff-report').elements.property;assert.equal(p.value,'');assert.equal(p.checkValidity(),false);
+});
+
+test('50 mixed properties need an explicit checked preview, then exactly one save',async t=>{
+ const {$,w,api}=await fixture(t);api.manager();api.mockSave();api.batch(50);const calls=[];
+ w.stub.rpc=async(name,p)=>{calls.push([name,p]);return {data:50}};
+ $('entry-text').value=Array.from({length:50},(_,i)=>'Flat '+(i+1)).join('\n');$('entry-review').click();
+ assert.equal($('entry-batch').hidden,false);assert.ok($('entry-save').hidden);assert.match($('entry-preview').children[1].textContent,/LPG/);
+ $('entry-save').click();assert.equal(calls.length,0);
+ $('entry-agree').click();$('entry-type').value='caravan';$('entry-type').dispatchEvent(new w.Event('change'));assert.ok(!$('entry-agree').checked);
+ $('entry-agree').click();$('entry-save').click();$('entry-save').click();await new Promise(setImmediate);
+ assert.equal(calls.length,1);assert.equal(calls[0][0],'pc360_register_estimate_locations');assert.equal(calls[0][1].p_locations.length,50);assert.equal(calls[0][1].p_type,'caravan');
+ assert.equal($('entry-text').value,'');
+});
+test('changing a list removes approval and an uncertain result retains the unsaved list',async t=>{
+ const {$,w,api}=await fixture(t);api.manager();api.mockSave();api.batch(2);
+ let calls=0;w.stub.rpc=async()=>{calls++;throw Error('unavailable')};
+ $('entry-text').value='Plot 1\nPlot 2';$('entry-review').click();$('entry-agree').click();$('entry-text').dispatchEvent(new w.Event('input'));$('entry-save').click();assert.equal(calls,0);
+ $('entry-review').click();$('entry-agree').click();$('entry-save').click();await new Promise(setImmediate);
+ assert.equal(calls,1);assert.equal($('entry-text').value,'Plot 1\nPlot 2');assert.ok($('entry-save').hidden);assert.match($('entry-progress').textContent,/not confirmed/);
+});
+test('an old grouped link is carried in at the standard rate with explicit review',async t=>{
+ const f=await fixture(t,'?customer=1&checkout=1#estimate='+encodeURIComponent(JSON.stringify({...sample,grouped:true,rows:Array.from({length:45},()=>[0,1,0,0]),calls:20})));
+ assert.match(f.$('incoming-estimate-details').textContent,/445\.00/);assert.match(f.$('incoming-estimate-review').textContent,/previous provisional/);
 });

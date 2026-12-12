@@ -116,7 +116,8 @@ async function eligible(deps,user,org) {
   const reasons=[];
   if(!server.portfolio_counts_match) reasons.push('add_matching_properties');
   if(snapshot.selections.review || server.specialist_review_requested) reasons.push('specialist_review_required');
-  if(local.discount>0) reasons.push('discount_approval_required');
+  if(snapshot.selections.service && !local.counts.some(n=>n>0)) reasons.push('add_service_appliances');
+  if(local.discount>0 || (snapshot.selections.service && snapshot.selections.grouped)) reasons.push('discount_approval_required');
   return {reasons,monthly_pence:local.monthly_pence,snapshot};
 }
 async function checkStripe(deps,c,creatingPayment=true) {
