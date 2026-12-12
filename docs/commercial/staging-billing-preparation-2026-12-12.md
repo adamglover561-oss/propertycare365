@@ -1,6 +1,6 @@
 # Isolated staging billing prerequisites — 12 December 2026
 
-**Status: schema applied, rollback regression passed and non-secret test configuration saved; payment credentials and a real Stripe test remain pending.** The exact reviewed SQL was applied to existing Supabase project `enswcgozxupywqxpvits` as **`20261212091426_commercial_staging_billing_prerequisites`**. Both staging billing functions are deployed at version 1 with the reviewed production version 4 source. The test bootstrap option is saved as true, but checkout enablement and sandbox verification remain false. No Stripe keys/signing secrets are configured; this preparation does not activate collection or establish verification.
+**Status: schema applied, rollback regression passed, and staging test credentials plus dedicated portal binding installed; real Stripe payment/delivery/portal verification remains pending.** The exact reviewed SQL was applied to existing Supabase project `enswcgozxupywqxpvits` as **`20261212091426_commercial_staging_billing_prerequisites`**. Both staging billing functions are deployed at version 1 with the reviewed production version 4 source. The test bootstrap option is saved as true, but checkout enablement and sandbox verification remain false. The active test webhook and securely saved configuration prepare the integration; they do not prove payment or delivery success.
 
 ## Target and boundaries
 
@@ -114,7 +114,7 @@ No new warning or critical issue was reported for the added billing objects. The
 
 The selected Stripe account `acct_1UMnEtDiULGT2IoB` has a separate test-mode product **`prod_VnN9h6oMYYGxo4`**, **Property Care 360 Commercial - Sandbox Test**, with `app=pc360_commercial`. Its £94 GBP/month default fixture price is `price_1UlmPNDiULGT2IoBAB0cjfpr`. Runtime must still calculate its inline price from the saved portfolio. This is test mode within the same selected account, using separate objects and keys; it must not use the live product or the historical account.
 
-No test Checkout Session, subscription, payment, restricted key or registered webhook has been created. No Commercial test-mode portal profile has been created or installed. An existing secure management route saved the following non-secret staging configuration; the write returned success and the configuration names/presence were verified:
+No test Checkout Session, subscription or payment has been created. A restricted test key, active test webhook and dedicated test portal profile are now created, with both secrets and the dedicated binding installed in staging as recorded below. An existing secure management route previously saved the following non-secret staging configuration; the write returned success and the configuration names/presence were verified:
 
 | Setting | Saved state |
 | --- | --- |
@@ -125,10 +125,32 @@ No test Checkout Session, subscription, payment, restricted key or registered we
 | `PC360_STRIPE_ACCOUNT_ID` | `acct_1UMnEtDiULGT2IoB` |
 | `PC360_STRIPE_LIVEMODE` | `false` |
 | `PC360_STRIPE_PRODUCT_ID` | `prod_VnN9h6oMYYGxo4` |
+| `PC360_STRIPE_PORTAL_CONFIGURATION_ID` | `bpc_1Ulop7DiULGT2IoBegMqmkjf`; saved and exact digest verified at 11:54:58.998 UTC |
 | `PC360_MEMBERSHIP_TERMS_VERSION` | `pc360-commercial-sandbox-test-2026-12-12` |
 | `PC360_MEMBERSHIP_TERMS_URL` | `https://propertycare360-business-testing.onrender.com/business-preview/billing/terms.html` |
 
-`PC360_STRIPE_SECRET_KEY` and `PC360_STRIPE_WEBHOOK_SECRET` are absent, and the Commercial test portal configuration is pending. Bootstrap true does not bypass those requirements or the disabled-checkout switch. No management credentials were newly created, and no actual Stripe test result is claimed.
+`PC360_STRIPE_SECRET_KEY` and `PC360_STRIPE_WEBHOOK_SECRET` are present in staging and its dedicated test portal binding is installed. Bootstrap true does not bypass the disabled-checkout switch or prove provider permissions. The initial non-secret setup created no management credentials. The later restricted runtime key is recorded below; no actual Stripe payment, signed-delivery or customer-portal result is claimed.
+
+### Restricted test key and registered webhook — 11:47 UTC checkpoint
+
+After the owner's action-time approval, the browser created the restricted test key named **PC360 Commercial Supabase - staging** in `acct_1UMnEtDiULGT2IoB`. Its six approved permissions are Accounts, Products, Subscriptions and Invoices **Read**, plus Checkout Sessions and Customer Portal **Write**. It was securely saved only in staging as `PC360_STRIPE_SECRET_KEY` at **11:44:07 UTC on 12 December 2026**. These selected permissions remain unproven against the full runtime flow.
+
+The same account's test mode now has active webhook **`we_1UloldDiULGT2IoBPHGPIHIv`**, targeting `https://enswcgozxupywqxpvits.supabase.co/functions/v1/pc360-commercial-stripe-webhook`. It receives this account's own snapshot events, pinned to **`2026-11-18.endive`**, with exactly the twelve event types in [billing setup](billing-setup.md#webhook). Its signing secret was securely saved in staging as `PC360_STRIPE_WEBHOOK_SECRET` at **11:47:41 UTC**.
+
+| Saved staging secret name | Supabase digest shown after save |
+| --- | --- |
+| `PC360_STRIPE_SECRET_KEY` | `9f2824fccc47432d9c39f2b776eb6a1c96a636e37991e1b2070b023e6d566e96` |
+| `PC360_STRIPE_WEBHOOK_SECRET` | `9af493a34263175f3e9af7401ed67e3c6e7fc8352fa93fda87cfa7f58457efec` |
+
+Only names and digests are recorded. Credential values were transferred through the secure browser workflow, cleared from temporary browser-control variables, and never printed, passed through a connector or written to files. No live credential was installed. `PC360_BILLING_ENABLED` and `PC360_BILLING_SANDBOX_VERIFIED` remain **false**.
+
+Registration and storage do not prove delivery. The webhook handler can verify a signed test request while checkout is disabled and the portal profile is absent. For a registered event type it first retrieves the account and referenced Stripe resource before ignoring non-Commercial metadata; a canned event with a nonexistent object can therefore fail despite a valid signature. An unsupported event type is acknowledged after signature/environment checks without those provider lookups, which tests only that boundary. Neither probe substitutes for the real payment and activation evidence below.
+
+### Test portal profiles and installed binding — 11:54 UTC checkpoint
+
+Post-save Stripe test Dashboard readback confirmed neutral default **`bpc_1UloocDiULGT2IoBWOnXme1I`** has all action features and public login disabled, with empty headline/return fields. The saved dedicated configuration is **`bpc_1Ulop7DiULGT2IoBegMqmkjf`**, named **PC360 Commercial - staging dedicated**. Invoice history and payment-method updates are enabled; customer updates, cancellation, plan switching, quantity changes and pause are disabled. Public login was never activated. Its headline is **Property Care 360 Commercial test billing — no real payments** and its return URL is `https://propertycare360-business-testing.onrender.com/business-preview/billing/?customer=1`.
+
+Staging `PC360_STRIPE_PORTAL_CONFIGURATION_ID` was saved as the dedicated ID. Metadata-only readback at **11:54:58.998 UTC** verified digest `96f6f122d33594a4cbe4c7d7c384c2e78f54f5e8652e1c3a8f0c085b24dc6163`, both existing secret digests, enablement/verification false, bootstrap true and live mode false. Production enablement/verification/bootstrap were also confirmed false, with no live runtime key or webhook secret. These checks establish UI settings and stored bindings only; no runtime portal session or payment has been tested.
 
 Production separately has a dedicated non-default live portal profile installed. Following explicit owner approval, its first-created shared account default was neutralised and verified with all features/login off and headline/return URL null; it remains active/live/default. The dedicated profile is unchanged. See [billing setup](billing-setup.md). Neither live profile belongs in this staging configuration.
 
@@ -145,8 +167,8 @@ An actual browser check confirmed the visible test notice and default **one prop
 Schema application, rollback regression and public staging frontend checks are complete. The following workflow steps remain:
 
 1. Verify authenticated staging sign-in, existing owner onboarding, property/appliance registration and the explicit price/terms/purchase review with separately controlled synthetic identities. Preserve its staging-only connection and omit operational invitation, fault and notification flows.
-2. Complete the test-mode restricted key, Commercial portal configuration and registered Stripe webhook/signing secret through secure provider configuration, retaining the verified test terms URL. Deployed source and saved non-secret settings alone must not advertise payment availability.
-3. Preserve the project-bound bootstrap and test-only mode/account/product settings. Enable test checkout only after the missing credentials and portal configuration are valid; keep the verification flag false while running the first genuine test.
+2. Verify the installed dedicated test portal, restricted key and registered webhook through actual provider requests, retaining the verified test terms URL. Deployed source, securely stored credentials, profile configuration and endpoint registration alone must not advertise payment availability.
+3. Preserve the project-bound bootstrap and test-only mode/account/product settings. Enable test checkout only after the credentials and dedicated portal configuration are valid; keep the verification flag false while running the first genuine test.
 4. Use separately controlled synthetic test identities to complete the authenticated property/appliance-to-checkout journey, exercise cancelled/failed/successful payment and retries, and verify the signed webhook activates only the paid test organisation. A successful redirect is not payment proof.
 5. Record the real Stripe test objects, signed event/delivery evidence and resulting membership state before setting sandbox verification. Production remains disabled until secure live setup and the [owner's membership decisions](membership-owner-decisions-2026-12-12.md) are complete.
 
@@ -166,4 +188,59 @@ The existing authorized configuration connection confirmed staging Auth was `ACT
 Fresh readback confirmed the saved allowlist is exactly this two-URL set and `site_url` remains `http://localhost:3000`. No Site URL, SMTP, authentication policy or other configuration field was submitted. The successful management update targeted only `enswcgozxupywqxpvits`.
 
 This verifies the redirect configuration only. No signup, recovery email or user creation was invoked, and actual confirmation/recovery delivery remains untested.
+
+## Real Stripe sandbox validation worksheet — draft 12 December 2026
+
+**Not run.** Complete the blank evidence fields from the actual staged journey. `status.enabled=true` reports configuration readiness; the status handler also reads database eligibility but does not contact Stripe. Automated tests, deployed source, a configured product, an HTTP 200 response or a successful return URL do not establish a successful payment or signed-webhook activation.
+
+### Identity and fixture choice
+
+Read-only staging checks on 12 December found an existing confirmed, unbanned owner with manager access to **Example Commercial Test Portfolio**, containing two properties and no individual appliance records. All six newly added tables remained empty. There were no confirmed users without a business/operator/engineer role and no confirmed managers with an empty portfolio. Ordinary secure password sign-in can reuse the existing identity; signing into the Supabase dashboard does not sign into this customer page. Existing owner onboarding returns that user's existing organisation.
+
+- **A — exact fixture:** use a designated tester through normal signup, email confirmation and password sign-in. Create a fictional business, save `rows=[[6,0,0,0]]`, five shared calls, annual servicing, `grouped=false`, `review=false`; add one fictional property with six gas boilers. Expected amount: **9,400 pence GBP/month, zero VAT**.
+- **B — additive alternative:** retain the existing two properties unchanged, save `rows=[[0,0,0,0],[0,0,0,0],[6,0,0,0]]` with the same call/servicing flags, then add a third fictional property with six gas boilers. Expected amount remains **9,400 pence GBP/month, zero VAT**. Record this as a **three-property** test; it does not prove the exact one-property fixture.
+
+Do not clear existing records, change memberships, administratively confirm email or create an impersonation session to fit the test. Use fictional property details and Stripe test payment methods only.
+
+### Run record and prerequisites
+
+Use only staging project `enswcgozxupywqxpvits`, the published `/business-preview/billing/` page, account `acct_1UMnEtDiULGT2IoB` and test product `prod_VnN9h6oMYYGxo4`. The restricted test key and webhook secret are saved, the twelve snapshot events registered and the dedicated test profile bound as recorded above. Actual runtime verification remains outstanding. The staging endpoint is `https://enswcgozxupywqxpvits.supabase.co/functions/v1/pc360-commercial-stripe-webhook`.
+
+The installed restricted test key has Accounts, Products, Subscriptions and Invoices **Read**; Checkout Sessions and Customer Portal **Write**. Scope sufficiency remains unverified until the real requests pass. Add another scope only when an actual Stripe permission error identifies it. See [Stripe's restricted-key testing guidance](https://docs.stripe.com/keys/restricted-api-keys). Verify the dedicated profile with the runtime key, including its ownership/context, rather than relying on the shared default.
+
+| Run field | Recorded value |
+| --- | --- |
+| Tester / run time (UTC) / browser | __________ |
+| Fixture A or B / organisation ID | __________ |
+| Frontend commit / billing and webhook versions | __________ |
+| Restricted test-key scope check; secret presence verified, values omitted | Six approved scopes saved at 11:44:07 UTC; full runtime permission checks pending. |
+| Dedicated test portal configuration ID | `bpc_1Ulop7DiULGT2IoBegMqmkjf`; UI settings and saved binding verified, runtime test pending. |
+| Registered test webhook endpoint ID / API version | `we_1UloldDiULGT2IoBPHGPIHIv` / `2026-11-18.endive`; delivery not yet proved. |
+| Staging enablement time; bootstrap true, verification false | __________ |
+| Production enablement and verification both confirmed false | Metadata-only readback at 11:54:58.998 UTC; bootstrap also false, live credentials absent. |
+
+Before the test key was installed, staging's environment guard could return `billing_environment_invalid`, even for status. After the remaining prerequisites are valid, enable **staging only** to run the test; keep sandbox verification false during the first actual journey and keep production disabled.
+
+### Evidence to collect
+
+| Step | Required observed result | Evidence / pass or fail |
+| --- | --- | --- |
+| Confirmed sign-in and estimate save | Actual manager session; correct fictional business; selected fixture persisted through the normal customer flow. | __________ |
+| Property save → review | One new property and six gas appliance rows, no duplicate save; review opens automatically at £94/month with zero VAT; no payment caused by saving. | __________ |
+| Create test Checkout | Actual test-mode Session, correct account/product, 9,400 pence recurring monthly, correct organisation/attempt metadata and fixture terms. Record request and Session IDs. | __________ |
+| Cancel and resume | Return without payment; membership inactive; reopening uses the same attempt and Session, with no duplicate subscription. Cancelling navigation does not expire a Session. | __________ |
+| Failed payment then retry | A documented Stripe failure/authentication test does not activate membership; retry follows the existing Session safely. Record which scenario was exercised. | __________ |
+| Paid invoice and signed webhook | Real test subscription and current paid invoice for 9,400 pence, zero remaining/tax/discount; successful signed delivery and its event ID recorded. | __________ |
+| Authoritative activation | Only the fixture organisation has matching test account/customer/subscription IDs, active subscription, paid invoice, future `paid_until` and `membership_active=true`; fresh page status agrees. Record IDs and readback time. | __________ |
+| Duplicate prevention and event replay | Another checkout action does not create a duplicate purchase; replayed real signed event is acknowledged with one database receipt for that event ID. | __________ |
+| Dedicated test billing portal | Runtime key opens the bound test customer's invoices/payment-method controls using the dedicated profile; subscription updates/cancellation remain unavailable. Record profile and operation IDs, not the session URL. | __________ |
+| Release decision | List unresolved checks or failures and the reviewer/time. A successful test does not approve Commercial customer terms or enable production. | __________ |
+
+Record genuine provider object IDs, delivery results and scoped database state. Omit passwords, secret keys, signing secrets, bearer tokens, raw parameter bodies and session-bearing URLs. Any blank or failed payment, delivery, ownership or portal row remains an open verification gap; do not replace it with automated-test counts or manually written billing state.
+
+### Staging sign-in attempts — diagnostic only
+
+The initial ordinary password sign-in attempt at approximately 11:55–11:56 UTC displayed the page's generic sign-in failure. A narrowly scoped read of staging Auth logs from 11:54–11:58 UTC found one request with HTTP **400**, code **`invalid_credentials`** and message **Invalid login credentials**. The page emits this branch directly from `signInWithPassword`, before account/portfolio loading or billing calls. This was a rejected staging credential combination, not evidence of a Stripe or post-authentication loading fault.
+
+A second attempt used the current password supplied through the secure browser sign-in prompt. The page remained signed out with the same failure text. Its initial approximate time window was too late and returned no log entries; a corrected, combined 11:54–12:00 UTC query independently confirmed **two** Auth entries, both HTTP **400** with **`invalid_credentials`**. The submit handler intentionally clears the password field before calling Auth, so a blank field after rejection is expected and does not establish a client-validation block. No third automatic retry was made. Authenticated property registration and all actual payment/delivery/portal tests remain unrun; both environments' payment/verification gates remain false. No credentials or tokens were read by the diagnostic, and no password, confirmation state, membership or Auth setting was changed.
 
