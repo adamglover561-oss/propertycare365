@@ -50,7 +50,7 @@ async function configureCertificatePanel(org,ins){
  f.hidden=!certificateInspections.length;$('#certificate-panel').hidden=false;
  await loadCertificates(org);
  if(viewRevision!==revision||$('#org').value!==org||role()!=='manager'||$('#account').hidden)return;
- if(!certificateInspections.length)$('#certificate-status').textContent='Record an inspection for the property first, then attach its certificate.';
+ if(!certificateInspections.length&&!$('#certificate-status').textContent)$('#certificate-status').textContent='Record an inspection for the property first, then attach its certificate.';
 }
 async function validateCertificatePdf(file){
  if(!file||!file.name.toLowerCase().endsWith('.pdf')||file.size<5||file.size>10*1024*1024)throw Error('Choose a PDF file up to 10 MB.');
@@ -68,6 +68,7 @@ async function loadCertificates(org,page=0){
  const size=25,start=page*size;
  const {data,error,count}=await client.from('pc360_business_certificates').select('id,inspection_id,title,created_at',{count:'exact'}).eq('org_id',org).order('created_at',{ascending:false}).order('id',{ascending:false}).range(start,start+size-1);
  if(!current())return;
+ $('#certificate-status').textContent='';
  if(error){$('#dashboard-certificates').textContent='Unavailable';$('#certificate-status').textContent='Certificate list unavailable. Refresh when connected.';return;}if(!data.length&&page>0)return loadCertificates(org,0);
  $('#dashboard-certificates').textContent=Number.isInteger(count)?String(count):'—';
  const names=new Set();
@@ -181,5 +182,11 @@ try{
  client.auth.onAuthStateChange((event,s)=>{if(!s||s.user.id!==user.id)end();});
  $('#msg').textContent='Signed in to '+target.name+'.';$('#account').hidden=false;
  await configureCertificatePanel(org,await inspections());
+ const checkSample=()=>{
+  const recorded=Number($('#dashboard-certificates').textContent)>0;
+  if(recorded){$('#prepare').hidden=true;$('#certificate-form').hidden=true;$('#msg').textContent='Sample saved in '+target.name+'. Download the report and verify the stored contents below.';}
+  $('#compare').hidden=!recorded;
+ };
+ new MutationObserver(checkSample).observe($('#dashboard-certificates'),{childList:true});checkSample();
 }catch{end();}
 </script></body></html>
