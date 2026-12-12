@@ -292,7 +292,7 @@ function needsAppliances(p){return p.service&&p.rows.every(row=>row.every(n=>n==
 const applianceKinds={gas:'Gas boiler',lpg:'LPG boiler',oil:'Oil boiler',cylinder:'Unvented cylinder'};
 function resetMembershipPanel(){resetBillingPanel();membershipSelection=null;membershipSaved=false;savedEstimateOrg=null;$('#membership-panel').hidden=true;$('#membership-editor').hidden=true;$('#membership-rows').replaceChildren();$('#membership-save').hidden=true;$('#membership-estimate-summary').textContent='No saved estimate.';$('#membership-estimate-status').textContent='';refreshEstimateLinks();syncCheckoutJourney();}
 function membershipSummary(p){const q=validateIncomingEstimate(JSON.stringify(p));return ({essential:'Essential',professional:'Professional',premium:'Premium',custom:'Build your own'})[q.plan]+' · '+q.properties+' '+(q.properties===1?'property':'properties')+' · '+q.assets+(q.assets===1?' appliance · ':' appliances · ')+(q.service?(q.assets?'Annual servicing · ':'No servicing priced · '):'Pay-as-you-go servicing · ')+q.calls+(q.calls===1?' shared annual call-out · ':' shared annual call-outs · ')+new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'}).format(q.monthly/100)+'/month estimated · '+new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'}).format(q.monthly*12/100)+' over 12 months'+(q.review?' · Individual review required':q.pct?' · Conditional grouped discount':'')+'.';}
-function drawMembershipSummary(){$('#membership-estimate-summary').textContent=membershipSelection?membershipSummary(membershipSelection):'No saved estimate. Build one here.';$('#membership-save').hidden=!membershipSelection||membershipSaved;$('#membership-estimate-status').textContent=membershipSelection?(membershipSaved?'Saved to your business. No payment taken.':'Estimate imported. Save it to your business to keep it for later.'):'Choose your properties, appliances and call-out allowance.';refreshEstimateLinks();syncCheckoutJourney();void refreshBillingStatus();}
+function drawMembershipSummary(){$('#membership-estimate-summary').textContent=membershipSelection?membershipSummary(membershipSelection):'No saved estimate. Build one here.';$('#membership-save').hidden=!membershipSelection||membershipSaved;$('#membership-estimate-status').textContent=membershipSelection?(membershipSaved?'Estimate saved. Check the payment status below for subscription details.':'Estimate imported. Save it to your business to keep it for later.'):'Choose your properties, appliances and call-out allowance.';refreshEstimateLinks();syncCheckoutJourney();void refreshBillingStatus();}
 async function loadMembershipDraft(useIncoming){$('#incoming-estimate').hidden=true;refreshEstimateLinks();if(role()!=='manager')return;const org=$('#org').value,revision=viewRevision,current=()=>viewRevision===revision&&savedEstimateOrg===org&&$('#org').value===org&&role()==='manager'&&!$('#account').hidden;$('#membership-panel').hidden=false;savedEstimateOrg=org;try{if(useIncoming&&incomingEstimateRaw){membershipSelection=JSON.parse(incomingEstimateRaw);drawMembershipSummary();return;}const {data,error}=await client.from('pc360_business_estimate_drafts').select('selections').eq('org_id',org).maybeSingle();if(!current())return;if(error)throw Error('read failed');if(data){validateIncomingEstimate(JSON.stringify(data.selections));membershipSelection=data.selections;membershipSaved=true;}drawMembershipSummary();}catch{if(!current())return;$('#membership-estimate-status').textContent='Saved estimate unavailable. Check your connection and retry loading your account.';void refreshBillingStatus();}}
 function addMembershipRow(values=[0,0,0,0]){const rows=$('#membership-rows');if(rows.children.length>=100)return;const field=make('fieldset','');field.className='pc360-appliance-quantities';field.append(make('legend','Property '+(rows.children.length+1)));const grid=make('div','');grid.className='pc360-appliance-grid';Object.values(applianceKinds).forEach((title,i)=>{const lab=make('label',title+'s'),input=make('input','');input.type='number';input.min='0';input.max='20';input.step='1';input.inputMode='numeric';input.value=String(values[i]??0);input.dataset.estimateQty=String(i);lab.append(input);grid.append(lab);});const remove=make('button','Remove property');remove.type='button';remove.className='secondary';remove.onclick=()=>{if(rows.children.length>1){field.remove();renumberMembershipRows();previewMembership();}};field.append(grid,remove);rows.append(field);renumberMembershipRows();}
 function renumberMembershipRows(){const rows=Array.from($('#membership-rows').children);rows.forEach((row,i)=>{row.querySelector('legend').textContent='Property '+(i+1);row.querySelector('button').disabled=rows.length===1;});$('#membership-add-row').disabled=rows.length>=100;}
@@ -385,7 +385,7 @@ $('#entry-save').onclick=()=>{
   resetEntryList();resetPropertyEntry();
   try{await portfolio();}catch{if(current())message('Properties saved. Refresh to view them.');return;}
   if(!current())return;
-  message(payload.p_locations.length+' properties and their appliances saved. No payment taken.');
+  message(payload.p_locations.length+' properties and their appliances saved. Saving these details does not change your billing.');
   await continueMembershipCheckout({onlyIfReady:true});
  });
 };
@@ -592,7 +592,7 @@ const billingReasonText={
  add_matching_properties:'Add the properties and appliance quantities in your estimate. Make, model and serial numbers can be added later.',
  specialist_review_required:'This test selection requires specialist review, so checkout is blocked. Use standard selections to test self-service checkout.',
  discount_approval_required:'This test selection needs grouped discount approval. Choose the standard undiscounted estimate to test self-service checkout.',
- subscription_exists:'This business already has a subscription. Use Manage billing to view invoices or update payment details.',
+ subscription_exists:'This business already has a subscription. Use Open test billing to view invoices or update payment details.',
  estimate_unavailable:'Your saved estimate could not be checked. Refresh or save a valid estimate before starting a new subscription.',
  payment_processing:'Payment confirmation is still being processed. Refresh membership status; do not start another payment.',
  checkout_reconciliation_required:'An earlier checkout needs checking. Contact support before trying another payment.'
@@ -648,19 +648,21 @@ function renderBillingStatus(){
  const pence=existing?s.subscription_monthly_pence:committed?s.checkout_monthly_pence:s.monthly_pence;
  $('#billing-price').textContent=Number.isSafeInteger(pence)&&pence>0?new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'}).format(pence/100)+'/month · No VAT added.':'';
  let status='';
- if(s.membership_active===true){status='Sandbox subscription active. A test payment has been confirmed. This creates no real service cover or Commercial membership.';if(s.cancel_at_period_end&&s.paid_until)status+=' It is scheduled to end on '+new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeZone:'Europe/London'}).format(new Date(s.paid_until))+'.';}
+ if(s.membership_active===true){status='Sandbox subscription active. A test payment has been confirmed. This creates no real service cover or Commercial membership. For a test cancellation, contact the pilot administrator.';if(s.cancel_at_period_end&&s.paid_until)status+=' It is scheduled to end on '+new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeZone:'Europe/London'}).format(new Date(s.paid_until))+'.';}
  else if(s.checkout_status==='processing'){status='Payment has been submitted and confirmation is being processed. Refresh membership status; do not start another payment.';}
  else if(s.checkout_status==='reconciliation_required'){status='An earlier payment request needs checking. Contact support before trying to pay again.';}
- else if(['past_due','unpaid','incomplete'].includes(s.subscription_status)){status='Payment needs attention. Open Manage billing to review it. Membership is not confirmed active.';}
- else if(s.subscription_status==='canceled'){status='This subscription has ended.';}
+ else if(['past_due','unpaid','incomplete'].includes(s.subscription_status)){status='Payment needs attention. Open test billing to review it. Membership is not confirmed active.';}
+
  else if(!s.enabled){status='Sandbox checkout is not configured yet. Your test estimate and fictional properties stay saved. No payment can be taken here.';}
  else if(resume){status='A secure checkout has already been started at the amount shown. Continue that checkout to avoid starting another. Changes made afterwards are not included.';}
+ else if(s.subscription_status==='canceled'&&s.eligible&&membershipSaved){status='This subscription has ended. Review your estimate before starting a new subscription.';}
  else if(!membershipSaved){status='Save your estimate before starting a subscription.';}
  else if(!s.eligible){status='Complete the steps below before payment.';}
  else if(!matchesTrialEstimate(s)){status='The saved amount differs from the trial estimate. Refresh and check the price before continuing.';}
  else{status='Review the sandbox fixture terms, then open Stripe test checkout. A test status never creates real service cover.';}
  if(billingReturnOrg===$('#org').value&&billingReturn==='success'&&s.membership_active!==true&&!['past_due','unpaid','canceled'].includes(s.subscription_status))status='Payment confirmation is still being checked. Use Refresh membership status before trying to pay again. '+(s.enabled?'': 'Online payments are currently unavailable.');
  else if(billingReturnOrg===$('#org').value&&billingReturn==='cancelled'&&s.membership_active!==true&&s.enabled)status='You returned from checkout. No payment is confirmed. '+status;
+ if(s.subscription_status==='canceled'&&!status.startsWith('This subscription has ended.'))status='This subscription has ended. '+status;
  $('#billing-message').textContent=status;
  const terms=resume?s.checkout_terms_url:s.terms_url,url=safeBillingTerms(terms);
  $('#billing-consent').hidden=resume||!s.enabled||!s.eligible||!membershipSaved||!url;

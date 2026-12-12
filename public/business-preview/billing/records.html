@@ -1,0 +1,185 @@
+<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Commercial · Private records test</title>
+<style>body{font:16px/1.55 system-ui;color:#162f41;background:#eff7f5;margin:0 auto;max-width:690px;padding:18px}section,article{background:#fff;border:1px solid #cedbd6;border-radius:16px;padding:14px;margin:16px 0;overflow-wrap:anywhere}input,select,button{display:block;font:inherit;max-width:100%;width:100%;box-sizing:border-box;margin:6px 0 14px;padding:11px;border:1px solid #9badab;border-radius:9px;background:white}button{background:#006b61;color:white;font-weight:600}button:disabled{opacity:.55}a{color:#006b61}h1,h2{line-height:1.2}[hidden]{display:none!important}</style></head>
+<body><a href="./?customer=1">Back to the checkout sandbox</a><h1>Check a fictional service report</h1>
+<p>Commercial staging only. A verified test manager can use the sample document to check private PDF storage. Do not use customer data.</p>
+<p id="msg" role="status">Checking your test account…</p>
+<main id="account" hidden><select id="org" aria-label="Test organisation" hidden></select>
+<p>Test certificates <strong id="dashboard-certificates">0</strong></p>
+<button id="prepare">Prepare sample report</button>
+<section id="certificate-panel" hidden><h2>Certificates and service records</h2><p>Attach a PDF to a property inspection after servicing. Uploading a document does not certify safety, complete a job or change a due date.</p><form id="certificate-form"><label>Property and inspection<select name="inspection" required></select></label><label>Document title / reference<input name="title" required maxlength="150" placeholder="e.g. Gas safety record – Dec 2026"></label><label>PDF certificate or service report<input name="pdf" type="file" accept=".pdf,application/pdf" required></label><button>Upload certificate</button></form><p><small>PDF up to 10 MB. If interrupted, retry the existing record rather than creating another.</small></p><button type="button" class="secondary" id="certificate-refresh">Refresh certificates</button><p id="certificate-status" role="status" aria-live="polite"></p><div id="certificate-list"></div></section>
+<button id="compare">Verify downloaded contents</button><p role="status" id="result"></p></main>
+<script type="module">
+const SANDBOX_ORIGIN='https://propertycare360-business-testing.onrender.com';
+const SANDBOX_PATH='/business-preview/billing/';
+const SANDBOX_TERMS_URL=SANDBOX_ORIGIN+SANDBOX_PATH+'terms.html';
+const SANDBOX_TERMS_VERSION='pc360-commercial-sandbox-test-2026-12-12';
+const config=Object.freeze({projectUrl:'https://enswcgozxupywqxpvits.supabase.co',publishableKey:"sb_publishable_fuun0JPPt9y7Eue4euQv7Q_1wFzl2gc"});
+
+const $=s=>document.querySelector(s), make=(tag,t)=>{const e=document.createElement(tag);e.textContent=t;return e;};
+const fixture='Fictional end-to-end test 12 Dec 2026',title='PC360 test only - fictional visit record';
+let verifiedUserId=null,currentProperties=[],client,viewRevision=0,busy=false,org=null;
+const role=()=>verifiedUserId&&org&&$('#org').value===org?'manager':null;
+function end(){viewRevision++;verifiedUserId=null;org=null;resetCertificatePanel();$('#account').hidden=true;$('#result').textContent='';$('#msg').textContent='Sign in as the designated test manager in the checkout sandbox, then reopen this page.';}
+async function run(action){
+ if(busy)return;busy=true;
+ try{await action();}catch{$('#msg').textContent='Test interrupted. Refresh to check saved records before retrying.';}
+ finally{busy=false;}
+}
+function propertyLabel(p,rows){
+ const peers=rows.filter(x=>x.name.trim().toLowerCase()===p.name.trim().toLowerCase());
+ if(peers.length<2)return p.name;
+ const suffix=p.postcode?' · '+p.postcode:'';
+ return p.name+suffix+(peers.filter(x=>(x.postcode||'')===(p.postcode||'')).length>1?' · '+p.id.slice(0,8):'');
+}
+
+function dateLabel(v){return v?new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/London'}).format(new Date(v)):'Not arranged';}
+var certificateInspections=[];
+function resetCertificatePanel(){
+ certificateInspections=[];$('#certificate-panel').hidden=true;$('#certificate-form').reset();$('#certificate-form').elements.inspection.replaceChildren();$('#certificate-list').replaceChildren();$('#certificate-status').textContent='';
+}
+function certificateLabel(i){
+ const p=currentProperties.find(x=>x.id===i.property_id);
+ const kind={boiler_service:'Boiler service',gas_safety:'Gas safety check',electrical:'Electrical inspection',other:'Other inspection'}[i.kind]||i.kind;
+ return (p?propertyLabel(p,currentProperties):'Property')+' — '+kind+' — '+(i.confirmed_due_date?'next recorded due '+i.confirmed_due_date:'no confirmed due date')+' — '+i.id.slice(0,8);
+}
+async function configureCertificatePanel(org,ins){
+ if(role()!=='manager')return;const revision=viewRevision;
+ certificateInspections=ins||[];const f=$('#certificate-form');f.elements.inspection.replaceChildren();
+ const placeholder=make('option','Choose the property inspection');placeholder.value='';placeholder.disabled=true;placeholder.selected=true;f.elements.inspection.append(placeholder);
+ for(const i of certificateInspections){const opt=make('option',certificateLabel(i));opt.value=i.id;f.elements.inspection.append(opt);}
+ f.hidden=!certificateInspections.length;$('#certificate-panel').hidden=false;
+ await loadCertificates(org);
+ if(viewRevision!==revision||$('#org').value!==org||role()!=='manager'||$('#account').hidden)return;
+ if(!certificateInspections.length)$('#certificate-status').textContent='Record an inspection for the property first, then attach its certificate.';
+}
+async function validateCertificatePdf(file){
+ if(!file||!file.name.toLowerCase().endsWith('.pdf')||file.size<5||file.size>10*1024*1024)throw Error('Choose a PDF file up to 10 MB.');
+ const signature=new Uint8Array(await file.slice(0,5).arrayBuffer());
+ if(signature.join(',')!=='37,80,68,70,45')throw Error('This file is not recognised as a PDF.');
+}
+function certificatePath(org,id){return org+'/'+id+'.pdf';}
+async function uploadCertificateFile(org,id,file){
+ await validateCertificatePdf(file);
+ const {error}=await client.storage.from('pc360-business-certificates').upload(certificatePath(org,id),file,{contentType:'application/pdf',upsert:false});
+ if(error)throw Error('Upload not confirmed. Refresh and retry the existing record if needed.');
+}
+async function loadCertificates(org,page=0){
+ const revision=viewRevision,user=verifiedUserId,dest=$('#certificate-list'),current=()=>viewRevision===revision&&!!user&&verifiedUserId===user&&$('#org').value===org&&role()==='manager'&&!$('#account').hidden;dest.replaceChildren();
+ const size=25,start=page*size;
+ const {data,error,count}=await client.from('pc360_business_certificates').select('id,inspection_id,title,created_at',{count:'exact'}).eq('org_id',org).order('created_at',{ascending:false}).order('id',{ascending:false}).range(start,start+size-1);
+ if(!current())return;
+ if(error){$('#dashboard-certificates').textContent='Unavailable';$('#certificate-status').textContent='Certificate list unavailable. Refresh when connected.';return;}if(!data.length&&page>0)return loadCertificates(org,0);
+ $('#dashboard-certificates').textContent=Number.isInteger(count)?String(count):'—';
+ const names=new Set();
+ let fe=false;
+ for(let offset=0;data.length;offset+=100){
+  const result=await client.storage.from('pc360-business-certificates').list(org,{limit:100,offset,sortBy:{column:'name',order:'asc'}});
+  if(!current())return;
+  if(result.error||!Array.isArray(result.data)){fe=true;break;}
+  const before=names.size;
+  for(const file of result.data)names.add(file.name);
+  if(result.data.length<100||data.every(item=>names.has(item.id+'.pdf')))break;
+  if(names.size===before||offset>=9900){fe=true;break;}
+ }
+ if(!current())return;
+ const summary=make('p',data.length?'Showing '+(start+1)+'–'+(start+data.length)+(Number.isInteger(count)?' of '+count:'')+' certificates.':'No certificate records for this business yet.');
+ summary.tabIndex=-1;dest.append(summary);
+ for(const item of data){
+  const i=certificateInspections.find(x=>x.id===item.inspection_id);
+  const card=make('article','');card.append(make('strong',item.title),make('p',i?certificateLabel(i):'Inspection details unavailable. Refresh the portfolio.'),make('small','Recorded '+dateLabel(item.created_at)));
+  const available=names.has(item.id+'.pdf');card.append(make('p',fe?'File status unavailable':available?'PDF attached':'PDF not confirmed — attach or retry'));
+  const download=make('button','Download PDF');download.type='button';download.className='secondary';
+  download.addEventListener('click',()=>{if(busy||!current())return;run(async()=>{
+    const {data:blob,error}=await client.storage.from('pc360-business-certificates').download(certificatePath(org,item.id));
+    if(!current())return;
+    if(error||!blob){$('#certificate-status').textContent='PDF unavailable. Refresh and check the record.';return;}
+    if(blob.size<5||await blob.slice(0,5).text()!=='%PDF-'){$('#certificate-status').textContent='The stored file is not a readable PDF. Contact maintenance with the document reference.';return;}
+    const url=URL.createObjectURL(blob),a=make('a','');a.href=url;a.download='PC360-'+item.id.slice(0,8)+'.pdf';document.body.append(a);a.click();$('#certificate-status').textContent='Download requested. Check your downloads for '+a.download+'.';setTimeout(()=>{URL.revokeObjectURL(url);a.remove();},30000);
+  },{recoverRead:true});});card.append(download);
+  if(!available&&!fe&&i){download.hidden=true;const lab=make('label','Attach or retry PDF'),file=make('input','');file.type='file';file.accept='.pdf,application/pdf';lab.append(file);card.append(lab);
+   const retry=make('button','Attach to this record');retry.type='button';retry.addEventListener('click',()=>{if(busy||!current())return;const selected=file.files[0];run(async()=>{try{await uploadCertificateFile(org,item.id,selected);await loadCertificates(org);$('#certificate-status').textContent='PDF attached to existing record.';}catch(e){$('#certificate-status').textContent=e.message;}},{recoverRead:true});});card.append(retry);}
+  dest.append(card);
+ }
+ if(fe)dest.append(make('p','File status unavailable. Try Download PDF or refresh certificates before attaching another file.'));
+ const nav=make('nav','');nav.className='job-toolbar';nav.setAttribute('aria-label','Certificate history');
+ for(const [next,label] of [[page-1,'Newer certificates'],[page+1,'Older certificates']]){
+  if(next<0||next>page&&(Number.isInteger(count)?start+data.length>=count:data.length<size))continue;
+  const button=make('button',label);button.type='button';button.className='secondary';
+  button.addEventListener('click',()=>{if(!busy&&current())run(async()=>{await loadCertificates(org,next);if(current())dest.querySelector('p')?.focus();},{recoverRead:true});});
+  nav.append(button);
+ }
+ if(nav.childElementCount)dest.append(nav);
+}
+$('#certificate-refresh').addEventListener('click',()=>{if(!busy&&role()==='manager')run(()=>loadCertificates($('#org').value),{recoverRead:true});});
+$('#certificate-form').addEventListener('submit',e=>{
+ e.preventDefault();if(busy||!client||role()!=='manager')return;const f=e.currentTarget,org=$('#org').value,inspection=f.elements.inspection.value,title=f.elements.title.value.trim(),file=f.elements.pdf.files[0];
+ if(!certificateInspections.some(i=>i.id===inspection)||!title||title.length>150){$('#certificate-status').textContent='Choose an inspection and enter a document title.';return;}
+ run(async()=>{
+  try{await validateCertificatePdf(file);}catch(e){$('#certificate-status').textContent=e.message;return;}
+  const id=crypto.randomUUID();
+  const {error}=await client.from('pc360_business_certificates').insert({id,org_id:org,inspection_id:inspection,title});
+  if(error){$('#certificate-status').textContent='Record creation not confirmed. Refresh before trying again.';return;}
+  f.reset();
+  try{await uploadCertificateFile(org,id,file);}catch(e){await loadCertificates(org);$('#certificate-status').textContent='Certificate record created but PDF not confirmed. Use Attach to this record below.';return;}
+  await loadCertificates(org);if(!$('#certificate-status').textContent)$('#certificate-status').textContent='Certificate uploaded to the selected inspection.';
+ },{recoverRead:true});
+});
+
+
+
+function report(){
+ const stream='BT /F1 18 Tf 45 750 Td (PC360 - FICTIONAL TEST ONLY) Tj 0 -40 Td /F1 12 Tf (Private storage test. No work performed. Not a certificate.) Tj ET';
+ const objects=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Count 1 /Kids [3 0 R] >>','<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>','<< /Length '+stream.length+' >>\nstream\n'+stream+'\nendstream'];
+ let data='%PDF-1.4\n',index='xref\n0 6\n0000000000 65535 f \n';
+ objects.forEach((o,i)=>{index+=String(data.length).padStart(10,'0')+' 00000 n \n';data+=(i+1)+' 0 obj\n'+o+'\nendobj\n';});
+ return data+index+'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n'+data.length+'\n%%EOF\n';
+}
+function requireData({data,error}){if(error||!data)throw Error('Unavailable');return data;}
+async function inspections(){
+ return requireData(await client.from('pc360_business_inspections').select('id,kind,property_id,confirmed_due_date').eq('org_id',org).eq('evidence_note',fixture).eq('kind','other'));
+}
+$('#prepare').onclick=()=>run(async()=>{
+ if(role()!=='manager')return;
+ let rows=await inspections();
+ if(!rows.length){
+  const property=currentProperties.find(p=>p.name==='Test cottage');
+  if(!property)throw Error('Test property required');
+  requireData(await client.from('pc360_business_inspections').insert({org_id:org,property_id:property.id,kind:'other',evidence_note:fixture}).select('id').single());
+  rows=await inspections();
+ }
+ if(rows.length!==1||role()!=='manager')throw Error('Unexpected fixture');
+ await configureCertificatePanel(org,rows);
+ const f=$('#certificate-form');f.elements.inspection.value=rows[0].id;f.elements.title.value=title;
+ const transfer=new DataTransfer();transfer.items.add(new File([report()],'PC360-fictional.pdf',{type:'application/pdf'}));f.elements.pdf.files=transfer.files;
+ $('#msg').textContent='Sample ready. Check the title and press Upload certificate once.';
+});
+$('#certificate-form').addEventListener('submit',e=>{
+ const f=e.currentTarget;
+ if(f.elements.title.value!==title||f.elements.pdf.files[0]?.name!=='PC360-fictional.pdf'||$('#dashboard-certificates').textContent!=='0'){
+  e.stopImmediatePropagation();e.preventDefault();$('#msg').textContent='Use only the sample document. If it already exists, download it below.';}
+},true);
+$('#compare').onclick=()=>run(async()=>{
+ if(role()!=='manager')return;
+ const item=requireData(await client.from('pc360_business_certificates').select('id,inspection_id').eq('org_id',org).eq('title',title).single());
+ if(!certificateInspections.some(x=>x.id===item.inspection_id))throw Error('Test record mismatch');
+ const bytes=requireData(await client.storage.from('pc360-business-certificates').download(certificatePath(org,item.id)));
+ const ok=bytes.size===report().length&&await bytes.text()===report();
+ if(role()==='manager')$('#result').textContent=ok?'Verified. All '+bytes.size+' bytes match the original sample PDF.':'Check failed. Contents differ.';
+});
+try{
+ if(location.origin!==SANDBOX_ORIGIN||location.pathname!==SANDBOX_PATH+'records.html'||config.projectUrl!=='https://enswcgozxupywqxpvits.supabase.co')throw Error();
+ const {createClient}=await import('https://esm.sh/@supabase/supabase-js@2.57.4');
+ client=createClient(config.projectUrl,config.publishableKey,{auth:{storageKey:'pc360-staging-billing-customer-session-v1',detectSessionInUrl:false}});
+ const {user}=requireData(await client.auth.getUser());if(!user?.email_confirmed_at)throw Error();
+ const memberships=requireData(await client.from('pc360_business_members').select('org_id').eq('user_id',user.id).eq('role','manager'));
+ if(!memberships.length)throw Error();
+ const target=requireData(await client.from('pc360_business_orgs').select('id,name').in('id',memberships.map(x=>x.org_id)).eq('name','Example Commercial Test Portfolio').single());
+ org=target.id;
+ currentProperties=requireData(await client.from('pc360_business_properties').select('id,name,postcode').eq('org_id',org).eq('name','Test cottage'));
+ if(currentProperties.length!==1)throw Error();
+ const opt=make('option',target.name);opt.value=org;$('#org').append(opt);verifiedUserId=user.id;
+ client.auth.onAuthStateChange((event,s)=>{if(!s||s.user.id!==user.id)end();});
+ $('#msg').textContent='Signed in to '+target.name+'.';$('#account').hidden=false;
+ await configureCertificatePanel(org,await inspections());
+}catch{end();}
+</script></body></html>
