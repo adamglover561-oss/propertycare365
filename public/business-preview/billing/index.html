@@ -120,8 +120,8 @@ function showIncomingEstimate(){
  let raw=fromHash?initialHash.get('estimate'):null;
  try{if(fromHash){validateIncomingEstimate(raw);incomingCheckout=new URLSearchParams(location.search).get('checkout')==='1';raw=rememberIncomingEstimate(raw,incomingCheckout);const url=new URL(location.href);url.hash='';history.replaceState(null,'',url.href);}else{const saved=storedIncomingEstimate();if(saved){raw=saved.raw;incomingCheckout=saved.checkout===true;}}
  if(raw===null)return;const q=validateIncomingEstimate(raw);incomingEstimateRaw=raw;const names={essential:'Essential',professional:'Professional',premium:'Premium',custom:'Build your own'},money=n=>new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'}).format(n/100);
- $('#incoming-estimate-details').textContent=names[q.plan]+' · '+q.properties+(q.properties===1?' property · ':' properties · ')+q.counts[0]+' gas, '+q.counts[1]+' LPG, '+q.counts[2]+' oil, '+q.counts[3]+' unvented cylinders · '+q.calls+(q.calls===1?' shared annual call-out · ':' shared annual call-outs · ')+(q.service?(q.assets?'Annual servicing selected':'No appliances listed. Change your estimate to include servicing'):'Pay-as-you-go servicing')+' · '+money(q.monthly)+'/month estimated.';
- $('#incoming-estimate-review').textContent=q.review?'Individual review selected. Standard price shown. Any previous provisional discount is excluded. Contact us for a grouped rate.':q.pct?'Includes conditional '+q.pct+'% grouped servicing discount, subject to approval.':'Your selections will be kept while you finish setup. No payment taken.';
+ $('#incoming-estimate-details').textContent=names[q.plan]+' · '+q.properties+(q.properties===1?' property · ':' properties · ')+(q.counts.map((n,i)=>n?n+' '+['gas','LPG','oil','unvented'][i]:null).filter(Boolean).join(', ')||'No appliances')+' · '+q.calls+(q.calls===1?' shared annual call-out · ':' shared annual call-outs · ')+(q.service?(q.assets?'Annual servicing selected':'No appliances listed. Change your estimate to include servicing'):'Pay-as-you-go servicing')+' · '+money(q.monthly)+'/month estimated.';
+ $('#incoming-estimate-review').textContent=q.review?'Individual review selected. Standard price shown. Any previous provisional discount is excluded. Contact us for a grouped rate.':q.pct?'Includes conditional '+q.pct+'% grouped servicing discount, subject to approval.':'';
  $('#incoming-estimate').hidden=false;refreshEstimateLinks();
  }catch{discardEstimate();}
 }
@@ -263,7 +263,7 @@ async function initialisePortal(){
    history.replaceState(null,'',sandboxReturnUrl());const {data,error}=await client.auth.setSession(tokens);if(error||!data.session)throw Error('Invalid staging recovery session');recoveryReady=true;$('#recovery').hidden=false;message('Enter a new password for staging.');
   }else{
    if(initialHash.has('access_token')||initialHash.has('error'))history.replaceState(null,'',sandboxReturnUrl());
-   accountEntry(!initialHash.has('access_token')&&!initialHash.has('error')&&(new URLSearchParams(location.search).get('signup')==='1'||!!incomingEstimateRaw));if(incomingEstimateRaw)$('#sandbox-estimate-builder').hidden=true;$('#login').hidden=false;message('Ready for staging sign-in. Use fictional test records only.');
+   accountEntry(!initialHash.has('access_token')&&!initialHash.has('error')&&(new URLSearchParams(location.search).get('signup')==='1'||!!incomingEstimateRaw));if(incomingEstimateRaw)$('#sandbox-estimate-builder').hidden=true;$('#login').hidden=false;refreshEstimateLinks();message('Ready for staging sign-in. Use fictional test records only.');
    const {data,error}=await client.auth.getSession();if(!error&&data.session)await run(account);
    client.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'){clear();$('#login').hidden=false;if(!busy)message('Signed out of the sandbox.');}});
   }
