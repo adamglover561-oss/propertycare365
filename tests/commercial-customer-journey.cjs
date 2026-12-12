@@ -1,0 +1,87 @@
+// Node 22+, jsdom 26. Test the portal's inline module without network access.
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const {readFileSync}=require('node:fs'),{join}=require('node:path'),{JSDOM}=require('jsdom');
+const html=readFileSync(join(__dirname,'../public/commercial-production-admin/index.html'),'utf8');
+const code=html.split('<script type="module">')[1].split('</script>')[0];
+const sample={v:1,plan:'custom',rows:[[6,0,0,0]],calls:5,service:true,review:false,grouped:false};
+const start='?customer=1&checkout=1#estimate='+encodeURIComponent(JSON.stringify(sample));
+async function fixture(t,url=start,enabled=true){
+ const {window:w}=new JSDOM(html,{url:'https://propertycare360-commercial.onrender.com/'+url,runScripts:'outside-only'});
+ t.after(()=>w.close());
+ w.HTMLElement.prototype.scrollIntoView=()=>{};
+ w.scrollTo=()=>{};
+ const $=id=>w.document.getElementById(id);
+ const module=code.replace(/await import\('https:\/\/esm\.sh\/[^']+'\)/,'({createClient:()=>window.stub})');
+ w.stub={rpc:async name=>({data:name==='pc360_prod_enrolment_status'?enabled:[]}),auth:{getSession:async()=>({data:{session:null}}),onAuthStateChange:()=>{}}};
+ const api=await w.eval('(async()=>{'+module+'\nreturn {validateIncomingEstimate,parseLocationList,addPropertySearch,refreshReporter,requestNextStep,coordinatedFault,showRequestReceipt,accountEntry,clear,remainingCheckoutRows,needsAppliances,manager(){verifiedUserId="u";members=[{org_id:"site",role:"manager"}];$("#account").hidden=false;$("#org").append(new Option("Site","site"));$("#customer-view-properties").hidden=false;$("#property-form").hidden=false;},mockSave(){portfolio=async()=>{};refreshActivity=async()=>{};},busy:()=>busy};})()');
+ return {w,$,api};
+}
+test('Estimate reaches Create account, with working sign-in switch and recovery',async t=>{
+ const {$,w}=await fixture(t);assert.equal($('login').hidden,false);assert.equal($('customer-registration').hidden,false);assert.equal($('existing-account').hidden,true);
+ assert.match($('incoming-estimate-details').textContent,/1 property · 6 gas.*£94\.00/);
+ $('choose-login').click();assert.equal($('customer-registration').hidden,true);assert.equal($('existing-account').hidden,false);
+ assert.equal(w.document.activeElement,$('login-form').elements.email);$('choose-register').click();assert.equal(w.document.activeElement,$('signup-form').elements.email);
+});
+test('Explicit sign-in, registration, closed gate and administrator stay distinct',async t=>{
+ for(const [route,open,signup] of [['?customer=1',true,false],['?customer=1&signup=1',true,true],['?customer=1&signup=1',false,false],['',true,false],['?customer=1&signup=1#error=expired',true,false]]){
+  const {$}=await fixture(t,route,open);assert.equal($('customer-registration').hidden,!signup);assert.equal($('existing-account').hidden,signup);
+ }
+});
+test('After registration, return to sign in, show confirmation instructions and clear password',async t=>{
+ const {$,w}=await fixture(t);w.stub.auth.signUp=async()=>({data:{session:null}});
+ const f=$('signup-form');f.elements.email.value='test@example.invalid';f.elements.password.value='fixture_only_1234';f.requestSubmit();
+ await new Promise(setImmediate);assert.ok($('customer-registration').hidden);assert.equal($('login-form').elements.email.value,'test@example.invalid');assert.match($('message').textContent,/Check your email/);assert.equal(f.elements.password.value,'');
+});
+test('Editor distinguishes an empty servicing selection from pay as you go',async t=>{
+ const {api}=await fixture(t);assert.ok(api.needsAppliances({...sample,rows:[[0,0,0,0]]}));assert.ok(!api.needsAppliances({...sample,service:false,rows:[[0,0,0,0]]}));assert.ok(!api.needsAppliances(sample));
+});
+test('Spreadsheet accepts 50 names, catches duplicates, headings and overlong data',async t=>{
+ const {api}=await fixture(t);
+ assert.equal(api.parseLocationList(Array.from({length:50},(_,i)=>'Plot '+i+'\tPL25 1AA').join('\r\n'),[]).length,50);
+ for(const raw of ['','Name\tPostcode','A\tPL25 1AB\n a\tpl251ab','a\tp\textra','a'.repeat(151),Array.from({length:101},(_,i)=>String(i)).join('\n')])assert.throws(()=>api.parseLocationList(raw,[]));
+ assert.throws(()=>api.parseLocationList(' A   1 \tpl251ab',[{name:'A 1',postcode:'PL25 1AB'}]));
+});
+test('List preview never saves, one intentional save advances only one row and sign-out wipes unsaved names',async t=>{
+ const {$,w,api}=await fixture(t);api.manager();api.mockSave();let saved=[];
+ w.stub.rpc=async (name,p)=>{if(name==='pc360_add_property_with_appliances')saved.push(p);return {data:'new'};};
+ $('entry-type').value='caravan';$('entry-text').value='Plot 1\tPL25 1AA\nPlot 2\tPL25 1AB';$('entry-review').click();assert.equal($('entry-preview').children.length,2);$('entry-next').click();
+ const f=$('property-form');assert.equal(f.elements.propertyName.value,'Plot 1');assert.equal(saved.length,0);
+ f.elements.gasQty.value=6;f.requestSubmit();await new Promise(setImmediate);assert.equal(saved.length,1);assert.equal(saved[0].p_gas,6);assert.equal(saved[0].p_type,'caravan');assert.equal(f.elements.type.value,'caravan');assert.equal(f.elements.propertyName.value,'Plot 2');assert.equal(f.elements.postcode.value,'PL25 1AB');assert.equal(f.elements.gasQty.value,'0');
+ api.clear();assert.equal(f.elements.propertyName.value,'');assert.equal($('entry-text').value,'');assert.equal($('entry-preview').children.length,0);
+});
+test('Unconfirmed saves do not advance or re-submit a list',async t=>{
+ const {$,w,api}=await fixture(t);api.manager();api.mockSave();let n=0;
+ w.stub.rpc=async()=>{n++;return {error:Error('unavailable')}};
+ $('entry-text').value='One\nTwo';$('entry-review').click();$('entry-next').click();$('property-form').requestSubmit();await new Promise(setImmediate);
+ assert.equal(n,1);assert.equal($('property-form').elements.propertyName.value,'One');assert.equal($('entry-preview').children.length,2);assert.match($('message').textContent,/not confirmed/);
+});
+test('Postcode matching ignores spaces and cleared searches reveal all properties',async t=>{
+ const {$,w,api}=await fixture(t);api.addPropertySearch([{name:'Plot 1',postcode:'PL25 1AB'},{name:'Block 2',postcode:'PL24 1XX'}]);
+ const cards=[1,2].map(()=>{let div=w.document.createElement('div');div.className='pc360-property-card';$('portfolio').append(div);return div;});
+ const el=$('portfolio-filter').querySelector('input');el.value='pl251ab';el.oninput();assert.deepEqual(cards.map(x=>x.hidden),[false,true]);el.value='';el.oninput();assert.ok(cards.every(x=>!x.hidden));
+});
+test('Multiple staff locations require a choice, scoped links match authorised locations only',async t=>{
+ for(const [route,value] of [['',''],['#property=b','b'],['#property=other','']]){
+  const {$,w,api}=await fixture(t,'?customer=1'+route);w.stub.rpc=async name=>({data:name==='pc360_ss_my_locations'?[{id:'a',name:'A'},{id:'b',name:'B'}]:[{id:'ref-01',property_id:'b',issue:'Tap',status:'New',created_at:'2026-12-12T11:00:00Z'}]});
+  await api.refreshReporter();const p=$('staff-report').elements.property;assert.equal(p.value,value);assert.equal(p.checkValidity(),!!value);assert.match($('staff-jobs').textContent,/ref-01/);
+ }
+});
+test('Lost response reuses the same request ID and receipt distinguishes a visit',async t=>{
+ const {$,api}=await fixture(t);const refs=[];let stored='',resets=0;
+ const submit=()=>api.coordinatedFault('test',{}, {reset:()=>resets++},{locks:{request:(_,fn)=>fn()},storage:{getItem:()=>stored,setItem:(_,v)=>stored=v},uuid:()=>require('node:crypto').randomUUID(),ask:()=>false,notice:()=>{},rpc:async p=>{refs.push(p.p_request);if(refs.length===1)throw Error('offline');return p.p_request}});
+ assert.equal(await submit(),null);assert.equal(resets,0);const ref=await submit();assert.equal(ref,refs[0]);assert.equal(resets,1);
+ api.showRequestReceipt($('staff-receipt'),ref);assert.ok($('staff-receipt').textContent.includes(ref));assert.match($('staff-receipt').textContent,/No visit/);
+});
+test('Follow-up work, booked visits and unbooked requests do not share a completion message',async t=>{
+ const {api}=await fixture(t);assert.match(api.requestNextStep({status:'New'}),/No visit/);assert.match(api.requestNextStep({status:'Planned',appointment_at:'2026-12-14'}),/appointment time/);
+ assert.match(api.requestNextStep({status:'Completed',completion_outcome:'follow_up_required'}),/follow-up/);
+});
+test('Saved rows with a different mix do not trigger automatic quantity guesses',async t=>{
+ const {api}=await fixture(t);assert.equal(api.remainingCheckoutRows([[6,0,0,0]],[[1,0,0,0]]),null);
+ assert.equal(JSON.stringify(api.remainingCheckoutRows([[0,1,0,0],[6,0,0,0]],[[6,0,0,0]])),'[[0,1,0,0]]');
+});
+
+test('A stale staff link must not choose a different property even with only one available',async t=>{
+ const {$,w,api}=await fixture(t,'?customer=1#property=old');w.stub.rpc=async name=>({data:name==='pc360_ss_my_locations'?[{id:'other',name:'Different property'}]:[]});
+ await api.refreshReporter();const p=$('staff-report').elements.property;assert.equal(p.value,'');assert.equal(p.checkValidity(),false);
+});
