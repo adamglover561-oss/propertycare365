@@ -43,7 +43,8 @@ test('50 mixed properties in three groups and no leftover quantities',()=>{
 });
 test('45 LPG, 20 visits, grouped status and specialist override',()=>{
  const {$,group,click,handover}=fixture('?plan=premium');group(45,0,1);assert.match($('monthly').textContent,/445\.00/);
- click('grouped');assert.match($('monthly').textContent,/415\.00/);assert.ok(handover().grouped);
+ click('grouped');assert.match($('monthly').textContent,/445\.00/);assert.ok(handover().grouped);assert.ok(handover().review);assert.match($('review-message').textContent,/individual review/);
+ click('grouped');assert.equal(handover().review,false);
  click('review');assert.match($('monthly').textContent,/445\.00/);assert.ok(handover().review);
 });
 test('Capacity, decimals and invalid group cannot silently carry old price',()=>{
