@@ -115,6 +115,17 @@ test('only sandbox fixture terms and recognized Stripe test-session URLs can ope
  for(const raw of ['https://billing.stripe.com/p/session?secret=live_example','https://billing.stripe.com/p/session/live_example','https://billing.stripe.com/p/session?secret=test_one&secret=test_two','https://billing.stripe.com/p/session?secret=test_one&return_url=https://other.invalid'])assert.equal(safeBillingRedirect(raw,true),null);
 });
 
+test('the Stripe g/pay route accepts test sessions and rejects live, malformed or redirected links',()=>{
+ const f=fixture();
+ vm.runInContext(between('function safeBillingTerms(raw)','function billingResume()')+'\nthis.redirect=safeBillingRedirect;',f.context);
+ const check=f.context.redirect;
+ const origin='https://checkout.stripe.com';
+ const path='/g/pay/cs_test_example';
+ for(const suffix of ['', '#stripe-fragment'])assert.equal(check(origin+path+suffix),origin+path+suffix);
+ for(const raw of [origin+'/g/pay/cs_live_example',origin+'/g/pay/cs_test_',origin+'/x/pay/cs_test_example',origin+path+'?redirect=https://other.invalid',origin+path+'/unexpected',origin+'.invalid'+path,'https://checkout.stripe.com@other.invalid'+path,'http://checkout.stripe.com'+path])assert.equal(check(raw),null);
+ assert.equal(check(origin+path,true),null);
+});
+
 test('visible standard controls produce the £79.99 fixture and support fifty properties',()=>{
  const f=fixture();
  vm.runInContext(between('function validateIncomingEstimate(raw)','function freshCheckoutRecord')+between('function applianceQuantity(value)','function propertyQuantities(form)')+between('function sandboxEstimate(form)',"$('#sandbox-estimate-form').addEventListener")+'\nthis.pricing={sandboxEstimate,validateIncomingEstimate};',f.context);

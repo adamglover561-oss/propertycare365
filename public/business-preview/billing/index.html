@@ -613,7 +613,7 @@ function safeBillingRedirect(raw,portal=false){
  try{
   const url=new URL(raw);if(url.protocol!=='https:'||url.username||url.password||url.port||url.origin!==(portal?'https://billing.stripe.com':'https://checkout.stripe.com'))return null;
   // Secondary fail-closed check. The server must also verify test mode, account and product.
-  if(!portal)return /^\/c\/pay\/cs_test_[A-Za-z0-9_]+$/.test(url.pathname)&&!url.search?url.href:null;
+  if(!portal)return /^\/[cg]\/pay\/cs_test_[A-Za-z0-9_]+$/.test(url.pathname)&&!url.search?url.href:null;
   const secret=url.searchParams.get('secret');
   const queryForm=url.pathname==='/p/session'&&url.searchParams.getAll('secret').length===1&&Array.from(url.searchParams.keys()).every(key=>key==='secret')&&/^test_[A-Za-z0-9_]+$/.test(secret||'');
   const pathForm=/^\/p\/session\/test_[A-Za-z0-9_]+$/.test(url.pathname)&&!url.search;
