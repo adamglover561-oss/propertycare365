@@ -111,3 +111,17 @@ test('A saved servicing plan with zero appliances must be corrected before a new
  assert.equal(f.api.billingCanStart(),false);assert.equal(f.element('#billing-start').hidden,true);
  assert.equal(f.element('#billing-consent').hidden,true);assert.match(f.element('#billing-message').textContent,/add appliances/);
 });
+
+test('scheduled cancellation retains paid access until the end date, then a fresh checkout needs new consent',async()=>{
+ const f=fixture();
+ f.reply=()=>({data:{...ready(),eligible:false,subscription_monthly_pence:9400,subscription_status:'active',membership_active:true,cancel_at_period_end:true,paid_until:'2027-01-12T11:00:00Z'}});
+ await f.api.refreshBillingStatus();
+ assert.match(f.element('#billing-message').textContent,/12 Jan 2027/);
+ assert.equal(f.element('#billing-start').hidden,true);
+ f.element('#billing-terms-check').checked=true;
+ f.reply=()=>({data:{...ready(),subscription_status:'canceled',membership_active:false}});
+ await f.api.refreshBillingStatus();
+ assert.match(f.element('#billing-message').textContent,/subscription has ended/);
+ assert.equal(f.api.billingCanStart(),false);
+ assert.equal(f.element('#billing-terms-check').checked,false);
+});

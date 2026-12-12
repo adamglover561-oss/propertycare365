@@ -13,7 +13,7 @@ async function fixture(t,url=start,enabled=true){
  const $=id=>w.document.getElementById(id);
  const module=code.replace(/await import\('https:\/\/esm\.sh\/[^']+'\)/,'({createClient:()=>window.stub})');
  w.stub={rpc:async name=>({data:name==='pc360_prod_enrolment_status'?enabled:[]}),auth:{getSession:async()=>({data:{session:null}}),onAuthStateChange:()=>{}}};
- const api=await w.eval('(async()=>{'+module+'\nreturn {validateIncomingEstimate,parseLocationList,addPropertySearch,refreshReporter,requestNextStep,coordinatedFault,showRequestReceipt,accountEntry,clear,remainingCheckoutRows,needsAppliances,manager(){verifiedUserId="u";members=[{org_id:"site",role:"manager"}];$("#account").hidden=false;$("#org").append(new Option("Site","site"));$("#customer-view-properties").hidden=false;$("#property-form").hidden=false;},batch(n){membershipSaved=true;savedEstimateOrg="site";membershipSelection={v:1,rows:Array.from({length:n},(_,i)=>i%2?[0,1,0,0]:[1,0,0,0]),plan:"custom",calls:0,service:true,review:false,grouped:false};},mockSave(){portfolio=async()=>{};refreshActivity=async()=>{};},busy:()=>busy};})()');
+ const api=await w.eval('(async()=>{'+module+'\nreturn {includeOlderOpen,groupedRead,configureCertificatePanel,loadCertificates,propertyLabel,showUrgentQueue,fillFaultLocations,assignmentForm,engineerJobs,engineer(){engineerId="fictional";},validateIncomingEstimate,parseLocationList,addPropertySearch,refreshReporter,requestNextStep,coordinatedFault,showRequestReceipt,accountEntry,clear,remainingCheckoutRows,needsAppliances,manager(){verifiedUserId="u";members=[{org_id:"site",role:"manager"}];$("#account").hidden=false;$("#org").append(new Option("Site","site"));$("#customer-view-properties").hidden=false;$("#property-form").hidden=false;},batch(n){membershipSaved=true;savedEstimateOrg="site";membershipSelection={v:1,rows:Array.from({length:n},(_,i)=>i%2?[0,1,0,0]:[1,0,0,0]),plan:"custom",calls:0,service:true,review:false,grouped:false};},mockSave(){portfolio=async()=>{};refreshActivity=async()=>{};},busy:()=>busy};})()');
  return {w,$,api};
 }
 test('Estimate reaches Create account, with working sign-in switch and recovery',async t=>{
@@ -107,4 +107,66 @@ test('changing a list removes approval and an uncertain result retains the unsav
 test('an old grouped link is carried in at the standard rate with explicit review',async t=>{
  const f=await fixture(t,'?customer=1&checkout=1#estimate='+encodeURIComponent(JSON.stringify({...sample,grouped:true,rows:Array.from({length:45},()=>[0,1,0,0]),calls:20})));
  assert.match(f.$('incoming-estimate-details').textContent,/445\.00/);assert.match(f.$('incoming-estimate-review').textContent,/previous provisional/);
+});
+
+test('urgent advice appears before submit, after submission and on the operator queue without sending a message', async t=>{
+ const {api,$,w}=await fixture(t);const id='400dad8f-6130-45f9-bdcb-3e200b550b3a';
+ for(const form of [$('staff-report'),$('job-form')]){
+  const sel=form.elements.impact,note=form.querySelector('.direct-help');
+  assert.equal(note.hidden,true);sel.value='active_leak';sel.dispatchEvent(new w.Event('change'));
+  assert.equal(note.hidden,false);assert.match(note.textContent,/call your agreed maintenance contact/i);
+  form.reset();assert.equal(note.hidden,true);
+ }
+ for(const panel of [$('staff-receipt'),$('fault-alert-delivery')]){
+  api.showRequestReceipt(panel,id,'heating_hot_water');
+  assert.equal(panel.querySelector('.copy-reference').textContent,id);
+  assert.match(panel.textContent,/No visit is booked/);assert.match(panel.textContent,/Do not wait/);
+  api.showRequestReceipt(panel,id,'routine');assert.equal(panel.querySelector('.direct-help'),null);
+ }
+ const list=$('owner-jobs');list.replaceChildren();
+ api.showUrgentQueue(list,['New','Completed','Cancelled','In progress'].map(status=>({status,reported_impact:'active_leak'})));
+ assert.match(list.textContent,/1 urgent request needs review/);
+ const noStaff=api.assignmentForm({status:'New'},[],null);assert.equal(noStaff.querySelector('select').disabled,true);
+ assert.match(noStaff.textContent,/Arrange attendance directly/);
+});
+test('duplicate location names remain distinct and a fault has no silent default',async t=>{
+ const {api,$}=await fixture(t);const locations=['PL25','TR1'].map((postcode,i)=>({id:String(i+1),name:'Cottage',postcode}));
+ const select=$('job-form').elements.property;api.fillFaultLocations(select,locations);
+ assert.equal(select.value,'');assert.equal(select.options[1].textContent,'Cottage · PL25');assert.equal(select.options[2].textContent,'Cottage · TR1');
+});
+test('record 101 is retrievable after paging and a stale no-inspection message is cleared',async t=>{
+ const {api,$,w}=await fixture(t);api.manager();api.mockSave();
+ const data=Array.from({length:101},(_,i)=>({id:'doc'+i,inspection_id:'inspection',title:'Record '+(i+1),created_at:'2026-01-01'}));
+ const files=data.map(item=>({name:item.id+'.pdf'})).reverse();
+ w.stub.from=()=>({select(){return this},eq(){return this},order(){return this},range(a,b){return {data:data.slice(a,b+1),count:data.length}}});
+ w.stub.storage={from:()=>({list:(org,{offset,limit})=>({data:files.slice(offset,offset+limit)})})};
+ $('certificate-status').textContent='Record an inspection first';
+ await api.configureCertificatePanel('site',[{id:'inspection',kind:'other'}]);
+ assert.equal($('dashboard-certificates').textContent,'101');assert.equal($('certificate-status').textContent,'');
+ assert.equal($('certificate-list').querySelectorAll('article').length,25);
+ assert.equal($('certificate-list').querySelector('button').hidden,false);
+ for(let page=1;page<=4;page++){
+  const older=[...$('certificate-list').querySelectorAll('nav button')].find(x=>x.textContent==='Older certificates');
+  assert.ok(older);older.click();await new Promise(setImmediate);
+ }
+ assert.match($('certificate-list').textContent,/Record 101/);assert.doesNotMatch($('certificate-list').textContent,/Older certificates/);
+ $('certificate-list').querySelector('nav button').click();await new Promise(setImmediate);
+ assert.match($('certificate-list').textContent,/Record 76/);
+ w.stub.storage={from:()=>({list:()=>({error:{message:'unavailable'}})})};await api.loadCertificates('site');
+ assert.match($('certificate-list').textContent,/File status unavailable/);
+ assert.doesNotMatch($('certificate-list').textContent,/Attach to this record/);
+});
+test('open work is retained beyond 200 requests without duplicate results or oversized filters',async t=>{
+ const {api,w}=await fixture(t);const recent=Array.from({length:200},(_,id)=>({id}));
+ const open=Array.from({length:156},(_,n)=>({id:199+n}));let filter=null,batches=[];
+ w.stub.from=()=>({select(){return this},eq(k,v){filter=v;return this},in(k,v){if(k==='id'){batches.push(v.length);return {data:v}}return this},order(){return this},range(a,b){return {data:open.slice(a,b+1)}}});
+ await api.includeOlderOpen(recent,'test',()=>true);assert.equal(filter,'test');assert.equal(recent.length,355);
+ const results=await api.groupedRead('test','id','id',recent.map(j=>j.id));
+ assert.equal(results.data.length,355);assert.deepEqual(batches,[80,80,80,80,35]);
+});
+test('engineer diary loads an old open visit even after 255 later assignments',async t=>{
+ const {api,$,w}=await fixture(t);api.engineer();
+ const jobs=Array.from({length:256},(_,i)=>({id:'j'+i,property_id:'site',issue:i===0?'Old open visit':'Closed',created_at:'2026-12-01',status:i===0?'Planned':'Completed'}));
+ w.stub.from=table=>({select(){return this},eq(){return this},order(){return this},range(a,b){return {data:jobs.slice(a,b+1).map(j=>({job_id:j.id}))}},in(k,v){assert.ok(v.length<=80);return {data:table==='pc360_business_jobs'?jobs.filter(j=>v.includes(j.id)):[{id:'site',name:'Test cottage'}]}}});
+ await api.engineerJobs();assert.match($('engineer-jobs').querySelector('article').textContent,/Old open visit/);assert.equal($('engineer-jobs').querySelectorAll('article').length,201);
 });
