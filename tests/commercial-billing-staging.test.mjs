@@ -115,12 +115,12 @@ test('only sandbox fixture terms and recognized Stripe test-session URLs can ope
  for(const raw of ['https://billing.stripe.com/p/session?secret=live_example','https://billing.stripe.com/p/session/live_example','https://billing.stripe.com/p/session?secret=test_one&secret=test_two','https://billing.stripe.com/p/session?secret=test_one&return_url=https://other.invalid'])assert.equal(safeBillingRedirect(raw,true),null);
 });
 
-test('visible standard controls produce the £94 fixture and support fifty properties',()=>{
+test('visible standard controls produce the £79.99 fixture and support fifty properties',()=>{
  const f=fixture();
  vm.runInContext(between('function validateIncomingEstimate(raw)','function freshCheckoutRecord')+between('function applianceQuantity(value)','function propertyQuantities(form)')+between('function sandboxEstimate(form)',"$('#sandbox-estimate-form').addEventListener")+'\nthis.pricing={sandboxEstimate,validateIncomingEstimate};',f.context);
  const form={elements:Object.fromEntries(Object.entries({properties:'1',calls:'5',gas:'6',lpg:'0',oil:'0',cylinder:'0',service:'true'}).map(([name,value])=>[name,{value}]))};
  const selection=f.context.pricing.sandboxEstimate(form),price=f.context.pricing.validateIncomingEstimate(JSON.stringify(selection));
- assert.equal(price.monthly,9400);assert.equal(price.assets,6);assert.equal(selection.grouped,false);assert.equal(selection.review,false);
+ assert.equal(price.monthly,7999);assert.equal(price.assets,6);assert.equal(selection.grouped,false);assert.equal(selection.review,false);
  form.elements.properties.value='50';const large=f.context.pricing.sandboxEstimate(form);
  assert.equal(large.rows.length,50);assert.ok(large.rows.every(row=>row.join(',')==='6,0,0,0'));
 });

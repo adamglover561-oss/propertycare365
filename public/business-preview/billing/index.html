@@ -13,19 +13,19 @@
 </head>
 <body>
 <header><strong>Property Care 360 · Commercial sandbox</strong><nav aria-label="Sandbox navigation"><a href="https://propertycare360-business-testing.onrender.com/business-preview/staging/">Existing staging portal</a><a href="https://propertycare360-business-testing.onrender.com/business-preview/billing/terms.html">Sandbox fixture terms</a></nav></header>
-<aside class="sandbox-banner" aria-label="Test environment notice"><div><strong>SANDBOX — FICTIONAL TEST DATA ONLY</strong><p>Use a designated tester account and invented business, property and appliance details. Use Stripe test payment methods only. This screen creates no real charge, service booking or commercial membership contract.</p></div></aside>
+<aside class="sandbox-banner" aria-label="Test environment notice"><div><strong>SANDBOX — FICTIONAL TEST DATA ONLY · PLATFORM PRICE TRIAL</strong><p>Use a designated tester account and invented business, property and appliance details. Use Stripe test payment methods only. This screen creates no real charge, service booking or commercial membership contract.</p></div></aside>
 <main id="content">
 <h1>Test the membership checkout</h1><p class="intro">Choose a test estimate, sign in, add matching fictional properties and appliances, then review the monthly amount before opening Stripe test checkout.</p>
 <p id="message" role="status" aria-live="polite">Checking the isolated staging configuration…</p><button type="button" id="retry-account" class="secondary" hidden>Retry loading test account</button>
 <section id="sandbox-estimate-builder" aria-labelledby="sandbox-estimate-heading">
-<h2 id="sandbox-estimate-heading">1. Choose a test estimate</h2><p>The default example is one fictional property, six gas boilers and five shared annual call-outs: <strong>£94.00/month in the test calculator</strong>. Change the property count to try a larger portfolio.</p>
+<h2 id="sandbox-estimate-heading">1. Choose a test estimate</h2><p>The default example is one fictional property, six gas boilers and five shared annual call-outs: <strong>£79.99/month in the test calculator</strong>. Change the property count to try a larger portfolio.</p>
 <form id="sandbox-estimate-form">
 <div class="sandbox-grid"><label>Number of fictional properties<input name="properties" type="number" min="1" max="100" step="1" value="1" required></label><label>Shared annual call-outs<input name="calls" type="number" min="0" max="20" step="1" value="5" required></label></div>
 <fieldset><legend>Appliances at each fictional property</legend><div class="pc360-appliance-grid"><label>Gas boilers<input name="gas" type="number" min="0" max="20" step="1" value="6" required></label><label>LPG boilers<input name="lpg" type="number" min="0" max="20" step="1" value="0" required></label><label>Oil boilers<input name="oil" type="number" min="0" max="20" step="1" value="0" required></label><label>Unvented cylinders<input name="cylinder" type="number" min="0" max="20" step="1" value="0" required></label></div></fieldset>
 <label>Annual servicing<select name="service"><option value="true">Include in test estimate</option><option value="false">Pay as you go</option></select></label>
 <p class="help">These starting quantities apply to every property. After sign-in, you can adjust each property's estimate separately. No grouped discount or specialist review is selected for this standard example.</p><button>Keep test estimate and continue to sign-in</button>
 </form></section>
-<section id="incoming-estimate" hidden aria-labelledby="incoming-estimate-heading"><h2 id="incoming-estimate-heading">Your test estimate</h2><p id="incoming-estimate-details"></p><p id="incoming-estimate-review"></p><p>Your quantities stay with this sandbox journey while you sign in and finish the fictional property details.</p><button type="button" id="clear-incoming-estimate" class="secondary">Clear test estimate</button></section>
+<details><summary>Trial software fees</summary><p>The monthly software fee covers the whole portfolio. It is £14.99 for 1–5 properties, £24.99 for 6–15 and £29 for 16–25. Above 25, add 80p for each property up to 50 and 60p for each property from 51 to 100.</p><p>Your current customer price stays unchanged. All amounts here are for testing only.</p></details><section id="incoming-estimate" hidden aria-labelledby="incoming-estimate-heading"><h2 id="incoming-estimate-heading">Your test estimate</h2><p id="incoming-estimate-details"></p><p id="incoming-estimate-review"></p><p>Your quantities stay with this sandbox journey while you sign in and finish the fictional property details.</p><button type="button" id="clear-incoming-estimate" class="secondary">Clear test estimate</button></section>
 <p><a data-estimate-link href="/business-preview/commercial/pricing.html">Change estimate</a></p><section id="login" hidden><h2>2. Your test account</h2><nav class="job-toolbar" id="entry-options" aria-label="Account options" hidden>
 <button type="button" id="choose-register" aria-controls="customer-registration">Create an account</button>
 <button type="button" id="choose-login" aria-controls="existing-account">Sign in</button>
@@ -91,7 +91,7 @@ function validateIncomingEstimate(raw){
  if(!p||p.v!==1||!plans.includes(p.plan)||!Array.isArray(p.rows)||p.rows.length<1||p.rows.length>100||!Number.isInteger(p.calls)||p.calls<0||p.calls>20||typeof p.service!=='boolean'||typeof p.grouped!=='boolean'||typeof p.review!=='boolean')throw Error('Invalid estimate');
  const counts=[0,0,0,0];
  for(const row of p.rows){if(!Array.isArray(row)||row.length!==4||row.some(n=>!Number.isInteger(n)||n<0||n>20))throw Error('Invalid appliance quantities');row.forEach((n,i)=>counts[i]+=n);}
- const assets=counts.reduce((a,b)=>a+b,0),platform=2900+Math.max(0,Math.min(p.rows.length,50)-25)*80+Math.max(0,p.rows.length-50)*60;
+ const assets=counts.reduce((a,b)=>a+b,0),platform=p.rows.length<=5?1499:p.rows.length<=15?2499:2900+Math.max(0,Math.min(p.rows.length,50)-25)*80+Math.max(0,p.rows.length-50)*60;
  const rate=[8000,8000,11000,9000],service=p.service?counts.reduce((sum,n,i)=>sum+n*rate[i],0):0;
  const pct=p.service&&p.grouped&&!p.review?(assets>=25?10:assets>=10?5:0):0;
  const monthly=Math.ceil((platform*12+service-Math.floor(service*pct/100)+p.calls*6000)/12);
@@ -621,11 +621,15 @@ function safeBillingRedirect(raw,portal=false){
  }catch{return null;}
 }
 function billingResume(){return !!billingState&&billingUuid.test(billingState.checkout_request_id||'')&&['pending','open'].includes(billingState.checkout_status)&&Number.isSafeInteger(billingState.checkout_monthly_pence)&&billingState.checkout_monthly_pence>0;}
+function matchesTrialEstimate(state){
+ try{return !!membershipSelection&&Number.isSafeInteger(state?.monthly_pence)&&validateIncomingEstimate(JSON.stringify(membershipSelection)).monthly===state.monthly_pence;}catch{return false;}
+}
 function billingCanStart(){
  if(membershipSelection&&needsAppliances(membershipSelection))return false;
  const context=billingContext(),s=billingState;
  if(!context||!s||!s.enabled||billingBusy||busy||!allowedConfig(config)||!$('#membership-editor').hidden)return false;
  if(billingResume())return !!safeBillingTerms(s.checkout_terms_url)&&s.checkout_terms_version===SANDBOX_TERMS_VERSION;
+ if(!matchesTrialEstimate(s))return false;
  return membershipSaved&&s.eligible===true&&Number.isSafeInteger(s.monthly_pence)&&s.monthly_pence>0&&!!safeBillingTerms(s.terms_url)&&s.terms_version===SANDBOX_TERMS_VERSION&&$('#billing-terms-check').checked;
 }
 function syncBillingControls(){
@@ -653,6 +657,7 @@ function renderBillingStatus(){
  else if(resume){status='A secure checkout has already been started at the amount shown. Continue that checkout to avoid starting another. Changes made afterwards are not included.';}
  else if(!membershipSaved){status='Save your estimate before starting a subscription.';}
  else if(!s.eligible){status='Complete the steps below before payment.';}
+ else if(!matchesTrialEstimate(s)){status='The saved amount differs from the trial estimate. Refresh and check the price before continuing.';}
  else{status='Review the sandbox fixture terms, then open Stripe test checkout. A test status never creates real service cover.';}
  if(billingReturnOrg===$('#org').value&&billingReturn==='success'&&s.membership_active!==true&&!['past_due','unpaid','canceled'].includes(s.subscription_status))status='Payment confirmation is still being checked. Use Refresh membership status before trying to pay again. '+(s.enabled?'': 'Online payments are currently unavailable.');
  else if(billingReturnOrg===$('#org').value&&billingReturn==='cancelled'&&s.membership_active!==true&&s.enabled)status='You returned from checkout. No payment is confirmed. '+status;
@@ -703,7 +708,9 @@ async function startMembershipCheckout(){
   try{
    const data=await billingCall({action:'checkout',org_id:context.org,request_id:request,accepted_terms_version:resume?snapshot.checkout_terms_version:snapshot.terms_version});
    if(!sameBillingContext(context))return;
-   if(data.status==='checkout'){const url=safeBillingRedirect(data.url);if(!url)throw Error('Secure payment could not be opened. Refresh membership status.');location.assign(url);return;}
+   if(data.status==='checkout'){
+    if(data.monthly_pence!==(resume?snapshot.checkout_monthly_pence:snapshot.monthly_pence))throw Error('The checkout amount changed. Refresh and check the test price before proceeding.');
+    const url=safeBillingRedirect(data.url);if(!url)throw Error('Secure payment could not be opened. Refresh membership status.');location.assign(url);return;}
    if(data.status==='expired')storeBillingRequest(context,null);
    await refreshBillingStatus();
    if(sameBillingContext(context)&&!billingState?.membership_active)$('#billing-message').textContent=data.message||'Refresh membership status to check payment confirmation.';
