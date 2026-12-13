@@ -170,3 +170,19 @@ test('engineer diary loads an old open visit even after 255 later assignments',a
  w.stub.from=table=>({select(){return this},eq(){return this},order(){return this},range(a,b){return {data:jobs.slice(a,b+1).map(j=>({job_id:j.id}))}},in(k,v){assert.ok(v.length<=80);return {data:table==='pc360_business_jobs'?jobs.filter(j=>v.includes(j.id)):[{id:'site',name:'Test cottage'}]}}});
  await api.engineerJobs();assert.match($('engineer-jobs').querySelector('article').textContent,/Old open visit/);assert.equal($('engineer-jobs').querySelectorAll('article').length,201);
 });
+test('The portal returns to the branded calculator with the original six boilers and five call-outs',async t=>{
+ const {w,$}=await fixture(t);
+ const base='https://commercial.propertycare360.co.uk/';
+ assert.equal(w.document.querySelector('a.pcbrand-logo').href,base);
+ const links=[...w.document.querySelectorAll('[data-estimate-link]')];
+ assert.ok(links.length>=3);
+ for(const link of links){
+  const target=new URL(link.href);
+  assert.equal(target.origin+target.pathname,base+'pricing.html');
+  assert.equal(target.search,'');
+  assert.deepEqual(JSON.parse(new URLSearchParams(target.hash.slice(1)).get('estimate')),sample);
+ }
+ assert.match($('incoming-estimate-details').textContent,/£94\.00/);
+ $('clear-incoming-estimate').click();
+ for(const link of links)assert.equal(link.href,base+'pricing.html');
+});
