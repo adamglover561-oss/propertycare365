@@ -26,7 +26,7 @@ BEGIN
  IF EXISTS(SELECT 1 FROM public.pc360_business_appliances WHERE property_id=p AND (make IS NOT NULL OR model IS NOT NULL OR serial_number IS NOT NULL)) THEN RAISE EXCEPTION 'Optional identifiers unexpectedly required'; END IF;
  PERFORM public.pc360_save_estimate_draft(o,'{"v":1,"plan":"custom","rows":[[6,0,0,0]],"calls":5,"service":true,"grouped":false,"review":false}'::jsonb);
  q:=public.pc360_check_membership_estimate(o);
- IF (q->>'monthly_estimate_pence')::integer<>9400 OR NOT (q->>'portfolio_counts_match')::boolean THEN RAISE EXCEPTION 'Six-boiler estimate did not match £94'; END IF;
+ IF (q->>'monthly_estimate_pence')::integer<>7999 OR NOT (q->>'portfolio_counts_match')::boolean THEN RAISE EXCEPTION 'Six-boiler estimate did not match £79.99'; END IF;
  UPDATE public.pc360_business_appliances SET make='Audit make',model='Audit model',serial_number='Audit serial' WHERE id=(SELECT id FROM public.pc360_business_appliances WHERE property_id=p LIMIT 1);
  IF (SELECT count(*) FROM public.pc360_business_appliances WHERE property_id=p AND serial_number='Audit serial')<>1 THEN RAISE EXCEPTION 'Deferred appliance details could not be saved'; END IF;
  BEGIN PERFORM public.pc360_add_property_with_appliances(o,'Invalid quantity','commercial','gas','PL25',21,0,0,0); EXCEPTION WHEN invalid_parameter_value THEN denied:=true; END;
@@ -54,7 +54,7 @@ BEGIN
  PERFORM public.pc360_add_property_with_appliances(o,'Cylinder property B','rental','unknown','PL25',0,0,0,1);
  PERFORM public.pc360_save_estimate_draft(o,'{"v":1,"plan":"custom","rows":[[1,0,0,0],[0,0,1,0],[0,0,0,1],[0,0,0,1]],"calls":10,"service":true,"grouped":false,"review":false}'::jsonb);
  q:=public.pc360_check_membership_estimate(o);
- IF (q->>'monthly_estimate_pence')::integer<>10984 OR NOT (q->>'portfolio_counts_match')::boolean THEN RAISE EXCEPTION 'Four-property estimate did not match £109.84'; END IF;
+ IF (q->>'monthly_estimate_pence')::integer<>9583 OR NOT (q->>'portfolio_counts_match')::boolean THEN RAISE EXCEPTION 'Four-property estimate did not match £95.83'; END IF;
  PERFORM public.pc360_save_estimate_draft(o,'{"v":1,"plan":"custom","rows":[[2,0,0,0],[0,0,1,0],[0,0,0,1],[0,0,0,1]],"calls":10,"service":true,"grouped":false,"review":false}'::jsonb);
  q:=public.pc360_check_membership_estimate(o);
  IF (q->>'portfolio_counts_match')::boolean THEN RAISE EXCEPTION 'Mismatched portfolio quantities not detected'; END IF;
@@ -84,4 +84,4 @@ BEGIN
 END $$;
 RESET ROLE;
 ROLLBACK;
-SELECT 'PASS: verified account setup, duplicate setup, multi-appliance creation, optional details, deferred details, £94 and £109.84 calculations, invalid input, portfolio mismatch, manager/viewer/anonymous isolation; all fixtures rolled back' AS validation;
+SELECT 'PASS: verified account setup, duplicate setup, multi-appliance creation, optional details, deferred details, £79.99 and £95.83 calculations, invalid input, portfolio mismatch, manager/viewer/anonymous isolation; all fixtures rolled back' AS validation;

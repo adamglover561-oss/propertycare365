@@ -107,9 +107,9 @@ async function checkoutWebhookFixture() {
   Object.assign(session,{status:'complete',customer:'cus_fixture',subscription:'sub_fixture'});
   return {f,session};
 }
-test('server price: screenshot £109.84, Greyhouse £94, no VAT',()=>{
-  assert.equal(quote({...selection(),rows:[[1,0,0,0],[0,0,1,0],[0,0,0,1],[0,0,0,1]],calls:10}).monthly_pence,10984);
-  assert.equal(quote(selection()).monthly_pence,9400);
+test('mixed appliances and six-boiler portfolio use the small business fee',()=>{
+  assert.equal(quote({...selection(),rows:[[1,0,0,0],[0,0,1,0],[0,0,0,1],[0,0,0,1]],calls:10}).monthly_pence,9583);
+  assert.equal(quote(selection()).monthly_pence,7999);
 });
 test('quantity schema rejects negative, fractional, strings, extra fields and too many rows',()=>{
   for(const value of [-1,0.5,'1',21])assert.throws(()=>quote({...selection(),rows:[[value,0,0,0]]}));
@@ -137,7 +137,7 @@ test('explicit isolated sandbox bootstrap starts test checkout without claiming 
     const status=await call(f,{action:'status',org_id:ORG});
     assert.equal(status.body.enabled,true);assert.equal(status.body.eligible,true);assert.equal(status.body.membership_active,false);
     assert.equal((await call(f,checkoutBody())).status,200);
-    assert.equal(f.stripeCreateCalls[0].params.line_items[0].price_data.unit_amount,9400);
+    assert.equal(f.stripeCreateCalls[0].params.line_items[0].price_data.unit_amount,7999);
     assert.equal(f.attempts.get(REQUEST).livemode,false);assert.equal(f.config.sandboxVerified,false);
     assert.equal((await call(f,{action:'status',org_id:ORG})).body.membership_active,false);
   }
@@ -169,7 +169,7 @@ test('production test or missing keys block every provider operation while readi
     const preflight=await f.customer(new Request('https://example.invalid/billing',{method:'OPTIONS',headers:{origin:PORTAL_ORIGIN}}));
     assert.equal(preflight.status,200);assert.equal(preflight.headers.get('access-control-allow-origin'),PORTAL_ORIGIN);
     const status=await call(f,{action:'status',org_id:ORG});assert.equal(status.status,200);
-    assert.equal(status.body.enabled,false);assert.equal(status.body.can_manage_billing,false);assert.equal(status.body.monthly_pence,9400);
+    assert.equal(status.body.enabled,false);assert.equal(status.body.can_manage_billing,false);assert.equal(status.body.monthly_pence,7999);
     assert.ok(status.body.reasons.includes('checkout_not_enabled'));assert.ok(status.body.reasons.includes('add_matching_properties'));
     assert.equal((await call(f,checkoutBody())).status,503);
     assert.equal((await call(f,{action:'portal',org_id:ORG,request_id:REQUEST2})).status,503);
@@ -279,8 +279,8 @@ test('requires saved/matching properties, blocks specialist and conditional disc
 });
 test('current terms consent required; identifiers are not required',async()=>{
   const f=fixture();assert.equal((await call(f,checkoutBody({accepted_terms_version:'old'}))).status,422);
-  const r=await call(f,checkoutBody());assert.equal(r.status,200);assert.equal(r.body.monthly_pence,9400);
-  const p=f.stripeCreateCalls[0].params;assert.equal(p.mode,'subscription');assert.equal(p.ui_mode,'hosted_page');assert.deepEqual(p.automatic_tax,{enabled:false});assert.deepEqual(p.subscription_data.default_tax_rates,[]);assert.equal(p.line_items[0].price_data.unit_amount,9400);assert.equal(p.allow_promotion_codes,false);
+  const r=await call(f,checkoutBody());assert.equal(r.status,200);assert.equal(r.body.monthly_pence,7999);
+  const p=f.stripeCreateCalls[0].params;assert.equal(p.mode,'subscription');assert.equal(p.ui_mode,'hosted_page');assert.deepEqual(p.automatic_tax,{enabled:false});assert.deepEqual(p.subscription_data.default_tax_rates,[]);assert.equal(p.line_items[0].price_data.unit_amount,7999);assert.equal(p.allow_promotion_codes,false);
   assert.equal('payment_method_types' in p,false);assert.equal(p.line_items[0].price_data.currency,'gbp');assert.match(p.integration_identifier,/^pc360-commercial-subscriptions-[a-z]{8}$/);
 });
 test('branded Commercial terms are accepted, lookalike and untrusted origins fail closed',async()=>{
@@ -304,7 +304,7 @@ test('repeat request and timeout reuse the same immutable params and idempotency
   const f=fixture();f.loseSessionResponse=true;
   assert.equal((await call(f,checkoutBody())).status,503);
   f.now+=1000;f.selections.calls=10;
-  const r=await call(f,checkoutBody());assert.equal(r.status,200);assert.equal(r.body.monthly_pence,9400);assert.equal(f.actualSessions,1);
+  const r=await call(f,checkoutBody());assert.equal(r.status,200);assert.equal(r.body.monthly_pence,7999);assert.equal(f.actualSessions,1);
   assert.deepEqual(f.stripeCreateCalls[0],f.stripeCreateCalls[1]);
   await call(f,checkoutBody());assert.equal(f.actualSessions,1);assert.equal(f.stripeCreateCalls.length,2);
 });
@@ -497,7 +497,7 @@ test('expired pending attempt is not offered for resume',async()=>{
 });
 test('pending status reports immutable amount and terms after draft changes',async()=>{
   const f=fixture();await call(f,checkoutBody());f.selections.calls=10;
-  const r=await call(f,{action:'status',org_id:ORG});assert.equal(r.body.monthly_pence,11900);assert.equal(r.body.checkout_monthly_pence,9400);assert.equal(r.body.checkout_terms_version,'fixture-v1');
+  const r=await call(f,{action:'status',org_id:ORG});assert.equal(r.body.monthly_pence,10499);assert.equal(r.body.checkout_monthly_pence,7999);assert.equal(r.body.checkout_terms_version,'fixture-v1');
 });
 test('replay checks original attempt environment before Stripe call',async()=>{
   const f=fixture();f.loseSessionResponse=true;await call(f,checkoutBody());f.attempts.get(REQUEST).account_id='acct_changed';
@@ -522,7 +522,7 @@ test('old portal result returns expiry, never a dead link or an implicit new ope
 });
 test('complete checkout awaiting webhook exposes processing and blocks a new checkout',async()=>{
   const f=fixture();await call(f,checkoutBody());Object.assign([...f.sessions.values()][0],{status:'complete',subscription:'sub_fixture',customer:'cus_fixture'});
-  await call(f,checkoutBody());const s=await call(f,{action:'status',org_id:ORG});assert.equal(s.body.checkout_status,'processing');assert.equal(s.body.eligible,false);assert.equal(s.body.checkout_request_id,null);assert.equal(s.body.checkout_monthly_pence,9400);
+  await call(f,checkoutBody());const s=await call(f,{action:'status',org_id:ORG});assert.equal(s.body.checkout_status,'processing');assert.equal(s.body.eligible,false);assert.equal(s.body.checkout_request_id,null);assert.equal(s.body.checkout_monthly_pence,7999);
 });
 test('unknown old result exposes reconciliation state instead of a retry loop',async()=>{
   const f=fixture();f.loseSessionResponse=true;await call(f,checkoutBody());f.now+=24*3600000;
@@ -531,16 +531,16 @@ test('unknown old result exposes reconciliation state instead of a retry loop',a
 test('invalid or unavailable editable draft never hides existing billing management',async()=>{
   for(const corrupt of [f=>f.selections.rows=[['invalid']],f=>f.deps.readQuote=async()=>{throw Error('Network failure');}]){
     const f=fixture();await call(f,checkoutBody());setSubscription(f);await webhook(f);corrupt(f);
-    const s=await call(f,{action:'status',org_id:ORG});assert.equal(s.status,200);assert.equal(s.body.membership_active,true);assert.equal(s.body.can_manage_billing,true);assert.equal(s.body.eligible,false);assert.equal(s.body.subscription_monthly_pence,9400);assert.equal(s.body.monthly_pence,null);assert.ok(s.body.reasons.includes('estimate_unavailable'));
+    const s=await call(f,{action:'status',org_id:ORG});assert.equal(s.status,200);assert.equal(s.body.membership_active,true);assert.equal(s.body.can_manage_billing,true);assert.equal(s.body.eligible,false);assert.equal(s.body.subscription_monthly_pence,7999);assert.equal(s.body.monthly_pence,null);assert.ok(s.body.reasons.includes('estimate_unavailable'));
   }
 });
 test('new invalid draft status is informative while payment remains blocked',async()=>{
   const f=fixture();f.selections.rows=[['invalid']];const s=await call(f,{action:'status',org_id:ORG});assert.equal(s.status,200);assert.equal(s.body.eligible,false);assert.ok(s.body.reasons.includes('estimate_unavailable'));assert.equal((await call(f,checkoutBody())).status,422);
 });
-test('subscribed £94 stays authoritative when editable draft becomes £109.84',async()=>{
+test('subscribed £79.99 stays authoritative when editable draft becomes £95.83',async()=>{
   const f=fixture();await call(f,checkoutBody());setSubscription(f);await webhook(f);
   f.selections={...selection(),rows:[[1,0,0,0],[0,0,1,0],[0,0,0,1],[0,0,0,1]],calls:10};
-  const s=await call(f,{action:'status',org_id:ORG});assert.equal(s.status,200);assert.equal(s.body.membership_active,true);assert.equal(s.body.subscription_monthly_pence,9400);assert.equal(s.body.monthly_pence,10984);
+  const s=await call(f,{action:'status',org_id:ORG});assert.equal(s.status,200);assert.equal(s.body.membership_active,true);assert.equal(s.body.subscription_monthly_pence,7999);assert.equal(s.body.monthly_pence,9583);
 });
 test('subscribed price is not inferred from a different subscription/account attempt',async()=>{
   for(const corrupt of [a=>a.stripe_subscription_id='sub_unrelated',a=>a.account_id='acct_unrelated',a=>a.livemode=false]) {
@@ -557,5 +557,18 @@ test('an empty servicing estimate and a small grouped request cannot open checko
 });
 test('pay-as-you-go without listed appliances is still a valid choice',async()=>{
  const f=fixture();Object.assign(f.selections,{plan:'essential',calls:0,service:false,rows:[[0,0,0,0]]});
- const result=await call(f,checkoutBody());assert.equal(result.status,200);assert.equal(result.body.monthly_pence,2900);
+ const result=await call(f,checkoutBody());assert.equal(result.status,200);assert.equal(result.body.monthly_pence,1499);
+});
+
+test('software is charged once per portfolio at every size from 1 to 100',()=>{
+ const brackets=[[5,1499],[15,2499],[25,2900],[50,4900],[100,7900]];
+ for(let n=1;n<=100;n++){
+  const [end,top]=brackets.find(([limit])=>n<=limit);
+  const fee=top-(end-n)*(n>50?60:n>25?80:0);
+  const rows=Array.from({length:n},()=>[0,0,0,0]);
+  const data={v:1,plan:'essential',service:false,grouped:false,review:false,calls:0,rows};
+  assert.equal(quote(data).monthly_pence,fee);
+  data.plan='professional';data.service=true;data.calls=5;data.rows[0][0]=6;
+  assert.equal(quote(data).monthly_pence,fee+6500);
+ }
 });

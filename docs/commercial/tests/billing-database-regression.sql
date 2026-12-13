@@ -56,14 +56,14 @@ DECLARE org uuid:=current_setting('pc360.billing_audit_org_a')::uuid; uid uuid:=
   payload jsonb; created jsonb; replay jsonb; denied boolean:=false;
 BEGIN
  SELECT * INTO d FROM public.pc360_business_estimate_drafts WHERE org_id=org;
- payload:=jsonb_build_object('id',rid,'org_id',org,'user_id',uid,'account_id','acct_regression','livemode',false,'product_id','pc360_regression','monthly_pence',9400,'selections',d.selections,'draft_updated_at',d.updated_at,'terms_version','rollback-fixture','terms_url','https://propertycare360-commercial-website.onrender.com/terms.html','params',jsonb_build_object('fixture','immutable','amount',9400));
+ payload:=jsonb_build_object('id',rid,'org_id',org,'user_id',uid,'account_id','acct_regression','livemode',false,'product_id','pc360_regression','monthly_pence',7999,'selections',d.selections,'draft_updated_at',d.updated_at,'terms_version','rollback-fixture','terms_url','https://propertycare360-commercial-website.onrender.com/terms.html','params',jsonb_build_object('fixture','immutable','amount',7999));
  PERFORM set_config('pc360.billing_audit_payload',payload::text,true);
  created:=public.pc360_billing_claim_checkout(payload);
- IF (created->>'monthly_pence')::integer<>9400 OR (created->>'vat_pence')::integer<>0 THEN RAISE EXCEPTION 'Server claim price or VAT incorrect'; END IF;
+ IF (created->>'monthly_pence')::integer<>7999 OR (created->>'vat_pence')::integer<>0 THEN RAISE EXCEPTION 'Server claim price or VAT incorrect'; END IF;
  IF jsonb_array_length(created->'portfolio_snapshot')<>1 OR jsonb_array_length(created->'portfolio_snapshot'->0->'appliance_ids')<>6 THEN RAISE EXCEPTION 'Purchased property/appliance snapshot incorrect'; END IF;
  IF EXISTS(SELECT 1 FROM public.pc360_business_appliances WHERE org_id=org AND (make IS NOT NULL OR model IS NOT NULL OR serial_number IS NOT NULL)) THEN RAISE EXCEPTION 'Identifiers unexpectedly needed for billing'; END IF;
  replay:=public.pc360_billing_claim_checkout(payload||jsonb_build_object('params',jsonb_build_object('fixture','changed'),'monthly_pence',1));
- IF replay->'params' IS DISTINCT FROM created->'params' OR replay->>'monthly_pence'<>'9400' OR (SELECT count(*) FROM public.pc360_business_checkout_attempts WHERE org_id=org)<>1 THEN RAISE EXCEPTION 'Completed claim did not replay immutable operation'; END IF;
+ IF replay->'params' IS DISTINCT FROM created->'params' OR replay->>'monthly_pence'<>'7999' OR (SELECT count(*) FROM public.pc360_business_checkout_attempts WHERE org_id=org)<>1 THEN RAISE EXCEPTION 'Completed claim did not replay immutable operation'; END IF;
  BEGIN PERFORM public.pc360_billing_claim_checkout(payload||jsonb_build_object('id',gen_random_uuid())); EXCEPTION WHEN OTHERS THEN IF SQLERRM<>'Checkout already in progress' THEN RAISE; END IF; denied:=true; END;
  IF NOT denied THEN RAISE EXCEPTION 'Second request created concurrent org checkout'; END IF;
  denied:=false;
@@ -85,13 +85,13 @@ BEGIN
  -- A directly written malformed draft must still fail the service-only claim.
  UPDATE public.pc360_business_estimate_drafts SET selections=jsonb_set(selections,'{rows}','[[21,0,0,0]]'::jsonb) WHERE org_id=org;
  SELECT * INTO d FROM public.pc360_business_estimate_drafts WHERE org_id=org;
- payload:=payload||jsonb_build_object('selections',d.selections,'draft_updated_at',d.updated_at,'monthly_pence',9400);
+ payload:=payload||jsonb_build_object('selections',d.selections,'draft_updated_at',d.updated_at,'monthly_pence',7999);
  denied:=false;
  BEGIN PERFORM public.pc360_billing_claim_checkout(payload); EXCEPTION WHEN OTHERS THEN IF SQLERRM<>'Invalid quantity' THEN RAISE; END IF; denied:=true; END;
  IF NOT denied THEN RAISE EXCEPTION 'Invalid saved appliance counts accepted'; END IF;
  UPDATE public.pc360_business_estimate_drafts SET selections=jsonb_set(selections,'{rows}','[[7,0,0,0]]'::jsonb) WHERE org_id=org;
  SELECT * INTO d FROM public.pc360_business_estimate_drafts WHERE org_id=org;
- payload:=payload||jsonb_build_object('selections',d.selections,'draft_updated_at',d.updated_at,'monthly_pence',10067);
+ payload:=payload||jsonb_build_object('selections',d.selections,'draft_updated_at',d.updated_at,'monthly_pence',8666);
  denied:=false;
  BEGIN PERFORM public.pc360_billing_claim_checkout(payload); EXCEPTION WHEN OTHERS THEN IF SQLERRM<>'Property quantities changed' THEN RAISE; END IF; denied:=true; END;
  IF NOT denied THEN RAISE EXCEPTION 'Actual portfolio mismatch accepted'; END IF;
@@ -203,4 +203,4 @@ BEGIN
 END $$;
 RESET ROLE;
 ROLLBACK;
-SELECT 'PASS: billing grants/RLS, manager/viewer/foreign/anonymous isolation, £94/no VAT, immutable claim replay, duplicate claim/foreign request denial, invalid price/counts/portfolio rejection, expiry and fresh attempt, verified event before session save, event deduplication/CAS, stale attempt isolation, cancellation, portal customer binding and static FK snapshot locks; all fixtures rolled back' AS validation;
+SELECT 'PASS: billing grants/RLS, manager/viewer/foreign/anonymous isolation, £79.99/no VAT, immutable claim replay, duplicate claim/foreign request denial, invalid price/counts/portfolio rejection, expiry and fresh attempt, verified event before session save, event deduplication/CAS, stale attempt isolation, cancellation, portal customer binding and static FK snapshot locks; all fixtures rolled back' AS validation;

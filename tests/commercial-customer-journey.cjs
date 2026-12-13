@@ -18,7 +18,7 @@ async function fixture(t,url=start,enabled=true){
 }
 test('Estimate reaches Create account, with working sign-in switch and recovery',async t=>{
  const {$,w}=await fixture(t);assert.equal($('login').hidden,false);assert.equal($('customer-registration').hidden,false);assert.equal($('existing-account').hidden,true);
- assert.match($('incoming-estimate-details').textContent,/1 property · 6 gas.*£94\.00/);
+ assert.match($('incoming-estimate-details').textContent,/1 property · 6 gas.*£79\.99/);
  $('choose-login').click();assert.equal($('customer-registration').hidden,true);assert.equal($('existing-account').hidden,false);
  assert.equal(w.document.activeElement,$('login-form').elements.email);$('choose-register').click();assert.equal(w.document.activeElement,$('signup-form').elements.email);
 });
@@ -182,7 +182,7 @@ test('The portal returns to the branded calculator with the original six boilers
   assert.equal(target.search,'');
   assert.deepEqual(JSON.parse(new URLSearchParams(target.hash.slice(1)).get('estimate')),sample);
  }
- assert.match($('incoming-estimate-details').textContent,/£94\.00/);
+ assert.match($('incoming-estimate-details').textContent,/£79\.99/);
  $('clear-incoming-estimate').click();
  for(const link of links)assert.equal(link.href,base+'pricing.html');
 });

@@ -28,7 +28,7 @@ export function quote(selections) {
     row.forEach((n,i)=>counts[i]+=n);
   }
   const assets=counts.reduce((a,b)=>a+b,0);
-  const platform=2900+Math.max(0,Math.min(p.rows.length,50)-25)*80+Math.max(0,p.rows.length-50)*60;
+  const platform=p.rows.length<=5?1499:p.rows.length<=15?2499:2900+Math.max(0,Math.min(p.rows.length,50)-25)*80+Math.max(0,p.rows.length-50)*60;
   const servicing=p.service?counts.reduce((s,n,i)=>s+n*[8000,8000,11000,9000][i],0):0;
   const discount=p.service&&p.grouped&&!p.review?(assets>=25?10:assets>=10?5:0):0;
   return {monthly_pence:Math.ceil((platform*12+servicing-Math.floor(servicing*discount/100)+p.calls*6000)/12), standard_pence:Math.ceil((platform*12+servicing+p.calls*6000)/12), discount, counts, properties:p.rows.length};

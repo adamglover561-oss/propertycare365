@@ -9,7 +9,7 @@ const propertySubmit=portal.slice(portal.indexOf("function applianceQuantity(val
 const journey=portal.slice(portal.indexOf('// Checkout journey:'),portal.indexOf('await initialisePortal();'));
 const ORG='10000000-0000-4000-8000-000000000001',OTHER='10000000-0000-4000-8000-000000000002';
 const selected={v:1,plan:'professional',rows:[[6,0,0,0]],calls:5,service:true,grouped:false,review:false};
-const ready=()=>({enabled:true,eligible:true,currency:'GBP',vat_pence:0,monthly_pence:9400,reasons:[],subscription_status:'none',membership_active:false,can_manage_billing:false,terms_url:'https://commercial.propertycare360.co.uk/terms.html',terms_version:'test-v1',checkout_request_id:null,checkout_status:null});
+const ready=()=>({enabled:true,eligible:true,currency:'GBP',vat_pence:0,monthly_pence:7999,reasons:[],subscription_status:'none',membership_active:false,can_manage_billing:false,terms_url:'https://commercial.propertycare360.co.uk/terms.html',terms_version:'test-v1',checkout_request_id:null,checkout_status:null});
 
 function fixture({query='',hash='',session=new Map(),local=new Map()}={}){
  const elements=new Map(),views=[],calls=[],redirects=[],reads=[];
@@ -46,7 +46,7 @@ function fixture({query='',hash='',session=new Map(),local=new Map()}={}){
 
 test('finished property and appliance setup opens the review with the exact server price, without creating checkout',async()=>{
  const f=fixture();assert.equal(await f.api.continueMembershipCheckout({onlyIfReady:true}),true);
- assert.deepEqual(f.views,['home']);assert.match(f.element('#billing-price').textContent,/£94\.00\/month/);
+ assert.deepEqual(f.views,['home']);assert.match(f.element('#billing-price').textContent,/£79\.99\/month/);
  assert.equal(f.element('#billing-heading').focused,true);assert.equal(f.element('#billing-terms-check').checked,false);
  assert.deepEqual(f.calls.map(call=>call.action),['status']);assert.equal(f.redirects.length,0);assert.equal(f.api.billingCanStart(),false);
 });
@@ -150,7 +150,7 @@ test('the real property save handler advances to checkout review after its prope
  const f=fixture();f.context.currentProperties=[];const form=f.element('#property-form');form.elements.propertyName.value='Greyhouse';form.elements.gasQty.value='6';
  form.listeners.submit({preventDefault(){},currentTarget:form});await f.pending;
  assert.equal(f.writes.length,1);assert.equal(f.writes[0].name,'pc360_add_property_with_appliances');assert.equal(f.writes[0].payload.p_gas,6);assert.equal(f.writes[0].payload.p_org,ORG);
- assert.deepEqual(f.views,['home']);assert.equal(f.redirects.length,0);assert.deepEqual(f.calls.map(call=>call.action),['status']);assert.match(f.element('#billing-price').textContent,/£94.00/);
+ assert.deepEqual(f.views,['home']);assert.equal(f.redirects.length,0);assert.deepEqual(f.calls.map(call=>call.action),['status']);assert.match(f.element('#billing-price').textContent,/£79\.99/);
 });
 
 test('an unconfirmed property save keeps the entered details and never advances to checkout',async()=>{

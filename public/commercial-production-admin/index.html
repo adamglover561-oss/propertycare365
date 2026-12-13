@@ -121,7 +121,7 @@ function validateIncomingEstimate(raw){
  if(!p||p.v!==1||!plans.includes(p.plan)||!Array.isArray(p.rows)||p.rows.length<1||p.rows.length>100||!Number.isInteger(p.calls)||p.calls<0||p.calls>20||typeof p.service!=='boolean'||typeof p.grouped!=='boolean'||typeof p.review!=='boolean')throw Error('Invalid estimate');
  const counts=[0,0,0,0];
  for(const row of p.rows){if(!Array.isArray(row)||row.length!==4||row.some(n=>!Number.isInteger(n)||n<0||n>20))throw Error('Invalid appliance quantities');row.forEach((n,i)=>counts[i]+=n);}
- const assets=counts.reduce((a,b)=>a+b,0),platform=2900+Math.max(0,Math.min(p.rows.length,50)-25)*80+Math.max(0,p.rows.length-50)*60;
+ const assets=counts.reduce((a,b)=>a+b,0),platform=p.rows.length<=5?1499:p.rows.length<=15?2499:2900+Math.max(0,Math.min(p.rows.length,50)-25)*80+Math.max(0,p.rows.length-50)*60;
  const rate=[8000,8000,11000,9000],service=p.service?counts.reduce((sum,n,i)=>sum+n*rate[i],0):0;
  const pct=p.service&&p.grouped&&!p.review?(assets>=25?10:assets>=10?5:0):0;
  const monthly=Math.ceil((platform*12+service-Math.floor(service*pct/100)+p.calls*6000)/12);
@@ -1195,12 +1195,18 @@ function resetBillingPanel(){
 function safeBillingTerms(raw){try{const url=new URL(raw);return ['https://propertycare360-commercial-website.onrender.com','https://commercial.propertycare360.co.uk'].includes(url.origin)&&url.pathname!=='/'&&!url.username&&!url.password&&!url.hash?url.href:null;}catch{return null;}}
 function safeBillingRedirect(raw,portal=false){try{const url=new URL(raw);return url.protocol==='https:'&&!url.username&&!url.password&&url.hostname===(portal?'billing.stripe.com':'checkout.stripe.com')?url.href:null;}catch{return null;}}
 function billingResume(){return !!billingState&&billingUuid.test(billingState.checkout_request_id||'')&&['pending','open'].includes(billingState.checkout_status)&&Number.isSafeInteger(billingState.checkout_monthly_pence)&&billingState.checkout_monthly_pence>0;}
+function billingAmountMatches(state){
+ try{
+  return !!membershipSelection && Number.isSafeInteger(state?.monthly_pence) &&
+   validateIncomingEstimate(JSON.stringify(membershipSelection)).monthly===state.monthly_pence;
+ }catch{return false;}
+}
 function billingCanStart(){
  const context=billingContext(),s=billingState;
  if(!context||!s||!s.enabled||billingBusy||busy||!$('#membership-editor').hidden)return false;
  if(billingResume())return !!safeBillingTerms(s.checkout_terms_url)&&typeof s.checkout_terms_version==='string';
  if(membershipSelection&&needsAppliances(membershipSelection))return false;
- return membershipSaved&&s.eligible===true&&Number.isSafeInteger(s.monthly_pence)&&s.monthly_pence>0&&!!safeBillingTerms(s.terms_url)&&typeof s.terms_version==='string'&&s.terms_version.length>0&&$('#billing-terms-check').checked;
+ return membershipSaved&&s.eligible===true&&billingAmountMatches(s)&&Number.isSafeInteger(s.monthly_pence)&&s.monthly_pence>0&&!!safeBillingTerms(s.terms_url)&&typeof s.terms_version==='string'&&s.terms_version.length>0&&$('#billing-terms-check').checked;
 }
 function syncBillingControls(){
  if(!$('#billing-start'))return;
@@ -1215,7 +1221,8 @@ function renderBillingStatus(){
  for(const reason of reasons){if(billingReasonText[reason]&&!(resume&&['save_estimate','add_matching_properties','discount_approval_required','specialist_review_required'].includes(reason)))$('#billing-reasons').append(make('li',billingReasonText[reason]));}
  const committed=['pending','open','processing','reconciliation_required'].includes(s.checkout_status)&&Number.isSafeInteger(s.checkout_monthly_pence);
  const existing=!['none','canceled','incomplete_expired'].includes(s.subscription_status);
- const pence=existing?s.subscription_monthly_pence:committed?s.checkout_monthly_pence:s.monthly_pence;
+ const stale=!existing&&!committed&&membershipSaved&&s.eligible===true&&!billingAmountMatches(s);
+ const pence=stale?null:existing?s.subscription_monthly_pence:committed?s.checkout_monthly_pence:s.monthly_pence;
  $('#billing-price').textContent=Number.isSafeInteger(pence)&&pence>0?new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'}).format(pence/100)+'/month · No VAT added.':'';
  let status='';
  if(s.membership_active===true){status='Membership active. Payment has been confirmed. Changes to your estimate or property list do not change the paid membership automatically. Contact us to amend your subscription.';if(s.cancel_at_period_end&&s.paid_until)status+=' It is scheduled to end on '+new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeZone:'Europe/London'}).format(new Date(s.paid_until))+'.';}
@@ -1226,6 +1233,7 @@ function renderBillingStatus(){
  else if(!s.enabled){status='Online subscription payments are not available yet. You can save your estimate and add your properties. No payment is taken here.';}
  else if(resume){status='A secure checkout has already been started at the amount shown. Continue that checkout to avoid starting another. Changes made afterwards are not included.';}
  else if(membershipSelection&&needsAppliances(membershipSelection)){status='Change your estimate to add appliances or choose pay as you go for servicing.';}
+ else if(stale){status='Your saved estimate and checkout price differ. Refresh the page and review your estimate before paying.';}
  else if(s.subscription_status==='canceled'&&s.eligible&&membershipSaved){status='This subscription has ended. Review your estimate before starting a new subscription.';}
  else if(!membershipSaved){status='Save your estimate before starting a subscription.';}
  else if(!s.eligible){status='Complete the steps below before payment.';}
@@ -1236,9 +1244,9 @@ function renderBillingStatus(){
  $('#billing-message').textContent=status;
  const terms=resume?s.checkout_terms_url:s.terms_url,url=safeBillingTerms(terms);
  const incomplete=membershipSelection&&needsAppliances(membershipSelection);
- $('#billing-consent').hidden=!!incomplete||resume||!s.enabled||!s.eligible||!membershipSaved||!url;
+ $('#billing-consent').hidden=stale||!!incomplete||resume||!s.enabled||!s.eligible||!membershipSaved||!url;
  if(url)$('#billing-terms-link').href=url;else $('#billing-terms-link').removeAttribute('href');
- $('#billing-start').hidden=!s.enabled||!(resume||s.eligible&&membershipSaved&&!incomplete);
+ $('#billing-start').hidden=stale||!s.enabled||!(resume||s.eligible&&membershipSaved&&!incomplete);
  $('#billing-start').textContent=resume?'Continue secure checkout':'Continue to secure checkout'+(Number.isSafeInteger(pence)&&pence>0?' — '+new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'}).format(pence/100)+'/month':'');
  $('#billing-manage').hidden=!s.can_manage_billing;
  syncBillingControls();
