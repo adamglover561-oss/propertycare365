@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://propertycare360-commercial-website.onrender.com/sitemap.xml
