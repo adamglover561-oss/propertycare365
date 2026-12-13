@@ -4,7 +4,7 @@ const {readFileSync}=require('node:fs'),{join}=require('node:path');
 const {JSDOM}=require('jsdom');
 const html=readFileSync(join(__dirname,'../public/commercial-website/pricing.html'),'utf8');
 function fixture(suffix=''){
- let url='https://propertycare360-commercial-website.onrender.com/pricing.html'+suffix;
+ let url='https://commercial.propertycare360.co.uk/pricing.html'+suffix;
  const {window:w}=new JSDOM(html.replace('location.assign(target.href)','window.captured=target.href'),{url,runScripts:'dangerously',beforeParse(w){w.matchMedia=()=>({matches:true})}});
  const $=id=>w.document.getElementById(id);
  const fill=(id,value,type='input')=>{let el=$(id);el.value=value;el.dispatchEvent(new w.Event(type,{bubbles:true}))};
@@ -15,13 +15,13 @@ function fixture(suffix=''){
 }
 test('Service with no appliance cannot pass as an inclusive price',()=>{
  const {$,click,handover}=fixture('?plan=professional');
- assert.match($('quick-total').textContent,/54.00.*before servicing/);assert.equal(handover(),null);click('separate-service');
+ assert.match($('quick-total').textContent,/39\.99.*before servicing/);assert.equal(handover(),null);click('separate-service');
  assert.equal(handover().service,false);assert.equal(handover().calls,5);
 });
-test('Software-only estimates remain available',()=>{const {$,handover}=fixture('?plan=essential');assert.equal(handover().service,false);assert.match($('monthly').textContent,/29\.00/);});
+test('Software-only estimates remain available',()=>{const {$,handover}=fixture('?plan=essential');assert.equal(handover().service,false);assert.match($('monthly').textContent,/14\.99/);});
 test('Single property counts immediately and survives change estimate',()=>{
  const {$,fill,handover}=fixture('?plan=professional');fill('asset-1-gas',6);
- assert.match($('monthly').textContent,/94\.00/);assert.deepEqual(handover().rows,[[6,0,0,0]]);
+ assert.match($('monthly').textContent,/79\.99/);assert.deepEqual(handover().rows,[[6,0,0,0]]);
  let b=fixture('#estimate='+encodeURIComponent(JSON.stringify(handover())));assert.deepEqual(b.handover(),handover());
 });
 test('Unapplied groups suspend transfer, copy, print, sample and old price',()=>{
@@ -29,9 +29,9 @@ test('Unapplied groups suspend transfer, copy, print, sample and old price',()=>
  for(const k of ['copy-estimate','print-estimate','continue-estimate','sample'])assert.ok($(k).disabled);
  assert.ok($('result').hidden);assert.equal(handover(),null);click('bulk-discard');assert.deepEqual(handover().rows,[[0,1,0,0]]);
 });
-test('Quick add, one property, five call-outs, six boilers, £94',()=>{
+test('Quick add, one property, five call-outs, six boilers, £79.99',()=>{
  const {$,fill,group,handover}=fixture();fill('calls',5,'change');group(1,6);
- assert.equal($('bulk-gas').value,'0');assert.deepEqual(handover().rows,[[6,0,0,0]]);assert.match($('monthly').textContent,/94\.00/);
+ assert.equal($('bulk-gas').value,'0');assert.deepEqual(handover().rows,[[6,0,0,0]]);assert.match($('monthly').textContent,/79\.99/);
 });
 test('A returned empty service estimate replaces the unused row',()=>{
  let {group,handover}=fixture('#estimate='+encodeURIComponent(JSON.stringify({v:1,plan:'custom',rows:[[0,0,0,0]],calls:5,service:true,review:false,grouped:false})));group(1,6);assert.deepEqual(handover().rows,[[6,0,0,0]]);
@@ -56,4 +56,15 @@ test('Capacity, decimals and invalid group cannot silently carry old price',()=>
 test('Undo restores a blank estimate safely and preserves a nonempty one',()=>{
  const {$,click,fill,handover}=fixture();click('sample');assert.equal(handover().rows.length,3);click('undo-sample');assert.equal(handover(),null);
  fill($('properties').querySelector('input').id,4);click('sample');click('undo-sample');assert.deepEqual(handover().rows,[[4,0,0,0]]);
+});
+
+test('published bands match the software-only calculator',()=>{
+ const page=fixture('?plan=essential'),win=page.w;
+ try {
+  for(const [count,pence] of [[1,1499],[5,1499],[6,2499],[15,2499],[16,2900],[25,2900],[26,2980],[50,4900],[51,4960],[100,7900]]){
+   const rows=Array.from({length:count},()=>({gas:0,lpg:0,oil:0,cylinder:0}));
+   const estimate=win.quote(rows,0,false,false,false);
+   assert.equal(estimate.platform,pence);assert.equal(estimate.billedAnnual,pence*12);
+  }
+ }finally{win.close();}
 });
