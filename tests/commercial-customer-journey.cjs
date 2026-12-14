@@ -13,7 +13,7 @@ async function fixture(t,url=start,enabled=true){
  const $=id=>w.document.getElementById(id);
  const module=code.replace(/await import\('https:\/\/esm\.sh\/[^']+'\)/,'({createClient:()=>window.stub})');
  w.stub={rpc:async name=>({data:name==='pc360_prod_enrolment_status'?enabled:[]}),auth:{getSession:async()=>({data:{session:null}}),onAuthStateChange:()=>{}}};
- const api=await w.eval('(async()=>{'+module+'\nreturn {includeOlderOpen,groupedRead,configureCertificatePanel,loadCertificates,propertyLabel,showUrgentQueue,fillFaultLocations,assignmentForm,engineerJobs,engineer(){engineerId="fictional";},validateIncomingEstimate,parseLocationList,addPropertySearch,refreshReporter,requestNextStep,coordinatedFault,showRequestReceipt,accountEntry,clear,remainingCheckoutRows,needsAppliances,manager(){verifiedUserId="u";members=[{org_id:"site",role:"manager"}];$("#account").hidden=false;$("#org").append(new Option("Site","site"));$("#customer-view-properties").hidden=false;$("#property-form").hidden=false;},batch(n){membershipSaved=true;savedEstimateOrg="site";membershipSelection={v:1,rows:Array.from({length:n},(_,i)=>i%2?[0,1,0,0]:[1,0,0,0]),plan:"custom",calls:0,service:true,review:false,grouped:false};},mockSave(){portfolio=async()=>{};refreshActivity=async()=>{};},busy:()=>busy};})()');
+ const api=await w.eval('(async()=>{'+module+'\nreturn {visitNeedsReview,maintenanceNeedsAttention,guestFlag,boardReviewCounts,parkLocationCard,includeOlderOpen,groupedRead,configureCertificatePanel,loadCertificates,propertyLabel,showUrgentQueue,fillFaultLocations,assignmentForm,engineerJobs,engineer(){engineerId="fictional";},validateIncomingEstimate,parseLocationList,addPropertySearch,refreshReporter,requestNextStep,coordinatedFault,showRequestReceipt,accountEntry,clear,remainingCheckoutRows,needsAppliances,manager(){verifiedUserId="u";members=[{org_id:"site",role:"manager"}];$("#account").hidden=false;$("#org").append(new Option("Site","site"));$("#customer-view-properties").hidden=false;$("#property-form").hidden=false;},batch(n){membershipSaved=true;savedEstimateOrg="site";membershipSelection={v:1,rows:Array.from({length:n},(_,i)=>i%2?[0,1,0,0]:[1,0,0,0]),plan:"custom",calls:0,service:true,review:false,grouped:false};},mockSave(){portfolio=async()=>{};refreshActivity=async()=>{};},busy:()=>busy};})()');
  return {w,$,api};
 }
 test('Estimate reaches Create account, with working sign-in switch and recovery',async t=>{
@@ -158,11 +158,11 @@ test('record 101 is retrievable after paging and a stale no-inspection message i
 });
 test('open work is retained beyond 200 requests without duplicate results or oversized filters',async t=>{
  const {api,w}=await fixture(t);const recent=Array.from({length:200},(_,id)=>({id}));
- const open=Array.from({length:156},(_,n)=>({id:199+n}));let filter=null,batches=[];
- w.stub.from=()=>({select(){return this},eq(k,v){filter=v;return this},in(k,v){if(k==='id'){batches.push(v.length);return {data:v}}return this},order(){return this},range(a,b){return {data:open.slice(a,b+1)}}});
- await api.includeOlderOpen(recent,'test',()=>true);assert.equal(filter,'test');assert.equal(recent.length,355);
+ const open=Array.from({length:156},(_,n)=>({id:199+n}));const review=[{id:355},{id:356}];let filter=null,batches=[];
+ w.stub.from=()=>({review:false,select(){return this},eq(k,v){if(k==='status')this.review=true;else filter=v;return this},or(){return this},in(k,v){if(k==='id'){batches.push(v.length);return {data:v}}return this},order(){return this},range(a,b){return {data:(this.review?review:open).slice(a,b+1)}}});
+ await api.includeOlderOpen(recent,'test',()=>true);assert.equal(filter,'test');assert.equal(recent.length,357);
  const results=await api.groupedRead('test','id','id',recent.map(j=>j.id));
- assert.equal(results.data.length,355);assert.deepEqual(batches,[80,80,80,80,35]);
+ assert.equal(results.data.length,357);assert.deepEqual(batches,[80,80,80,80,37]);
 });
 test('engineer diary loads an old open visit even after 255 later assignments',async t=>{
  const {api,$,w}=await fixture(t);api.engineer();
@@ -185,4 +185,19 @@ test('The portal returns to the branded calculator with the original six boilers
  assert.match($('incoming-estimate-details').textContent,/£79\.99/);
  $('clear-incoming-estimate').click();
  for(const link of links)assert.equal(link.href,base+'pricing.html');
+});
+
+test('Completed visits without confirmed resolution stay visible',async t=>{
+ const {api}=await fixture(t);
+ for(const outcome of ['made_safe','follow_up_required','assessment_only',null]){
+  const j={status:'Completed',completion_outcome:outcome};assert.equal(api.visitNeedsReview(j),true);assert.equal(api.maintenanceNeedsAttention(j),true);assert.ok(api.guestFlag(j).rank<6);assert.match(api.requestNextStep(j),/follow-up/);
+ }
+ for(const j of [{status:'Cancelled'},{status:'Completed',completion_outcome:'resolved'}])assert.equal(api.maintenanceNeedsAttention(j),false);
+});
+test('Board surfaces tenant-scoped review counts and propagates unavailable status',async t=>{
+ const {api,w}=await fixture(t);const filters=[];
+ w.stub.from=()=>({select(){return this},eq(k,v){filters.push([k,v]);return this},in(k,v){filters.push([k,v]);return this},or(v){filters.push(['or',v]);return this},order(){return this},range(){return {data:[{property_id:'p1'},{property_id:'p1'}]}}});
+ const counts=await api.boardReviewCounts('site',['p1','p2'],()=>true);assert.equal(counts.get('p1'),2);assert.equal(counts.get('p2'),undefined);assert.ok(filters.some(([k,v])=>k==='org_id'&&v==='site'));
+ const card=api.parkLocationCard({location_name:'Pitch 01',location_type:'caravan',open_jobs:0},2);assert.match(card.textContent,/2 completed visits need resolution review/);assert.match(card.textContent,/may have been addressed separately/);
+ w.stub.from=()=>({select(){return this},eq(){return this},in(){return this},or(){return this},order(){return this},range(){return {error:Error('offline')}}});await assert.rejects(api.boardReviewCounts('site',['p1'],()=>true),/unavailable/);
 });
