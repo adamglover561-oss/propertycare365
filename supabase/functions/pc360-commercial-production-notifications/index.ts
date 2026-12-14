@@ -29,6 +29,12 @@ function quotaNumber(raw:string|null){
  if(raw===null||!/^\d{1,9}$/.test(raw.trim()))return null;
  return Number(raw);
 }
+function retrySeconds(value:string|null){
+ const numeric=quotaNumber(value);
+ if(numeric!==null||!value)return numeric;
+ const at=Date.parse(value);
+ return Number.isFinite(at)?Math.max(0,Math.min(86400,Math.ceil((at-Date.now())/1000))):null;
+}
 Deno.serve(async req=>{
  if(req.method!=='POST')return reply({ok:false},405);
  const token=req.headers.get('x-pc360-worker-token')??'';
@@ -64,10 +70,10 @@ Deno.serve(async req=>{
      day=quotaNumber(r.headers.get('x-resend-daily-quota'));
      month=quotaNumber(r.headers.get('x-resend-monthly-quota'));
      if(r.ok){const data=await r.json();if(typeof data.id==='string'&&uuid.test(data.id)){state='provider_accepted';ref=data.id;}}
-     else if(invite&&r.status===429){
+     else if((invite||q.kind==='fault')&&r.status===429){
       const error=await r.json().catch(()=>null);
       retry=error?.name==='daily_quota_exceeded'?'daily':error?.name==='monthly_quota_exceeded'?'monthly':'rate';
-      seconds=quotaNumber(r.headers.get('retry-after'));
+      seconds=retrySeconds(r.headers.get('retry-after'));
       state='deferred';
      }
      else if(r.status>=400&&r.status<500)state='provider_rejected';
