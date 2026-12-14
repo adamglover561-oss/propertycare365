@@ -87,6 +87,7 @@ export function dependencies(config:ReturnType<typeof readConfiguration>) {
       product:(product:string)=>stripe().products.retrieve(product),
       createSession:(params:any,options:any)=>stripe().checkout.sessions.create(params,options),
       getSession:(session:string)=>stripe().checkout.sessions.retrieve(session),
+      expireSession:(session:string,options:any)=>stripe().checkout.sessions.expire(session,{},options),
       createPortal:(params:any,options:any)=>stripe().billingPortal.sessions.create(params,options),
       portalConfiguration:(configuration:string)=>stripe().billingPortal.configurations.retrieve(configuration),
       getInvoice:(invoice:string)=>stripe().invoices.retrieve(invoice),
