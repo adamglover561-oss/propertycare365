@@ -1,0 +1,23 @@
+const {readFileSync}=require('node:fs'),assert=require('node:assert/strict'),vm=require('node:vm');
+const page=readFileSync(process.argv[2]||'public/commercial-production-admin/index.html','utf8');
+const render=page.slice(page.indexOf('function showTeamLinks('),page.indexOf('function drawTeam()'));
+const make=(tag,textContent)=>({tag,textContent,isConnected:true,children:[],append(...args){this.children.push(...args)},setAttribute(){},focus(){},select(){},querySelector(tag){return this.children.find(c=>c.tag===tag)}});
+const teamButton=(label,click)=>({...make('button',label),click});
+let activeOrg='alpha',copied=null,activeRole='manager',clipboardOK=true;
+const shared={navigator:{clipboard:{writeText:async val=>{if(!clipboardOK)throw Error('blocked');copied=val}}},location:{origin:'https://example.invalid'},URL,make,teamButton,role:()=>activeRole,directoryOrg:'alpha',$:()=>({value:activeOrg}),siteCount:n=>n+' properties'};
+vm.runInNewContext(render,shared);
+(async()=>{
+ const dest=make('details'),list=Array.from({length:50},(_,n)=>({status:'Pending',bundle:'bundle1',name:'Unit '+n,mail:'queued'}));
+ for(const status of ['Revoked','Active','Expired'])list.push({status,bundle:status});
+ list.push({status:'Pending',bundle:'bundle2',name:'Cottage',mail:'provider_accepted'});
+ shared.showTeamLinks(dest,list,'qa@example.invalid');
+ assert.equal(dest.children.length,2);
+ const [bulk,single]=dest.children,btn=bulk.querySelector('button');
+ assert.match(bulk.querySelector('p').textContent,/queued/i);
+ assert.match(single.querySelector('p').textContent,/accepted/i);
+ activeRole='staff';await btn.click();assert.equal(copied,null);
+ activeRole='manager';activeOrg='beta';await btn.click();assert.equal(copied,null);
+ activeOrg='alpha';await btn.click();assert.equal(copied,'https://example.invalid/?customer=1#invite=bundle1');
+ clipboardOK=false;await single.querySelector('button').click();assert.equal(single.querySelector('input').value,'https://example.invalid/?customer=1#invite=bundle2');
+ console.log('PASS pending link grouping, scope, copy and manual fallback');
+})().catch(err=>{console.error(err);process.exitCode=1});
