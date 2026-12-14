@@ -25,6 +25,10 @@ function teamEmail(info:{company:string,sites:string[]},event:string){
  ].join('\n\n');
  return {subject,text};
 }
+function quotaNumber(raw:string|null){
+ if(raw===null||!/^\d{1,9}$/.test(raw.trim()))return null;
+ return Number(raw);
+}
 Deno.serve(async req=>{
  if(req.method!=='POST')return reply({ok:false},405);
  const token=req.headers.get('x-pc360-worker-token')??'';
@@ -37,22 +41,44 @@ Deno.serve(async req=>{
   if(!r.ok)throw Error('queue');return r.json();
  }
  try{
-  const [q]=await rpc('pc360_prod_notify_claim',{p_token:token});
-  if(!q)return reply({processed:0});
-  let state='provider_unknown',ref=null;
-  if(q.site_url!==site||!uuid.test(q.id)||!uuid.test(q.event_id)||typeof q.recipient!=='string'||!['fault','invitation','registration'].includes(q.kind)){
-   state='sender_unconfigured';
-  }else{
-   try{
-    const invite=q.kind==='invitation', registration=q.kind==='registration';
-    const team=invite?teamEmail(await rpc('pc360_prod_invite_labels',{p_id:q.id,p_lease:q.lease}),q.event_id):null;
-    const message=registration?'A new business has registered for Property Care 360 Commercial. Sign in to review its onboarding progress. Registration is not a paid membership.\n\nReference: '+q.event_id+'\n'+site+'/':team?team.text: 'A new maintenance request is available in Property Care 360 Commercial. Sign in to review the property, reported issue and urgency.\n\nReference: '+q.event_id+'\n'+site+'/\n\nA recorded request does not confirm attendance.';
-    const r=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json','Idempotency-Key':'pc360-commercial-prod-'+q.id},body:JSON.stringify({from:'Property Care 360 <alerts@propertycare360.co.uk>',to:[q.recipient],subject:registration?'Property Care 360 — new business registration':team?team.subject:'Property Care 360 — new maintenance request',text:message}),signal:AbortSignal.timeout(8000)});
-    if(r.ok){const data=await r.json();if(typeof data.id==='string'&&uuid.test(data.id)){state='provider_accepted';ref=data.id;}}
-    else if(r.status>=400&&r.status<500)state='provider_rejected';
-   }catch{/* Unknown outcomes require reconciliation; avoid duplicate sends. */}
+  const started=Date.now();
+  let processed=0,lastState='';
+  // Claim just one message at a time and re-evaluate alert priority before each send.
+  for(let index=0;index<5;index++){
+   if(index>0){
+    if(Date.now()-started>6500)break;
+    await new Promise(resolve=>setTimeout(resolve,200));
+   }
+   const [q]=await rpc('pc360_prod_notify_claim',{p_token:token});
+   if(!q)break;
+   let day:number|null=null,month:number|null=null,retry:string|null=null,seconds:number|null=null;
+   let state='provider_unknown',ref=null;
+   if(q.site_url!==site||!uuid.test(q.id)||!uuid.test(q.event_id)||typeof q.recipient!=='string'||!['fault','invitation','registration'].includes(q.kind)){
+    state='sender_unconfigured';
+   }else{
+    try{
+     const invite=q.kind==='invitation', registration=q.kind==='registration';
+     const team=invite?teamEmail(await rpc('pc360_prod_invite_labels',{p_id:q.id,p_lease:q.lease}),q.event_id):null;
+     const message=registration?'A new business has registered for Property Care 360 Commercial. Sign in to review its onboarding progress. Registration is not a paid membership.\n\nReference: '+q.event_id+'\n'+site+'/':team?team.text: 'A new maintenance request is available in Property Care 360 Commercial. Sign in to review the property, reported issue and urgency.\n\nReference: '+q.event_id+'\n'+site+'/\n\nA recorded request does not confirm attendance.';
+     const r=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json','Idempotency-Key':'pc360-commercial-prod-'+q.id},body:JSON.stringify({from:'Property Care 360 <alerts@propertycare360.co.uk>',to:[q.recipient],subject:registration?'Property Care 360 — new business registration':team?team.subject:'Property Care 360 — new maintenance request',text:message}),signal:AbortSignal.timeout(8000)});
+     day=quotaNumber(r.headers.get('x-resend-daily-quota'));
+     month=quotaNumber(r.headers.get('x-resend-monthly-quota'));
+     if(r.ok){const data=await r.json();if(typeof data.id==='string'&&uuid.test(data.id)){state='provider_accepted';ref=data.id;}}
+     else if(invite&&r.status===429){
+      const error=await r.json().catch(()=>null);
+      retry=error?.name==='daily_quota_exceeded'?'daily':error?.name==='monthly_quota_exceeded'?'monthly':'rate';
+      seconds=quotaNumber(r.headers.get('retry-after'));
+      state='deferred';
+     }
+     else if(r.status>=400&&r.status<500)state='provider_rejected';
+    }catch{/* Unknown outcomes require reconciliation; avoid duplicate sends. */}
+   }
+   const done=await rpc('pc360_prod_notify_settle',{p_token:token,p_id:q.id,p_lease:q.lease,p_state:state,p_ref:ref,p_used_day:day,p_used_month:month,p_retry_reason:retry,p_retry_seconds:seconds});
+   if(!done)return reply({processed,state:'provider_unknown'});
+   processed++;
+   lastState=state;
+   if(q.kind!=='invitation'||state!=='provider_accepted')break;
   }
-  const done=await rpc('pc360_prod_notify_finish',{p_token:token,p_id:q.id,p_lease:q.lease,p_state:state,p_ref:ref});
-  return reply({processed:done?1:0,state:done?state:'provider_unknown'});
+  return reply(processed?{processed,state:lastState}:{processed:0});
  }catch{return reply({ok:false},503);}
 });
