@@ -33,6 +33,30 @@ test('Quick add, one property, five call-outs, six boilers, £79.99',()=>{
  const {$,fill,group,handover}=fixture();fill('calls',5,'change');group(1,6);
  assert.equal($('bulk-gas').value,'0');assert.deepEqual(handover().rows,[[6,0,0,0]]);assert.match($('monthly').textContent,/79\.99/);
 });
+test('Quick add moves immediately and keeps the submit control in place as the list grows',()=>{
+ const {w,$,click,group}=fixture('?plan=custom');
+ let focusScroll,adjustment;
+ $('bulk-count').scrollIntoView=opts=>{focusScroll=opts};
+ w.matchMedia=()=>({matches:false});
+ click('show-bulk');
+ assert.equal(focusScroll.behavior,'instant');
+ const positions=[240,640];
+ $('bulk-add').getBoundingClientRect=()=>({top:positions.shift()});
+ w.scrollBy=opts=>{adjustment=opts};
+ group(3,1);
+ assert.equal(adjustment.top,400);assert.equal(adjustment.behavior,'instant');
+ assert.match($('bulk-status').textContent,/3 properties added/);
+});
+test('A double tap adds one group and an immediately re-entered identical group is accepted',()=>{
+ const {w,$,group,click,handover}=fixture('?plan=custom');
+ let now=1000;
+ w.performance.now=()=>now;
+ group(3,1);now+=150;click('bulk-add');
+ assert.match($('bulk-status').textContent,/3 properties in your estimate/);
+ assert.deepEqual(handover().rows,[[1,0,0,0],[1,0,0,0],[1,0,0,0]]);
+ group(3,1);assert.equal(handover().rows.length,6);
+ now+=1000;click('bulk-add');assert.equal(handover().rows.length,7);
+});
 test('A returned empty service estimate replaces the unused row',()=>{
  let {group,handover}=fixture('#estimate='+encodeURIComponent(JSON.stringify({v:1,plan:'custom',rows:[[0,0,0,0]],calls:5,service:true,review:false,grouped:false})));group(1,6);assert.deepEqual(handover().rows,[[6,0,0,0]]);
 });
