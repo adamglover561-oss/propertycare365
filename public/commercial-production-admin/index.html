@@ -1136,7 +1136,7 @@ async function engineerJobs(){
  if(!jobs.data?.length){target.append(make('p','No jobs assigned to this account.'));return;}
  const props={data:[]},propertyIds=[...new Set(jobs.data.map(x=>x.property_id))];
  for(let start=0;start<propertyIds.length;start+=80){
-  const page=await client.from('pc360_business_properties').select('id,name,postcode,parent_property_id').in('id',propertyIds.slice(start,start+80));
+  const page=await client.from('pc360_business_properties').select('id,name,postcode').in('id',propertyIds.slice(start,start+80));
   if(!current())return;if(page.error)throw page.error;props.data.push(...page.data);
  }
  for(const job of jobs.data){
