@@ -136,4 +136,66 @@ const set=(form,r,more={})=>{const x=form.elements;for(const [name,value]of Obje
  assert(history.textContent.indexOf(k.active_leak)<history.textContent.indexOf('Recently closed'));
  ctx.sites=[];await run('refreshReporter()');assert(get('#reporter').hidden);assert(!history.textContent.includes(k.active_leak));
  console.log('PASS paged staff history, all 1,061 open requests before 100 closed, cleared when revoked');
+
+ // Run the real report handlers with an in-memory stand-in for private PDF storage.
+ const completed=d.resolved.find(j=>j.id===k.active_leak);
+ ctx.jobs=[completed];ctx.mode='eng';ctx.noSession=false;
+ const storageData=new Map(),reports=[],originalRpc=fake.rpc.bind(fake);
+ let uploads=0,ackLost=false,refuse=false,corrupt=false,downloadName='',delayed=null;
+ fake.auth.getUser=async()=>ok({user:{id:k[ctx.mode],email_confirmed_at:'verified'}});
+ fake.rpc=(name,p)=>{
+  if(name!=='pc360_commercial_job_reports')return originalRpc(name,p);
+  if(delayed){const pause=delayed;delayed=null;return pause;}
+  return ok(reports.filter(o=>(p.p_org===k.org||p.p_job===o.job_id)&&(!p.p_file||o.file_path===p.p_file)&&(!p.p_property||o.property_id===p.p_property)).slice(p.p_offset||0,(p.p_offset||0)+26));
+ };
+ fake.storage={from(bucket){
+  assert.equal(bucket,'pc360-business-certificates');
+  return {
+   async upload(path,blob,options){
+    uploads++;
+    assert.equal(options.upsert,false);assert.equal(blob.type,'application/pdf');
+    assert.equal(path,'job-reports/'+completed.id+'/'+require('node:crypto').createHash('sha256').update(Buffer.from(await blob.arrayBuffer())).digest('hex')+'.pdf');
+    if(refuse||storageData.has(path))return {error:new Error('refused')};
+    storageData.set(path,blob);
+    reports.unshift({job_id:completed.id,title:options.metadata.title,property_id:completed.property_id,uploaded_at:new Date().toISOString(),completed_at:completed.completed_at,file_path:path});
+    if(ackLost){ackLost=false;throw Error('response lost')}
+    return ok({path});
+   },
+   async download(path){return ok(corrupt?new Blob(['%PDF-altered']):storageData.get(path));}
+  }
+ }};
+ Elem.prototype.click=function(){if(this.tag==='a')downloadName=this.download;this.fire('click')};
+ Elem.prototype.remove=function(){this.isConnected=false};
+ ctx.setTimeout=(fn,n)=>n===60000?fn():setTimeout(fn,n);
+ await run('isOperator=false;engineerId=k.eng;verifiedUserId=k.eng;engineerJobs()');
+ const panels=el=>el.querySelectorAll('details').filter(x=>x.className==='engineer-reports');
+ assert.equal(panels(engineer).length,1);const panel=panels(engineer)[0],upload=panel.querySelector('form');
+ const [label,picker]=upload.querySelectorAll('input'),status=upload.querySelector('p');
+ const pdf=(text='test')=>new File(['%PDF-1.4\n'+text+'\n%%EOF'],'report.pdf');
+ const send=async(file,title='Boiler service report')=>{label.value=title;picker.files=[file];await submit(upload,true)};
+ await send(new File(['no pdf'],'fake.pdf'));assert.match(status.textContent,/recognised/);
+ await send(new File(['%PDF-',new Uint8Array(10*1024*1024)],'large.pdf'));assert.match(status.textContent,/10 MB/);
+ await send(new File(['%PDF-test'],'fake.txt'));await send(pdf(),' ');assert.equal(uploads,0);
+ ctx.mode='manager';await send(pdf());assert.equal(uploads,0);ctx.mode='eng';
+ await send(pdf());assert.equal(uploads,1);assert.match(status.textContent,/PDF filed/);
+ await send(pdf());assert.equal(uploads,1);assert.match(status.textContent,/Already filed/);
+ ackLost=true;await send(pdf('second'),'Second report');assert.equal(reports.length,2);assert.match(status.textContent,/PDF filed/);
+ refuse=true;await send(pdf('third'));assert.match(status.textContent,/not confirmed/);assert.equal(reports.length,2);refuse=false;
+ console.log('PASS PDF size, type, session switch, duplicate, double submit, missing response and refused upload');
+ ctx.jobs=d.assigned;await run('engineerJobs()');assert.equal(panels(engineer).length,0);
+ ctx.jobs=[completed];await run('isOperator=true;ownerJobs()');assert.equal(panels(admin).length,1);
+ await run('engineerId=k.operator;verifiedUserId=k.operator;ownerJobs()');assert.equal(panels(admin).length,0);
+ console.log('PASS engineer and dual-role admin see the form only on their own completed assignment');
+ ctx.mode='manager';await run("isOperator=false;engineerId=null;verifiedUserId=k.manager;$('#customer-view-records').hidden=true;configureReportLibrary();refreshReportLibrary()");
+ const library=get('#job-report-list'),filter=get('#job-report-property'),message=get('#job-report-notice');
+ assert(library.textContent.includes(completed.id));assert(library.textContent.includes('Boiler service report'));
+ assert(library.textContent.includes(d.properties.find(p=>p.id===completed.property_id).name));
+ const download=library.querySelector('button');download.fire('click');await settle();assert(downloadName.endsWith('.pdf'));
+ corrupt=true;downloadName='';download.fire('click');await settle();assert.equal(downloadName,'');assert.match(message.textContent,/could not be verified/);
+ filter.value=k.facility;await run('refreshReportLibrary()');assert(!library.textContent.includes(completed.id));
+ filter.value='';let release;delayed=new Promise(resolve=>release=resolve);
+ const pending=run('refreshReportLibrary()');filter.value=k.facility;await run('refreshReportLibrary()');release(ok(reports));await pending;
+ assert(!library.textContent.includes(completed.id));
+ await run('members=[];configureReportLibrary()');assert(get('#job-report-library').hidden);assert.equal(library.children.length,0);
+ console.log('PASS company report library, correct property, download, integrity check, stale response and staff exclusion');
 })().catch(e=>{console.error(String(e.stack).slice(0,560),get('#message').textContent.slice(0,140));process.exitCode=1})
