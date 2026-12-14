@@ -63,7 +63,7 @@ section,.pc360-panel,.pc360-kpi,.pc360-property-card{box-shadow:0 8px 28px rgba(
 #entry-options{margin-bottom:18px}#entry-options button{flex:1 1 130px}
 #customer-registration{margin-top:0;border-top:0;padding-top:0}
 .direct-help:not([hidden]){display:block;border-left:4px solid #ae5600;background:#fff4e1;color:#58300b;padding:12px 14px;margin:12px 0;line-height:1.5;overflow-wrap:anywhere}
-.copy-reference{display:block;font-weight:700;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all;margin:8px 0}
+.job-reference{min-width:0;margin:12px 0}.job-reference .copy-reference{font-size:.94rem}.job-reference button{width:auto;min-height:44px;margin:0}.copy-reference{display:block;font-weight:700;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all;margin:8px 0}
 #certificate-list article,#certificate-list nav,#staff-jobs article,#customer-jobs article{min-width:0;overflow-wrap:anywhere}
 #certificate-list button,#certificate-list select,#certificate-form select,#inspection-form select{max-width:100%}
 #staff-receipt:not(:empty),#fault-alert-delivery:not([hidden]),#entry-progress:not(:empty){border-left:4px solid #087f75;background:#edf5f3;padding:14px;overflow-wrap:anywhere}
@@ -802,9 +802,14 @@ function photoPanel(job,operatorView,{readOnly=false}={}){
 async function cleanPhoto(file){
  const img=await createImageBitmap(file);try{if(!img.width||!img.height||img.width*img.height>40000000)throw Error('Invalid image size');const ratio=Math.min(1,1800/Math.max(img.width,img.height));const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.width*ratio));canvas.height=Math.max(1,Math.round(img.height*ratio));const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);return await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.85));}finally{img.close();}
 }
-function jobCard(j,prefix){
+function jobCard(j,prefix,showReference=false){
  const el=make('article');
  el.append(make('strong',prefix),make('p',j.issue),make('p','Status: '+j.status),make('p','Appointment (UK): '+dateLabel(j.appointment_at)),make('p','GuestReady: '+guestFlag(j).label),make('small','Guest arrival: '+(j.guest_arrival||'Not recorded')+' · Reported impact: '+(impactLabels[j.reported_impact]||'Not assessed')));
+ if(showReference){
+  const ref=make('div');ref.className='job-reference';
+  ref.append(make('small','Job reference · Reported '+dateLabel(j.created_at)));
+  appendCopyReference(ref,j.id);el.append(ref);
+ }
  const detail=make('details');detail.append(make('summary','FirstFix — reported fault details'),make('p','Appliance: '+(j.appliance_model||'Not recorded')),make('p','Fault code: '+(j.fault_code||'Not recorded')),make('p','Observations: '+(j.fault_context||'Not recorded')),make('small','Customer-reported, not a diagnosis. Verify on site.'));
  el.append(detail);
  if(j.status==='Completed'){
@@ -939,7 +944,7 @@ async function ownerJobs(){if(!isOperator)return;const revision=viewRevision,cur
  list.append(make('h3','Open requests and recent history ('+data.length+')'));
  const {engineers,assignments}=await assignmentDashboard(data.map(j=>j.id));if(!current())return;
  showUrgentQueue(list,data);
- for(const j of [...data].sort((a,b)=>guestFlag(a).rank-guestFlag(b).rank)){const el=jobCard(j,(orgs.find(o=>o.id===j.org_id)?.name||'Business')+' — '+displayLocation(props,j.property_id));const form=make('form'),sl=make('label','Status'),select=make('select');for(const st of jobStatuses){const o=make('option',st);o.value=st;select.append(o);}select.value=j.status;sl.append(select);const dl=make('label','Appointment (UK time, optional)'),date=make('input');date.type='datetime-local';date.value=j.appointment_at?dateParts(j.appointment_at):'';dl.append(date);const save=make('button','Save job update');form.append(sl,dl);const getProof=proofFields(j,select,form);form.append(save);if(j.completed_at){form.dataset.locked='true';select.disabled=true;date.disabled=true;save.disabled=true;}form.addEventListener('submit',e=>{e.preventDefault();let appointment;try{appointment=toLondonIso(date.value);}catch{message('Choose a valid, unambiguous UK appointment time.');return;}run(async()=>{const {data:updated,error:ue}=await client.from('pc360_business_jobs').update({status:select.value,appointment_at:appointment,...getProof()}).eq('id',j.id).select('id').maybeSingle();if(ue||!updated){message(ue?.code==='23514'?ue.message:'Update denied or failed.');return;}await ownerJobs();message('Job status saved to database. No notification sent.');});});el.append(make('p','Postcode: '+(props.find(p=>p.id===j.property_id)?.postcode||'Not recorded')),form,...(assignmentSupport?[assignmentForm(j,engineers,assignments.find(a=>a.job_id===j.id))]:[]),photoPanel(j,true),quotePanel(j,true),workForm(j,logs.find(l=>l.job_id===j.id)));list.append(el);}
+ for(const j of [...data].sort((a,b)=>guestFlag(a).rank-guestFlag(b).rank)){const el=jobCard(j,(orgs.find(o=>o.id===j.org_id)?.name||'Business')+' — '+displayLocation(props,j.property_id),true);const form=make('form'),sl=make('label','Status'),select=make('select');for(const st of jobStatuses){const o=make('option',st);o.value=st;select.append(o);}select.value=j.status;sl.append(select);const dl=make('label','Appointment (UK time, optional)'),date=make('input');date.type='datetime-local';date.value=j.appointment_at?dateParts(j.appointment_at):'';dl.append(date);const save=make('button','Save job update');form.append(sl,dl);const getProof=proofFields(j,select,form);form.append(save);if(j.completed_at){form.dataset.locked='true';select.disabled=true;date.disabled=true;save.disabled=true;}form.addEventListener('submit',e=>{e.preventDefault();let appointment;try{appointment=toLondonIso(date.value);}catch{message('Choose a valid, unambiguous UK appointment time.');return;}run(async()=>{const {data:updated,error:ue}=await client.from('pc360_business_jobs').update({status:select.value,appointment_at:appointment,...getProof()}).eq('id',j.id).select('id').maybeSingle();if(ue||!updated){message(ue?.code==='23514'?ue.message:'Update denied or failed.');return;}await ownerJobs();message('Job status saved to database. No notification sent.');});});el.append(make('p','Postcode: '+(props.find(p=>p.id===j.property_id)?.postcode||'Not recorded')),form,...(assignmentSupport?[assignmentForm(j,engineers,assignments.find(a=>a.job_id===j.id))]:[]),photoPanel(j,true),quotePanel(j,true),workForm(j,logs.find(l=>l.job_id===j.id)));list.append(el);}
  if(!data.length)list.append(make('p','No maintenance requests yet.'));
 }
 function resetFaultAlertWatch(){
@@ -951,6 +956,9 @@ function directHelp(impact){
 function fallbackLine(p,id){
  const note=make('span','Urgent and still waiting? Call your agreed maintenance contact now. Quote the reference below. Do not wait for an email or send another report.');
  note.className='direct-help';p.append(note);
+ appendCopyReference(p,id);
+}
+function appendCopyReference(p,id){
  const number=make('span',id);number.className='copy-reference';
  const copy=make('button','Copy reference');copy.type='button';copy.className='secondary';
  copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(id);copy.textContent='Reference copied';}catch{number.focus();const selection=window.getSelection();selection?.selectAllChildren(number);copy.textContent='Select and copy the reference above';}});
@@ -1061,7 +1069,7 @@ async function engineerJobs(){
   if(!current())return;if(page.error)throw page.error;props.data.push(...page.data);
  }
  for(const job of jobs.data){
-  const card=jobCard(job,props.data.find(p=>p.id===job.property_id)?.name||'Assigned property');
+  const card=jobCard(job,props.data.find(p=>p.id===job.property_id)?.name||'Assigned property',true);
   card.append(photoPanel(job,false,{readOnly:true}));
   if(job.status==='Planned'||job.status==='In progress'){
    const form=make('form'),label=make('label','Next status'),select=make('select');
@@ -1337,13 +1345,31 @@ async function showPendingInvites(revision){
  return true;
 }
 
+// Fetch all open reports and the recent closed history in stable, bounded pages.
+async function reporterFaults(revision){
+ const found=new Map(),size=100;
+ for(let first=0;;first+=size){
+  const {data,error}=await client.rpc('pc360_ss_my_faults')
+   .order('created_at',{ascending:false}).order('id').range(first,first+size-1);
+  if(viewRevision!==revision)return [];
+  if(error)throw error;
+  for(const job of data)found.set(job.id,job);
+  if(data.length<size)break;
+ }
+ const closed=j=>j.status==='Completed'||j.status==='Cancelled';
+ return [...found.values()].sort((a,b)=>Number(closed(a))-Number(closed(b)));
+}
 async function refreshReporter(){const revision=viewRevision,rows=await call('pc360_ss_my_locations');if(viewRevision!==revision)return [];const select=$('#staff-report').elements.property,previous=select.value;select.replaceChildren();$('#staff-jobs').replaceChildren();$('#reporter').hidden=!rows.length;$('#staff-diary').hidden=!engineerId||!!members.length;if(!rows.length)return rows;
  const tagged=previous||initialHash.get('property'),chosen=rows.find(p=>p.id===tagged);
  const useSingle=!tagged&&rows.length===1;
  const blank=make('option',tagged&&!chosen?'Location unavailable. Choose an authorised property':'Choose the property for this fault');blank.value='';blank.disabled=true;blank.defaultSelected=!chosen&&!useSingle;select.append(blank);
  for(const p of rows){const o=make('option',propertyLabel(p,rows));o.value=p.id;o.defaultSelected=chosen?p.id===chosen.id:useSingle;select.append(o);}
  select.value=chosen?.id||(useSingle?rows[0].id:'');
- const faults=await call('pc360_ss_my_faults');if(viewRevision!==revision)return [];for(const j of faults){
+ const faults=await reporterFaults(revision);if(viewRevision!==revision)return [];
+ const open=faults.filter(j=>j.status!=='Completed'&&j.status!=='Cancelled').length;
+ if(open)$('#staff-jobs').append(make('h3','Open requests ('+open+')'));
+ for(const [index,j] of faults.entries()){
+ if(index===open)$('#staff-jobs').append(make('h3','Recently closed ('+(faults.length-open)+')'));
  const card=make('article');card.append(make('strong',displayLocation(rows,j.property_id)),make('p',j.issue+' — '+j.status),make('small','Reference '+j.id+' · Reported '+dateLabel(j.created_at)));if(j.status==='New')fallbackLine(card,j.id);$('#staff-jobs').append(card);
  }
  if(!faults.length)$('#staff-jobs').append(make('p','No requests recorded for you yet.'));
