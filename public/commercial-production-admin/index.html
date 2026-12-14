@@ -63,6 +63,14 @@ section,.pc360-panel,.pc360-kpi,.pc360-property-card{box-shadow:0 8px 28px rgba(
 #entry-options{margin-bottom:18px}#entry-options button{flex:1 1 130px}
 #customer-registration{margin-top:0;border-top:0;padding-top:0}
 .direct-help:not([hidden]){display:block;border-left:4px solid #ae5600;background:#fff4e1;color:#58300b;padding:12px 14px;margin:12px 0;line-height:1.5;overflow-wrap:anywhere}
+.engineer-reports,#job-report-library{min-width:0;overflow-wrap:anywhere;scroll-margin-top:86px}
+.engineer-reports{padding:12px;border:1px solid #b8dcd6;border-radius:12px;margin:14px 0;background:#f3fbf9}
+.engineer-reports summary{cursor:pointer;font-weight:700;color:#075e56;padding:8px 0}
+.engineer-reports input,.engineer-reports button,#job-report-library select{box-sizing:border-box;min-width:0;max-width:100%;width:100%}
+.engineer-reports input[type=file]{font-size:16px;background:#fff}
+.engineer-reports button,#job-report-library button{min-height:44px;margin-top:8px}
+.job-report-row small,.engineer-reports small{display:block;overflow-wrap:anywhere}
+.engineer-reports [role=status]:empty,#job-report-notice:empty{display:none}
 .job-reference{min-width:0;margin:12px 0}.job-reference .copy-reference{font-size:.94rem}.job-reference button{width:auto;min-height:44px;margin:0}.copy-reference{display:block;font-weight:700;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all;margin:8px 0}
 #certificate-list article,#certificate-list nav,#staff-jobs article,#customer-jobs article{min-width:0;overflow-wrap:anywhere}
 #certificate-list button,#certificate-list select,#certificate-form select,#inspection-form select{max-width:100%}
@@ -115,7 +123,7 @@ section,.pc360-panel,.pc360-kpi,.pc360-property-card{box-shadow:0 8px 28px rgba(
 <button id="entry-save" type="button" hidden>Save all properties</button><p>All rows are saved together. Saving a list does not start a subscription.</p></div>
 <button type="button" id="entry-next" hidden>Use next property</button>
 </details><p id="entry-progress" role="status"></p>
-<p id="property-checkout-hint" role="status" hidden></p><label>Property or unit name<input name="propertyName" required maxlength="150"></label><label>Postcode<input name="postcode" maxlength="10" placeholder="PL25"></label><label>Type<select name="type"><option value="rental">Rental</option><option value="holiday_let">Holiday let</option><option value="commercial">Commercial</option><option value="caravan">Caravan</option><option value="shared_facility">Shared facility</option></select></label><label>Fuel<select name="fuel"><option value="unknown">Unknown</option><option value="gas">Gas</option><option value="lpg">LPG</option><option value="oil">Oil</option><option value="electric">Electric</option><option value="other">Other</option></select></label><fieldset class="pc360-appliance-quantities"><legend>Appliances at this property</legend><p>Choose the quantities you know. You can add or edit individual appliance details later.</p><div class="pc360-appliance-grid"><label>Gas boilers<input type="number" name="gasQty" min="0" max="20" step="1" inputmode="numeric" value="0"></label><label>LPG boilers<input type="number" name="lpgQty" min="0" max="20" step="1" inputmode="numeric" value="0"></label><label>Oil boilers<input type="number" name="oilQty" min="0" max="20" step="1" inputmode="numeric" value="0"></label><label>Unvented cylinders<input type="number" name="cylinderQty" min="0" max="20" step="1" inputmode="numeric" value="0"></label></div><p id="property-appliance-total" aria-live="polite">0 appliances selected</p><p><small>Make, model, serial number and service dates are optional. A property and its appliances can be recorded without these details. Recording appliances does not start paid cover or book a service.</small></p></fieldset><button>Add property</button></form></div><div class="pc360-view" id="customer-view-records" hidden><h2>Service records</h2><div id="inspection-list"></div><section id="certificate-panel" hidden><h2>Certificates and service records</h2><p>Attach a PDF to a property inspection after servicing. Uploading a document does not certify safety, complete a job or change a due date.</p><form id="certificate-form"><label>Property and inspection<select name="inspection" required></select></label><label>Document title / reference<input name="title" required maxlength="150" placeholder="e.g. Gas safety record – Dec 2026"></label><label>PDF certificate or service report<input name="pdf" type="file" accept=".pdf,application/pdf" required></label><button>Upload certificate</button></form><p><small>PDF up to 10 MB. If interrupted, retry the existing record rather than creating another.</small></p><button type="button" class="secondary" id="certificate-refresh">Refresh certificates</button><p id="certificate-status" role="status" aria-live="polite"></p><div id="certificate-list"></div></section><form id="inspection-form" hidden><h2>Record an inspection</h2><label>Property<select name="property" required></select></label><label>Inspection type<select name="kind"><option value="boiler_service">Boiler service</option><option value="gas_safety">Gas safety check</option><option value="electrical">Electrical inspection</option><option value="other">Other</option></select></label><label>Confirmed due date<input name="due" type="date"></label><label>Evidence reference (required if date entered)<input name="evidence" maxlength="1000" placeholder="Service report reference"></label><button>Add inspection</button></form></div><div class="pc360-view" id="customer-view-jobs" hidden><h2>Maintenance requests</h2><p id="dashboard-job-empty" hidden>Add a property before reporting a fault. <button type="button" class="secondary" data-customer-go="properties">Add a property</button></p><p>Requests are logged for maintenance review. Engineer attendance must be separately arranged.</p><div class="job-toolbar"><button type="button" id="reload-jobs" class="secondary">Refresh requests</button><button type="button" id="open-owner" hidden>Open owner job queue</button><button type="button" id="open-engineer" hidden>Open assigned engineer diary</button></div><form id="job-form" hidden><label>Fault location<select name="property" required></select></label><label>Fault description<textarea name="issue" maxlength="500" required rows="3"></textarea></label><h3>Priority and additional details</h3><p>For immediate danger contact the appropriate emergency service. Do not rely on this portal for emergency response.</p><label>Next guest arrival date (if applicable)<input name="arrival" type="date"></label><label>Reported impact<select name="impact"><option value="unknown">Not assessed</option><option value="routine">Routine</option><option value="heating_hot_water">Heating or hot water unavailable</option><option value="active_leak">Active leak</option><option value="safety_concern">Possible safety concern</option></select></label><details><summary>Optional appliance details</summary><label>Appliance make / model (if known)<input name="model" maxlength="160"></label><label>Displayed fault code (if known)<input name="code" maxlength="80"></label><label>Observed symptoms / previous work (no access codes)<textarea name="context" maxlength="500" rows="2"></textarea></label></details><button>Create maintenance request</button></form><p id="fault-alert-delivery" role="status" tabindex="-1" hidden></p><section><h2>360 Activity</h2><p class="muted">Latest recorded requests, status changes and quote decisions. Refreshes while this screen is open; no background delivery or emergency alerting.</p><button type="button" class="secondary" id="customer-activity-refresh">Refresh activity</button><div id="customer-activity" aria-live="polite"></div></section><section><h2>360 Performance</h2><div id="customer-performance"></div></section><div id="customer-jobs"></div></div><div class="pc360-view" id="customer-view-account" hidden><h2>Account</h2><div class="pc360-panel"><h3 id="dashboard-account-name">Business account</h3><p>Manage your team and membership.</p><p><a data-estimate-link href="https://commercial.propertycare360.co.uk/pricing.html">Membership and pricing</a> · <a href="mailto:adamglover561@gmail.com">Contact support</a> · <a href="https://propertycare360.co.uk/privacy/">Privacy notice</a></p><button type="button" class="secondary" id="dashboard-logout">Sign out</button></div><section id="staff-management" hidden>
+<p id="property-checkout-hint" role="status" hidden></p><label>Property or unit name<input name="propertyName" required maxlength="150"></label><label>Postcode<input name="postcode" maxlength="10" placeholder="PL25"></label><label>Type<select name="type"><option value="rental">Rental</option><option value="holiday_let">Holiday let</option><option value="commercial">Commercial</option><option value="caravan">Caravan</option><option value="shared_facility">Shared facility</option></select></label><label>Fuel<select name="fuel"><option value="unknown">Unknown</option><option value="gas">Gas</option><option value="lpg">LPG</option><option value="oil">Oil</option><option value="electric">Electric</option><option value="other">Other</option></select></label><fieldset class="pc360-appliance-quantities"><legend>Appliances at this property</legend><p>Choose the quantities you know. You can add or edit individual appliance details later.</p><div class="pc360-appliance-grid"><label>Gas boilers<input type="number" name="gasQty" min="0" max="20" step="1" inputmode="numeric" value="0"></label><label>LPG boilers<input type="number" name="lpgQty" min="0" max="20" step="1" inputmode="numeric" value="0"></label><label>Oil boilers<input type="number" name="oilQty" min="0" max="20" step="1" inputmode="numeric" value="0"></label><label>Unvented cylinders<input type="number" name="cylinderQty" min="0" max="20" step="1" inputmode="numeric" value="0"></label></div><p id="property-appliance-total" aria-live="polite">0 appliances selected</p><p><small>Make, model, serial number and service dates are optional. A property and its appliances can be recorded without these details. Recording appliances does not start paid cover or book a service.</small></p></fieldset><button>Add property</button></form></div><div class="pc360-view" id="customer-view-records" hidden><h2>Service records</h2><section id="job-report-library" hidden><h3>Engineer reports</h3><p>Download PDFs filed after a completed visit.</p><label>Property<select id="job-report-property"></select></label><button type="button" id="job-report-refresh" class="secondary">Refresh reports</button><p id="job-report-notice" role="status"></p><div id="job-report-list"></div></section><div id="inspection-list"></div><section id="certificate-panel" hidden><h2>Certificates and service records</h2><p>Attach a PDF to a property inspection after servicing. Uploading a document does not certify safety, complete a job or change a due date.</p><form id="certificate-form"><label>Property and inspection<select name="inspection" required></select></label><label>Document title / reference<input name="title" required maxlength="150" placeholder="e.g. Gas safety record – Dec 2026"></label><label>PDF certificate or service report<input name="pdf" type="file" accept=".pdf,application/pdf" required></label><button>Upload certificate</button></form><p><small>PDF up to 10 MB. If interrupted, retry the existing record rather than creating another.</small></p><button type="button" class="secondary" id="certificate-refresh">Refresh certificates</button><p id="certificate-status" role="status" aria-live="polite"></p><div id="certificate-list"></div></section><form id="inspection-form" hidden><h2>Record an inspection</h2><label>Property<select name="property" required></select></label><label>Inspection type<select name="kind"><option value="boiler_service">Boiler service</option><option value="gas_safety">Gas safety check</option><option value="electrical">Electrical inspection</option><option value="other">Other</option></select></label><label>Confirmed due date<input name="due" type="date"></label><label>Evidence reference (required if date entered)<input name="evidence" maxlength="1000" placeholder="Service report reference"></label><button>Add inspection</button></form></div><div class="pc360-view" id="customer-view-jobs" hidden><h2>Maintenance requests</h2><p id="dashboard-job-empty" hidden>Add a property before reporting a fault. <button type="button" class="secondary" data-customer-go="properties">Add a property</button></p><p>Requests are logged for maintenance review. Engineer attendance must be separately arranged.</p><div class="job-toolbar"><button type="button" id="reload-jobs" class="secondary">Refresh requests</button><button type="button" id="open-owner" hidden>Open owner job queue</button><button type="button" id="open-engineer" hidden>Open assigned engineer diary</button></div><form id="job-form" hidden><label>Fault location<select name="property" required></select></label><label>Fault description<textarea name="issue" maxlength="500" required rows="3"></textarea></label><h3>Priority and additional details</h3><p>For immediate danger contact the appropriate emergency service. Do not rely on this portal for emergency response.</p><label>Next guest arrival date (if applicable)<input name="arrival" type="date"></label><label>Reported impact<select name="impact"><option value="unknown">Not assessed</option><option value="routine">Routine</option><option value="heating_hot_water">Heating or hot water unavailable</option><option value="active_leak">Active leak</option><option value="safety_concern">Possible safety concern</option></select></label><details><summary>Optional appliance details</summary><label>Appliance make / model (if known)<input name="model" maxlength="160"></label><label>Displayed fault code (if known)<input name="code" maxlength="80"></label><label>Observed symptoms / previous work (no access codes)<textarea name="context" maxlength="500" rows="2"></textarea></label></details><button>Create maintenance request</button></form><p id="fault-alert-delivery" role="status" tabindex="-1" hidden></p><section><h2>360 Activity</h2><p class="muted">Latest recorded requests, status changes and quote decisions. Refreshes while this screen is open; no background delivery or emergency alerting.</p><button type="button" class="secondary" id="customer-activity-refresh">Refresh activity</button><div id="customer-activity" aria-live="polite"></div></section><section><h2>360 Performance</h2><div id="customer-performance"></div></section><div id="customer-jobs"></div></div><div class="pc360-view" id="customer-view-account" hidden><h2>Account</h2><div class="pc360-panel"><h3 id="dashboard-account-name">Business account</h3><p>Manage your team and membership.</p><p><a data-estimate-link href="https://commercial.propertycare360.co.uk/pricing.html">Membership and pricing</a> · <a href="mailto:adamglover561@gmail.com">Contact support</a> · <a href="https://propertycare360.co.uk/privacy/">Privacy notice</a></p><button type="button" class="secondary" id="dashboard-logout">Sign out</button></div><section id="staff-management" hidden>
  <h2>Staff access</h2>
  <p>Staff can report faults and track their own requests at selected properties. They cannot manage billing, see other people’s reports or invite others.</p>
  <form id="staff-invite-form">
@@ -248,6 +256,7 @@ function customerView(name,scroll=true){
  if(!dashboardViews.includes(name))return;
  for(const view of dashboardViews)$('#customer-view-'+view).hidden=view!==name;
  for(const b of document.querySelectorAll('[data-customer-tab]')){if(b.dataset.customerTab===name)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}
+ if(name==='records'&&role()==='manager'&&!$('#job-report-library').hidden)void refreshReportLibrary();
  if(scroll)window.scrollTo({top:0,behavior:'auto'});
 }
 function resetCustomerDashboard(){customerView('home',false);for(const id of ['dashboard-properties','dashboard-jobs','dashboard-due','dashboard-certificates'])$('#'+id).textContent='—';$('#customer-greeting').textContent='Welcome to your dashboard';$('#dashboard-account-name').textContent='Business account';}
@@ -324,7 +333,7 @@ function addPropertySearch(items){
  };
  $('#portfolio').append(label,count);
 }
-async function portfolio(){resetTeam();resetCertificatePanel();resetFaultAlertWatch();resetParkBoard();currentProperties=[];for(const k of ['dashboard-properties','dashboard-jobs','dashboard-due','dashboard-certificates'])$('#'+k).textContent='—';$('#customer-jobs').replaceChildren();$('#job-form').hidden=true;const id=$('#org').value,revision=viewRevision,current=()=>viewRevision===revision&&$('#org').value===id&&!$('#account').hidden;$('#portfolio').replaceChildren();$('#inspection-list').replaceChildren();$('#property-form').hidden=true;$('#inspection-form').hidden=true;if(!id)return;const {data,error}=await client.from('pc360_business_properties').select('id,name,property_type,fuel,postcode').eq('org_id',id).order('name');if(!current())return;if(error)throw error;$('#portfolio').append(make('h2','Your properties ('+data.length+')'));addPropertySearch(data);for(const p of data){const item=make('div');item.className='pc360-property-card';item.append(make('h3',propertyLabel(p,data)),make('p',(locationTypeNames[p.property_type]||p.property_type)+' · '+p.fuel+' · '+(p.postcode||'Postcode not recorded')));if(role()==='manager'){const link=make('a','Open property-specific reporting link');const u=new URL('/?customer=1',location.origin);u.hash='property='+encodeURIComponent(p.id);link.href=u.href;link.target='_blank';link.rel='noopener noreferrer';const actions=make('div','');actions.className='job-toolbar';const report=make('button','Report fault');report.type='button';report.onclick=()=>{customerView('jobs');$('#job-form').elements.property.value=p.id;$('#job-form').scrollIntoView({block:'start'});};const records=make('button','Service records');records.type='button';records.className='secondary';records.onclick=()=>{customerView('records');$('#inspection-form').elements.property.value=p.id;};actions.append(report,records);item.append(actions,link);}if(role()==='manager')item.append(propertyDetailsPanel(p,id));item.append(appliancePanel(p,id));$('#portfolio').append(item);}if(!data.length)$('#portfolio').append(make('p','No properties yet. Add your first property below.'));$('#property-form').hidden=role()!=='manager';const select=$('#inspection-form').elements.property;select.required=true;select.replaceChildren();
+async function portfolio(){resetTeam();resetCertificatePanel();resetFaultAlertWatch();resetParkBoard();currentProperties=[];for(const k of ['dashboard-properties','dashboard-jobs','dashboard-due','dashboard-certificates'])$('#'+k).textContent='—';$('#customer-jobs').replaceChildren();$('#job-form').hidden=true;const id=$('#org').value,revision=viewRevision,current=()=>viewRevision===revision&&$('#org').value===id&&!$('#account').hidden;$('#portfolio').replaceChildren();$('#inspection-list').replaceChildren();$('#property-form').hidden=true;$('#inspection-form').hidden=true;if(!id)return;const {data,error}=await client.from('pc360_business_properties').select('id,name,property_type,fuel,postcode').eq('org_id',id).order('name');if(!current())return;if(error)throw error;$('#portfolio').append(make('h2','Your properties ('+data.length+')'));addPropertySearch(data);for(const p of data){const item=make('div');item.className='pc360-property-card';item.append(make('h3',propertyLabel(p,data)),make('p',(locationTypeNames[p.property_type]||p.property_type)+' · '+p.fuel+' · '+(p.postcode||'Postcode not recorded')));if(role()==='manager'){const link=make('a','Open property-specific reporting link');const u=new URL('/?customer=1',location.origin);u.hash='property='+encodeURIComponent(p.id);link.href=u.href;link.target='_blank';link.rel='noopener noreferrer';const actions=make('div','');actions.className='job-toolbar';const report=make('button','Report fault');report.type='button';report.onclick=()=>{customerView('jobs');$('#job-form').elements.property.value=p.id;$('#job-form').scrollIntoView({block:'start'});};const records=make('button','Service records');records.type='button';records.className='secondary';records.onclick=()=>{$('#job-report-property').value=p.id;customerView('records');$('#inspection-form').elements.property.value=p.id;};actions.append(report,records);item.append(actions,link);}if(role()==='manager')item.append(propertyDetailsPanel(p,id));item.append(appliancePanel(p,id));$('#portfolio').append(item);}if(!data.length)$('#portfolio').append(make('p','No properties yet. Add your first property below.'));$('#property-form').hidden=role()!=='manager';const select=$('#inspection-form').elements.property;select.required=true;select.replaceChildren();
  if(data.length>1){const empty=make('option','Choose the property for this inspection');empty.value='';empty.disabled=true;empty.defaultSelected=true;select.append(empty);}
  for(const p of data){const o=make('option',propertyLabel(p,data));o.value=p.id;select.append(o);}const ins=[];
  for(let start=0;;start+=250){
@@ -332,7 +341,7 @@ async function portfolio(){resetTeam();resetCertificatePanel();resetFaultAlertWa
   if(!current())return;if(page.error)throw page.error;
   ins.push(...page.data);if(page.data.length<250)break;
  }
- $('#inspection-list').append(make('h2','Inspection records: '+ins.length));for(const i of ins){const name=data.find(p=>p.id===i.property_id)?.name||'Property';$('#inspection-list').append(make('p',name+' — '+i.kind+' — '+(i.confirmed_due_date||'Date missing')));}$('#inspection-form').hidden=role()!=='manager'||!data.length;currentProperties=data;dashboardPortfolio(data,ins);await configureCertificatePanel(id,ins);if(!current())return;await refreshStaffInvites();if(!current())return;fillFaultLocations($('#job-form').elements.property,data);$('#job-form').hidden=role()!=='manager'||!data.length;await Promise.all([customerJobs(),loadParkReadiness(id)]);if(!current())return;if(membershipSaved)void refreshBillingStatus();message('Business portfolio loaded.');}
+ $('#inspection-list').append(make('h2','Inspection records: '+ins.length));for(const i of ins){const name=data.find(p=>p.id===i.property_id)?.name||'Property';$('#inspection-list').append(make('p',name+' — '+i.kind+' — '+(i.confirmed_due_date||'Date missing')));}$('#inspection-form').hidden=role()!=='manager'||!data.length;currentProperties=data;dashboardPortfolio(data,ins);configureReportLibrary();await configureCertificatePanel(id,ins);if(!current())return;await refreshStaffInvites();if(!current())return;fillFaultLocations($('#job-form').elements.property,data);$('#job-form').hidden=role()!=='manager'||!data.length;await Promise.all([customerJobs(),loadParkReadiness(id)]);if(!current())return;if(membershipSaved)void refreshBillingStatus();message('Business portfolio loaded.');}
 async function account(){
  clear();const revision=viewRevision;const {data:{user},error}=await client.auth.getUser();if(viewRevision!==revision)return;if(error)throw error;if(!user||!user.email_confirmed_at)throw Object.assign(Error('Verified account required'),{code:'pc360_auth_required'});verifiedUserId=user.id;
  const {data,error:err}=await client.from('pc360_business_members').select('org_id,role').eq('user_id',user.id);if(viewRevision!==revision)return;if(err)throw err;members=data||[];
@@ -431,8 +440,164 @@ $('#signup-form').addEventListener('submit',e=>{e.preventDefault();if(!client||b
 accountEntry(false);$('#login-form').elements.email.value=email;
 message('Check your email for the newest confirmation link. Then sign in using your registered password. Any pending staff invitations will appear automatically.');
 $('#message').focus();});});
+// Engineer PDFs use a content-addressed path in the existing private bucket.
+// Only the job ID is supplied by the diary. The server resolves the property.
+const jobReportBucket='pc360-business-certificates';
+let reportLibraryGeneration=0;
+function resetReportLibrary(){
+ reportLibraryGeneration++;
+ $('#job-report-library').hidden=true;
+ $('#job-report-property').replaceChildren();
+ $('#job-report-list').replaceChildren();
+ $('#job-report-notice').textContent='';
+}
+function configureReportLibrary(){
+ resetReportLibrary();
+ if(role()!=='manager')return;
+ const filter=$('#job-report-property'),all=make('option','All properties');all.value='';filter.append(all);
+ for(const site of currentProperties){
+  const option=make('option',propertyLabel(site,currentProperties));option.value=site.id;filter.append(option);
+ }
+ filter.value='';$('#job-report-library').hidden=false;
+ if(!$('#customer-view-records').hidden)void refreshReportLibrary();
+}
+async function reportFingerprint(blob){
+ const bytes=await crypto.subtle.digest('SHA-256',await blob.arrayBuffer());
+ return Array.from(new Uint8Array(bytes),v=>v.toString(16).padStart(2,'0')).join('');
+}
+function jobReportPath(jobId,digest){return 'job-reports/'+jobId+'/'+digest+'.pdf';}
+async function matchingReport(jobId,path){
+ const files=await call('pc360_commercial_job_reports',{p_job:jobId,p_file:path});
+ return files.find(f=>f.job_id===jobId&&f.file_path===path);
+}
+async function saveJobReport(job,file,title,current){
+ title=title.trim();
+ if(!title||title.length>120)throw Error('Give this report a title of up to 120 characters.');
+ await validateCertificatePdf(file);
+ const path=jobReportPath(job.id,await reportFingerprint(file));
+ const {data,error}=await client.auth.getUser();
+ if(error||!data?.user?.email_confirmed_at||data.user.id!==engineerId||!current())throw Error('Refresh your assigned jobs and sign in again if needed.');
+ let existing;
+ try{existing=await matchingReport(job.id,path);}catch{throw Error('Could not check filed reports. Refresh your assigned jobs and try again.');}
+ if(existing)return {item:existing,duplicate:true};
+ if(!current())throw Error('Refresh your assigned jobs.');
+ // Normalise the MIME type for mobile file pickers. Never overwrite an earlier file.
+ const pdf=file.slice(0,file.size,'application/pdf');
+ try{
+  await client.storage.from(jobReportBucket).upload(path,pdf,{contentType:'application/pdf',cacheControl:'0',upsert:false,metadata:{title}});
+ }catch{/* The upload may have succeeded before the connection dropped. */}
+ if(!current())return null;
+ let item;
+ try{item=await matchingReport(job.id,path);}catch{/* Show a retry with the original file. */}
+ if(!item)throw Error('Upload not confirmed. Check your assignment and connection, then retry the same PDF. Existing reports are kept.');
+ return {item,duplicate:false};
+}
+async function downloadJobReport(item,notice,current){
+ if(busy||!current())return;
+ await run(async()=>{
+  notice.textContent='Checking PDF…';
+  try{
+   const {data:blob,error}=await client.storage.from(jobReportBucket).download(item.file_path);
+   if(!current())return;
+   if(error||!blob)throw Error();
+   if(blob.size<5||blob.size>10*1024*1024||await blob.slice(0,5).text()!=='%PDF-'||
+      jobReportPath(item.job_id,await reportFingerprint(blob))!==item.file_path){
+    if(current())notice.textContent='The PDF could not be verified. Contact maintenance with the job reference.';
+    return;
+   }
+   if(!current())return;
+   const url=URL.createObjectURL(blob),a=make('a','');
+   a.href=url;a.download='PC360-report-'+item.job_id.slice(0,8)+'-'+item.file_path.split('/').pop().slice(0,8)+'.pdf';
+   document.body.append(a);a.click();notice.textContent='Download requested. Check your downloads for '+a.download+'.';
+   setTimeout(()=>{URL.revokeObjectURL(url);a.remove();},60000);
+  }catch{if(current())notice.textContent='Report unavailable. Refresh your records and check your access.';}
+ });
+}
+function renderJobReports(list,notice,files,current,page,load,company){
+ list.replaceChildren();
+ const shown=files.slice(0,25);
+ for(const item of shown){
+  const card=make('article');card.className='job-report-row';
+  card.append(make('strong',item.title));
+  if(company)card.append(make('p',displayLocation(currentProperties,item.property_id)),make('small','Job reference '+item.job_id));
+  card.append(make('small','Job completed '+dateLabel(item.completed_at)+' · Filed '+dateLabel(item.uploaded_at)));
+  const get=teamButton('Download PDF',()=>downloadJobReport(item,notice,current));
+  get.setAttribute('aria-label','Download PDF for '+item.title);card.append(get);list.append(card);
+ }
+ if(!shown.length)list.append(make('p',page?'No more reports.':'No engineer reports filed yet.'));
+ if(page||files.length>25){
+  const nav=make('nav');nav.className='job-toolbar';nav.setAttribute('aria-label','Engineer report pages');
+  if(page>0)nav.append(teamButton('Newer reports',()=>{if(!busy&&current())void load(page-1);}));
+  if(files.length>25)nav.append(teamButton('Older reports',()=>{if(!busy&&current())void load(page+1);}));
+  list.append(nav);
+ }
+}
+async function refreshReportLibrary(page=0){
+ const org=$('#org').value,user=verifiedUserId,revision=viewRevision,stamp=++reportLibraryGeneration;
+ const prop=$('#job-report-property').value||null,list=$('#job-report-list'),note=$('#job-report-notice');
+ const current=()=>stamp===reportLibraryGeneration&&revision===viewRevision&&!!user&&user===verifiedUserId&&
+  role()==='manager'&&$('#org').value===org&&!$('#account').hidden;
+ if(!org||!current())return;
+ note.textContent='Loading reports…';list.replaceChildren();
+ try{
+  const files=await call('pc360_commercial_job_reports',{p_org:org,p_property:prop,p_offset:page*25});
+  if(!current())return;
+  note.textContent='';renderJobReports(list,note,files,current,page,refreshReportLibrary,true);
+ }catch{if(current())note.textContent='Reports unavailable. Refresh reports to try again.';}
+}
+$('#job-report-property').addEventListener('change',()=>void refreshReportLibrary());
+$('#job-report-refresh').addEventListener('click',()=>void refreshReportLibrary());
+
+function engineerReportPanel(job,site){
+ const box=make('details'),revision=viewRevision,user=engineerId;
+ box.className='engineer-reports';box.dataset.reportJob=job.id;
+ const current=()=>box.isConnected&&revision===viewRevision&&!!user&&user===engineerId&&user===verifiedUserId;
+ const form=make('form'),titleLabel=make('label','Report title'),title=make('input'),fileLabel=make('label','PDF up to 10 MB'),file=make('input');
+ title.required=true;title.maxLength=120;title.placeholder='e.g. Boiler service report';titleLabel.append(title);
+ file.type='file';file.required=true;file.accept='.pdf,application/pdf';fileLabel.append(file);
+ const send=make('button','File PDF and share with company');send.type='submit';
+ const note=make('p'),list=make('div'),state=make('p');
+ note.setAttribute('role','status');state.setAttribute('role','status');
+ const refresh=teamButton('Refresh filed reports',()=>{if(!busy&&current())void load();});
+ form.append(make('strong',site),titleLabel,fileLabel,make('small','Check the property and PDF before filing. Company managers can download the report immediately. Filed reports cannot be overwritten.'),send,note);
+ box.append(make('summary','File or view PDF reports'),form,refresh,state,list);
+ let generation=0;
+ async function load(page=0){
+  if(!current())return;
+  const stamp=++generation,stillHere=()=>stamp===generation&&current();
+  state.textContent='Loading reports…';list.replaceChildren();
+  try{
+   const rows=await call('pc360_commercial_job_reports',{p_job:job.id,p_offset:page*25});
+   if(!stillHere())return;
+   state.textContent='';renderJobReports(list,state,rows,stillHere,page,load,false);
+  }catch{if(stillHere())state.textContent='Could not load the reports. Refresh your assigned jobs.';}
+ }
+ box.addEventListener('toggle',()=>{if(box.open&&!busy&&current())void load();});
+ form.addEventListener('submit',e=>{
+  e.preventDefault();if(busy||!current()||job.status!=='Completed'||!job.completed_at||!form.reportValidity())return;
+  const pdf=file.files[0],label=title.value;
+  run(async()=>{
+   title.disabled=file.disabled=true;note.textContent='Checking and filing PDF…';
+   try{
+    const saved=await saveJobReport(job,pdf,label,current);
+    if(!saved||!current())return;
+    form.reset();
+    note.textContent=(saved.duplicate?'Already filed as “'+saved.item.title+'”. No duplicate created.':'PDF filed. Company managers can download it from Records.');
+    await load();
+   }catch(err){if(current())note.textContent=err.message||'Upload not confirmed. Refresh the reports before retrying.';}
+   finally{title.disabled=file.disabled=false;}
+  });
+ });
+ return box;
+}
+function focusJobReports(container,id){
+ const panel=container.querySelector('[data-report-job="'+id+'"]');
+ if(panel){panel.open=true;panel.scrollIntoView({block:'start'});panel.querySelector('summary')?.focus({preventScroll:true});}
+}
+
 var certificateInspections=[];
 function resetCertificatePanel(){
+ resetReportLibrary();
  certificateInspections=[];$('#certificate-panel').hidden=true;$('#certificate-form').reset();$('#certificate-form').elements.inspection.replaceChildren();$('#certificate-list').replaceChildren();$('#certificate-status').textContent='';
 }
 function certificateLabel(i){
@@ -925,6 +1090,9 @@ async function customerJobs(){const id=$('#org').value,revision=viewRevision,lis
  for(const j of data){const card=jobCard(j,displayLocation(currentProperties,j.property_id));
  card.querySelector('strong').after(make('small','Reference '+j.id+' · Reported '+dateLabel(j.created_at)),make('p',requestNextStep(j)));
  if(j.status==='New'&&!j.appointment_at&&directHelp(j.reported_impact))fallbackLine(card,j.id);
+ if(j.status==='Completed'&&j.completed_at&&role()==='manager'){
+  card.append(teamButton('View property reports',()=>{if(!busy&&current()){$('#job-report-property').value=j.property_id;customerView('records');}}));
+ }
  card.append(photoPanel(j,false),quotePanel(j,false));list.append(card);}if(!data.length)list.append(make('p','No maintenance requests yet.'));}
 function showUrgentQueue(panel,jobs){
  const waiting=jobs.filter(j=>j.status==='New'&&!j.appointment_at&&directHelp(j.reported_impact));
@@ -944,7 +1112,14 @@ async function ownerJobs(){if(!isOperator)return;const revision=viewRevision,cur
  list.append(make('h3','Open requests and recent history ('+data.length+')'));
  const {engineers,assignments}=await assignmentDashboard(data.map(j=>j.id));if(!current())return;
  showUrgentQueue(list,data);
- for(const j of [...data].sort((a,b)=>guestFlag(a).rank-guestFlag(b).rank)){const el=jobCard(j,(orgs.find(o=>o.id===j.org_id)?.name||'Business')+' — '+displayLocation(props,j.property_id),true);const form=make('form'),sl=make('label','Status'),select=make('select');for(const st of jobStatuses){const o=make('option',st);o.value=st;select.append(o);}select.value=j.status;sl.append(select);const dl=make('label','Appointment (UK time, optional)'),date=make('input');date.type='datetime-local';date.value=j.appointment_at?dateParts(j.appointment_at):'';dl.append(date);const save=make('button','Save job update');form.append(sl,dl);const getProof=proofFields(j,select,form);form.append(save);if(j.completed_at){form.dataset.locked='true';select.disabled=true;date.disabled=true;save.disabled=true;}form.addEventListener('submit',e=>{e.preventDefault();let appointment;try{appointment=toLondonIso(date.value);}catch{message('Choose a valid, unambiguous UK appointment time.');return;}run(async()=>{const {data:updated,error:ue}=await client.from('pc360_business_jobs').update({status:select.value,appointment_at:appointment,...getProof()}).eq('id',j.id).select('id').maybeSingle();if(ue||!updated){message(ue?.code==='23514'?ue.message:'Update denied or failed.');return;}await ownerJobs();message('Job status saved to database. No notification sent.');});});el.append(make('p','Postcode: '+(props.find(p=>p.id===j.property_id)?.postcode||'Not recorded')),form,...(assignmentSupport?[assignmentForm(j,engineers,assignments.find(a=>a.job_id===j.id))]:[]),photoPanel(j,true),quotePanel(j,true),workForm(j,logs.find(l=>l.job_id===j.id)));list.append(el);}
+ for(const j of [...data].sort((a,b)=>guestFlag(a).rank-guestFlag(b).rank)){const el=jobCard(j,(orgs.find(o=>o.id===j.org_id)?.name||'Business')+' — '+displayLocation(props,j.property_id),true);const form=make('form'),sl=make('label','Status'),select=make('select');for(const st of jobStatuses){const o=make('option',st);o.value=st;select.append(o);}select.value=j.status;sl.append(select);const dl=make('label','Appointment (UK time, optional)'),date=make('input');date.type='datetime-local';date.value=j.appointment_at?dateParts(j.appointment_at):'';dl.append(date);const save=make('button','Save job update');form.append(sl,dl);const getProof=proofFields(j,select,form);form.append(save);if(j.completed_at){form.dataset.locked='true';select.disabled=true;date.disabled=true;save.disabled=true;}form.addEventListener('submit',e=>{e.preventDefault();let appointment;try{appointment=toLondonIso(date.value);}catch{message('Choose a valid, unambiguous UK appointment time.');return;}run(async()=>{const {data:updated,error:ue}=await client.from('pc360_business_jobs').update({status:select.value,appointment_at:appointment,...getProof()}).eq('id',j.id).select('id').maybeSingle();if(ue||!updated){message(ue?.code==='23514'?ue.message:'Update denied or failed.');return;}await ownerJobs();if(select.value==='Completed'&&current())focusJobReports(list,j.id);message('Job status saved to database. No notification sent.');});});el.append(make('p','Postcode: '+(props.find(p=>p.id===j.property_id)?.postcode||'Not recorded')),form,...(assignmentSupport?[assignmentForm(j,engineers,assignments.find(a=>a.job_id===j.id))]:[]),photoPanel(j,true),quotePanel(j,true),workForm(j,logs.find(l=>l.job_id===j.id)));
+  const assignee=assignments.find(a=>a.job_id===j.id)?.engineer_user_id;
+  if(j.status==='Completed'&&j.completed_at&&engineerId&&assignee===engineerId){
+   el.append(engineerReportPanel(j,displayLocation(props,j.property_id)));
+  }else if(!assignee&&!['Completed','Cancelled'].includes(j.status)){
+   el.append(make('small','Assign an engineer before completing the job so they can file a PDF report.'));
+  }
+  list.append(el);}
  if(!data.length)list.append(make('p','No maintenance requests yet.'));
 }
 function resetFaultAlertWatch(){
@@ -1059,7 +1234,7 @@ async function engineerJobs(){
   jobs.data.push(...page.data);
  }
  const done=j=>['Completed','Cancelled'].includes(j.status);
- jobs.data.sort((a,b)=>Number(done(a))-Number(done(b))||Date.parse(b.created_at)-Date.parse(a.created_at));
+ jobs.data.sort((a,b)=>Number(done(a))-Number(done(b))||Date.parse(b.completed_at||b.created_at)-Date.parse(a.completed_at||a.created_at));
  const open=jobs.data.filter(j=>!done(j)).length;
  if(jobs.data.length>open+200){jobs.data.length=open+200;target.append(make('p','Showing all open assignments and your last 200 closed requests.'));}
  if(!jobs.data?.length){target.append(make('p','No jobs assigned to this account.'));return;}
@@ -1071,6 +1246,7 @@ async function engineerJobs(){
  for(const job of jobs.data){
   const card=jobCard(job,props.data.find(p=>p.id===job.property_id)?.name||'Assigned property',true);
   card.append(photoPanel(job,false,{readOnly:true}));
+  if(job.status==='Completed'&&job.completed_at)card.append(engineerReportPanel(job,displayLocation(props.data,job.property_id)));
   if(job.status==='Planned'||job.status==='In progress'){
    const form=make('form'),label=make('label','Next status'),select=make('select');
    const unchanged=make('option',job.status);unchanged.value=job.status;select.append(unchanged);
@@ -1081,7 +1257,9 @@ async function engineerJobs(){
     run(async()=>{
      const {data,error}=await client.from('pc360_business_jobs').update({status:next,...proof()}).eq('id',job.id).eq('status',job.status).select('id').maybeSingle();
      if(error||!data){message(error?.code==='23514'?error.message:'Update denied or changed since it was loaded. Refresh the diary.');return;}
-     await engineerJobs();message('Job status saved. No notification sent.');
+     await engineerJobs();
+     if(next==='Completed'&&current())focusJobReports(target,job.id);
+     message(next==='Completed'?'Job completed. You can now file a PDF report for the company.':'Job status saved. No notification sent.');
     });
    });
    card.append(form);
