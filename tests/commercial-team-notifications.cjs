@@ -1,20 +1,28 @@
 const {stripTypeScriptTypes}=require('node:module'), vm=require('node:vm'), fs=require('node:fs'), assert=require('node:assert/strict');
 const source=stripTypeScriptTypes(fs.readFileSync(process.argv[2]||'supabase/functions/pc360-commercial-production-notifications/index.ts','utf8'));
 const site='https://propertycare360-commercial.onrender.com', dummy='01234567-0000-4000-8000-111111111111';
-async function check(kind,n){
- const calls=[],sent=[];let handler;
- const run={Deno:{serve:cb=>handler=cb,env:{get:k=>k==='SUPABASE_URL'?'https://banoyvyvkbnpbkwktoyo.supabase.co':'mock'}},Response,AbortSignal,fetch:async(url,opt)=>{
+async function check(kind,n,opts={}){
+ const calls=[],sent=[],finished=[];let handler,remaining=opts.count??1;
+ const run={setTimeout:cb=>cb(),Deno:{serve:cb=>handler=cb,env:{get:k=>k==='SUPABASE_URL'?'https://banoyvyvkbnpbkwktoyo.supabase.co':'mock'}},Response,AbortSignal,fetch:async(url,opt)=>{
   calls.push(url.split('/').at(-1));
-  if(url.endsWith('/emails')){sent.push(JSON.parse(opt.body));return Response.json({id:dummy})}
-  if(url.endsWith('/pc360_prod_notify_claim'))return Response.json([{kind,site_url:site,id:dummy,event_id:dummy,lease:dummy,recipient:'qa@example.invalid'}]);
+  if(url.endsWith('/emails')){sent.push(JSON.parse(opt.body));
+   if(opts.timeout)throw Error('simulated timeout');
+   if(opts.status)return Response.json({name:opts.name},{status:opts.status,headers:{'retry-after':'135'}});
+   return Response.json({id:dummy},{headers:{'x-resend-daily-quota':'54','x-resend-monthly-quota':'200'}})}
+  if(url.endsWith('/pc360_prod_notify_claim'))return Response.json(remaining-->0?[{kind,site_url:site,id:dummy.slice(0,-2)+String(remaining).padStart(2,'0'),event_id:dummy,lease:dummy,recipient:'qa@example.invalid'}]:[]);
   if(url.endsWith('/pc360_prod_invite_labels'))return Response.json(!n?null:{company:'Cornwall\nQA',sites:Array.from({length:n},(_,i)=>'Lodge '+(i+1))});
-  if(url.endsWith('/pc360_prod_notify_finish'))return Response.json(true);
+  if(url.endsWith('/pc360_prod_notify_settle')){finished.push(JSON.parse(opt.body));return Response.json(true);}
   throw Error('unknown service');
  }};
  vm.runInNewContext(source,run);
  const res=await handler(new Request('https://example.invalid',{method:'POST',headers:{'x-pc360-worker-token':'a'.repeat(72)}}));
  assert.equal(res.status,200);
- assert.equal(sent.length,kind==='invitation'&&!n?0:1);
+ assert.equal(sent.length,kind==='invitation'&&!n?0:opts.expected??1);
+ assert.equal(finished.length,opts.expected??1);
+ assert.equal(new Set(finished.map(f=>f.p_id)).size,finished.length);
+ assert.equal(finished[0].p_state,opts.state??(kind==='invitation'&&!n?'provider_unknown':'provider_accepted'));
+ if(opts.retry){assert.equal(finished[0].p_retry_reason,opts.retry);assert.equal(finished[0].p_retry_seconds,135)}
+ if(finished[0].p_state==='provider_accepted'){assert.equal(finished[0].p_used_day,54);assert.equal(finished[0].p_used_month,200)}
  if(sent[0]){
   const {subject,text}=sent[0];assert.doesNotMatch(subject,/[\r\n]/);
   if(kind==='invitation'){
@@ -26,7 +34,14 @@ async function check(kind,n){
    assert.match(subject,kind==='fault'?/maintenance request/:/business registration/);
   }
  }
- assert.equal(calls.at(-1),'pc360_prod_notify_finish');
- console.log('PASS',kind,n);
+ assert.equal(calls.at(-1),kind==='invitation'&&finished.at(-1).p_state==='provider_accepted'&&finished.length<5?'pc360_prod_notify_claim':'pc360_prod_notify_settle');
+ assert.equal(calls.filter(c=>c==='pc360_prod_notify_settle').length,finished.length);
+ console.log('PASS',kind,n,finished[0].p_state,opts.retry??'',sent.length);
 }
-(async()=>{for(const n of [1,2,50,100,0])await check('invitation',n);await check('fault',0);await check('registration',0)})().catch(e=>{console.error(e);process.exitCode=1});
+(async()=>{for(const n of [1,2,50,100,0])await check('invitation',n);await check('fault',0);await check('registration',0);
+ await check('invitation',1,{count:11,expected:5});
+ for(const [name,retry] of [['rate_limit_exceeded','rate'],['daily_quota_exceeded','daily'],['monthly_quota_exceeded','monthly']])
+  await check('invitation',1,{count:2,status:429,state:'deferred',name,retry});
+ await check('invitation',3,{count:2,status:422,state:'provider_rejected'});
+ await check('invitation',3,{count:2,timeout:true,state:'provider_unknown'});
+ await check('fault',0,{count:2,status:429,state:'provider_rejected'})})().catch(e=>{console.error(e);process.exitCode=1});
