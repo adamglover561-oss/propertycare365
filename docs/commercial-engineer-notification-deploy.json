@@ -1,0 +1,50 @@
+{
+  "reviewed_on": "2026-12-13",
+  "shared_dependency": "supabase/functions/shared/commercial-notifications.mjs",
+  "functions": [
+    {
+      "environment": "staging",
+      "project_id": "enswcgozxupywqxpvits",
+      "name": "pc360-commercial-notification-worker",
+      "entrypoint_path": "pc360-commercial-notification-worker/index.ts",
+      "verify_jwt": false,
+      "import_map_path": null,
+      "existing_version": 6,
+      "existing_ezbr_sha256": "e12db6ac28cebaf5839ad2675e7303c59336051ba8c83cc892b6d8102307a413",
+      "files": [
+        {
+          "name": "pc360-commercial-notification-worker/index.ts",
+          "local_path": "supabase/functions/pc360-commercial-notification-worker/index.ts",
+          "sha256": "a887f1593e6ad1eeca7ad4c1ffdc2d5da2a9c51cc766441abcc037b6bde6fc81"
+        },
+        {
+          "name": "shared/commercial-notifications.mjs",
+          "local_path": "supabase/functions/shared/commercial-notifications.mjs",
+          "sha256": "4ec01a6b9a1572c0e0f86ebd54bbc6f3b3ec6126770fa0e286d27df95dc1ea9a"
+        }
+      ]
+    },
+    {
+      "environment": "production",
+      "project_id": "banoyvyvkbnpbkwktoyo",
+      "name": "pc360-commercial-production-notifications",
+      "entrypoint_path": "pc360-commercial-production-notifications/index.ts",
+      "verify_jwt": false,
+      "import_map_path": null,
+      "existing_version": 5,
+      "existing_ezbr_sha256": "1bc7007ca0694dbfe5b31af3f7a2228c4b8d419a9a0d1800c26231f6921af81c",
+      "files": [
+        {
+          "name": "pc360-commercial-production-notifications/index.ts",
+          "local_path": "supabase/functions/pc360-commercial-production-notifications/index.ts",
+          "sha256": "5b35e799cbc737d69b48ed993ea3ad70ac8d37d43ece6c972aac7bbeadb5b5e8"
+        },
+        {
+          "name": "shared/commercial-notifications.mjs",
+          "local_path": "supabase/functions/shared/commercial-notifications.mjs",
+          "sha256": "4ec01a6b9a1572c0e0f86ebd54bbc6f3b3ec6126770fa0e286d27df95dc1ea9a"
+        }
+      ]
+    }
+  ]
+}
