@@ -24,7 +24,7 @@ function fixture() {
     claimCheckout:async attempt=>{
       const prev=f.attempts.get(attempt.id);if(prev)return clone(prev);
       const billing=f.accounts.get(attempt.org_id);
-      if(billing?.active_attempt_id) throw new PublicError(409,'checkout_in_progress','Checkout already in progress.');
+      if(billing?.active_attempt_id && f.attempts.get(billing.active_attempt_id)?.status!=='expired') throw new PublicError(409,'checkout_in_progress','Checkout already in progress.');
       const row={...clone(attempt),currency:'gbp',created_at:new Date(f.now).toISOString(),stripe_session_id:null,stripe_subscription_id:null,status:'pending'};
       f.attempts.set(row.id,row);f.accounts.set(row.org_id,{org_id:row.org_id,stripe_account_id:row.account_id,livemode:row.livemode,active_attempt_id:row.id,version:1,subscription_status:'none'});
       return clone(row);
@@ -570,5 +570,60 @@ test('software is charged once per portfolio at every size from 1 to 100',()=>{
   assert.equal(quote(data).monthly_pence,fee);
   data.plan='professional';data.service=true;data.calls=5;data.rows[0][0]=6;
   assert.equal(quote(data).monthly_pence,fee+6500);
+ }
+});
+
+const closeBody={action:'close_checkout',org_id:ORG,request_id:REQUEST};
+async function buildChangedQuote(){
+ const f=fixture();
+ f.selections={v:1,plan:'custom',rows:[[0,0,0,0]],calls:0,review:false,grouped:false,service:false};
+ assert.equal((await call(f,checkoutBody())).body.monthly_pence,1499);
+ f.selections={...f.selections,rows:[[1,0,0,0]],calls:4,service:true};
+ const session=[...f.sessions.values()][0];session.payment_status='unpaid';
+ f.expirations=0;f.session=session;
+ f.deps.stripe.expireSession=async(id,opts)=>{
+  assert.equal(id,session.id);assert.equal(opts.idempotencyKey,'pc360-close-'+REQUEST);
+  f.expirations++;session.status='expired';return clone(session);
+ };
+ return f;
+}
+test('unpaid software quote can be closed and replaced by a custom service plan after appliance confirmation',async()=>{
+ const f=await buildChangedQuote();f.countsMatch=false;
+ const before=(await call(f,{action:'status',org_id:ORG})).body;
+ assert.equal(before.can_close_checkout,true);assert.equal(before.checkout_matches_quote,false);
+ assert.equal(before.checkout_monthly_pence,1499);assert.equal(before.monthly_pence,4166);
+ assert.equal((await call(f,closeBody)).body.status,'expired');
+ assert.equal(f.expirations,1);assert.equal(f.attempts.get(REQUEST).status,'expired');
+ assert.equal((await call(f,closeBody)).status,409);
+ assert.equal((await call(f,checkoutBody({request_id:REQUEST2}))).status,409);
+ f.countsMatch=true;
+ const ok=await call(f,checkoutBody({request_id:REQUEST2}));assert.equal(ok.status,200);assert.equal(ok.body.monthly_pence,4166);
+ assert.equal(f.expirations,1);assert.equal(f.actualSessions,2);
+});
+test('an equal price with different appliance kinds is a changed quote',async()=>{
+ const f=fixture();await call(f,checkoutBody());
+ assert.equal((await call(f,{action:'status',org_id:ORG})).body.checkout_matches_quote,true);
+ f.selections.rows=[[0,6,0,0]];
+ assert.equal((await call(f,{action:'status',org_id:ORG})).body.checkout_matches_quote,false);
+});
+test('only the initiating manager may expire the active session for the correct business',async()=>{
+ for(const change of [f=>f.manager=false,f=>f.verified=false,f=>f.attempts.get(REQUEST).user_id=OTHER,f=>f.attempts.get(REQUEST).org_id=OTHER,f=>f.accounts.get(ORG).active_attempt_id=REQUEST2,f=>f.attempts.get(REQUEST).livemode=false,f=>f.accounts.get(ORG).stripe_account_id='acct_wrong',f=>f.session.metadata.org_id=OTHER,f=>f.session.amount_total=1,f=>f.attempts.get(REQUEST).status='complete']){
+  const f=await buildChangedQuote();change(f);
+  assert.ok((await call(f,closeBody)).status>=400);assert.equal(f.expirations,0);
+ }
+});
+test('paid, completed or subscription-linked sessions are never closed',async()=>{
+ for(const patch of [{status:'complete'},{payment_status:'paid'},{subscription:'sub_example'}]){
+  const f=await buildChangedQuote();Object.assign(f.session,patch);
+  assert.equal((await call(f,closeBody)).status,409);assert.equal(f.expirations,0);assert.equal(f.attempts.get(REQUEST).status,'open');
+ }
+});
+test('a raced payment or an unverified timeout cannot release the duplicate checkout guard',async()=>{
+ for(const status of ['complete','open','expired']){
+  const f=await buildChangedQuote();
+  f.deps.stripe.expireSession=async()=>{f.session.status=status;throw Error('Timeout')};
+  const result=await call(f,closeBody);
+  assert.equal(result.status,status==='expired'?200:409);
+  assert.equal(f.attempts.get(REQUEST).status,status==='expired'?'expired':'open');
  }
 });
