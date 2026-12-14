@@ -1,0 +1,49 @@
+{
+  "prepared_at_utc": "2026-12-14 02:58:29 UTC",
+  "status": "local draft only; no external mutation or publication",
+  "repository": "adamglover561-oss/propertycare365",
+  "patches": [
+    {
+      "file": "commercial-homepage-website-schema.patch",
+      "target_branch": "feature/pc360-commercial-website",
+      "base_commit": "9f09f06ea8b7d4f4910088d9cf1de1c491060ff7",
+      "target_path": "public/commercial-website/index.html",
+      "base_blob_sha": "727834053099c82780a0e03941bb47fdef57cf1d",
+      "proposed_blob_sha": "008b82b8c8ff1fa5bed89cd13df34d102447c75b",
+      "patch_sha256": "af0205d9905858af28e01ee3f5ad98bafd73f9a2af25300007dc470a589787a5",
+      "git_apply_check": "passed",
+      "exact_applied_output_check": "passed"
+    },
+    {
+      "file": "domestic-commercial-footer-link.patch",
+      "target_branch": "release/pc360-marketing-only-20261208",
+      "base_commit": "ebc72a755d3e4104027053098371b0854b32f92d",
+      "target_path": "public/index.html",
+      "base_blob_sha": "f01881ffb5690384064af63bdca9c394d26c5b37",
+      "proposed_blob_sha": "e1367b0bef462f3545102aab5669e8df3330d25a",
+      "patch_sha256": "0f249ead7600439da073f629ff1f7315fc8658c71379be45a74de24d20f1fc88",
+      "git_apply_check": "passed",
+      "exact_applied_output_check": "passed"
+    }
+  ],
+  "brand_name_source": {
+    "commit": "9f09f06ea8b7d4f4910088d9cf1de1c491060ff7",
+    "path": "public/commercial-website/manifest.webmanifest",
+    "blob_sha": "e81da49dea493edfa680abc04e5b6cddc974b887",
+    "name": "Property Care 360 Commercial",
+    "short_name": "PC360 Commercial"
+  },
+  "indexing_context": {
+    "audit_date_utc": "2026-12-14",
+    "homepage": "Submitted and indexed; correct branded user and Google canonical",
+    "pricing_page": "Submitted and indexed; correct branded user and Google canonical",
+    "indexing_repair_required": false
+  },
+  "scope_assertions": {
+    "commercial_body_unchanged": true,
+    "domestic_only_new_footer_anchor_and_separator": true,
+    "pricing_or_calculator_changes": false,
+    "source_files_written_to_release_tree": false,
+    "external_changes": false
+  }
+}
