@@ -148,6 +148,11 @@ let currentAlertWatch=0,viewRevision=0,verifiedUserId=null;
 const initialHash=new URLSearchParams(location.hash.slice(1));
 const inviteId=initialHash.get('invite');
 let validInvite=!!inviteId&&/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(inviteId);
+// Opening another invitation in an existing portal tab may change only the URL fragment.
+window.addEventListener('hashchange',()=>{
+ const next=new URLSearchParams(location.hash.slice(1)).get('invite');
+ if(next&&(!validInvite||next!==inviteId)&&/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(next))location.reload();
+});
 const recoveryLink=initialHash.get('type')==='recovery'&&initialHash.has('access_token')&&initialHash.has('refresh_token');
 const adminMode=new URLSearchParams(location.search).get('customer')!=='1'&&!validInvite&&!initialHash.has('property')&&!recoveryLink;
 let enrolmentOpen=false,recoveryReady=false;
@@ -347,6 +352,7 @@ async function account(){
  const locations=await refreshReporter();if(viewRevision!==revision)return;
  if(pendingStaff)message('Review your staff invitations below.');
  else if(!members.length&&!locations.length&&!validInvite&&!engineerId&&$('#invite-accept').hidden){const approved=await call('pc360_prod_can_create_owner');if(viewRevision!==revision)return;$('#new-owner').hidden=!approved;$('#new-owner-form button').textContent=incomingCheckout&&incomingEstimateRaw?'Create business and use this quote':'Create business';message(approved?'Your email is verified. Set up your business.':'Business setup is unavailable for this account. Contact Property Care 360 if you need assistance.');}
+ else if(validInvite&&!locations.length&&!members.length)message('No pending invitation matches this link and account.');
  else if(incomingEstimateRaw&&!billingReturn&&role()==='manager')message('Confirm the business and quote below to continue.');
  else if(membershipSaved&&hasCheckoutIntent())message('Your quote is saved.');
  else message('Signed in. Review your permitted properties and requests.');
@@ -412,7 +418,10 @@ $('#launch-banner').textContent=enrolmentOpen?(adminMode?'Administrator access o
 if(recoveryLink){const tokens={access_token:initialHash.get('access_token'),refresh_token:initialHash.get('refresh_token')};history.replaceState(null,'','/?customer=1');const {data,error}=await client.auth.setSession(tokens);if(error||!data.session)throw Error('Invalid recovery session');recoveryReady=true;$('#recovery').hidden=false;message('Enter a new password.');}
 else{if(initialHash.has('access_token')||initialHash.has('error'))history.replaceState(null,'',location.pathname+location.search);const signup=!validInvite&&!initialHash.has('property')&&(new URLSearchParams(location.search).get('signup')==='1'||incomingCheckout&&initialHash.has('estimate')&&!initialHash.has('access_token'));
 accountEntry(signup);$('#login').hidden=false;
-message(initialHash.has('error')?'This email link could not be used. Sign in or request a fresh confirmation link.':signup&&enrolmentOpen&&!adminMode?'':'Ready to sign in.');
+const signInHelp=initialHash.has('error')
+ ?(adminMode?'This link may have expired. Request a fresh link if you still need to reset your password.':'Try signing in first. Your email may already be confirmed. If the portal asks you to confirm it, choose Resend confirmation email and open the newest link.')
+ :initialHash.has('access_token')&&!adminMode?'Sign in to continue. Any staff invitations will appear automatically.':'Ready to sign in.';
+message(signup&&enrolmentOpen&&!adminMode&&!initialHash.has('error')?'':signInHelp);
 if(initialHash.has('error'))accountEntry(false);refreshEstimateLinks();if(!adminMode){const {data,error}=await client.auth.getSession();if(!error&&data.session)await run(account);client.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'){clear();$('#login').hidden=false;refreshEstimateLinks();if(!busy)message('Signed out. Sign in to continue.');}});}}
 }catch{if(location.hash&&(recoveryLink||initialHash.has('access_token')))history.replaceState(null,'',location.pathname);accountEntry(false);$('#login').hidden=!client;message('Could not initialise secure sign-in or the recovery link.');}}}
 $('#login-form').addEventListener('submit',e=>{e.preventDefault();if(!client||busy||!e.currentTarget.reportValidity())return;const f=e.currentTarget,email=f.elements.email.value.trim(),password=f.elements.password.value;f.elements.password.value='';run(async()=>{const {error}=await client.auth.signInWithPassword({email,password});if(error){message(error.code==='email_not_confirmed'?'Confirm your email first, or request a new confirmation email.':error.code==='invalid_credentials'?'Email or password not recognised. Use password reset if needed.':'Sign-in failed. Check credentials and connection.');return;}await account();});});
@@ -1266,7 +1275,7 @@ async function showPendingInvites(revision){
  panel.hidden=false;
  panel.append(make('h2',pending.length===1?'Staff invitation':'Staff invitations'));
  if(validInvite&&!pending.some(i=>i.batch===inviteId)){
-  panel.append(make('p','This link is no longer pending for this email. Check your existing access below or sign in with the invited email address.'));
+  panel.append(make('p','This invitation may have been accepted, withdrawn or expired. Check your existing access below. If you used a different email, sign out and use the invited address.'));
  }
  if(!pending.length)return false;
  panel.append(make('p','Accept to report faults and track your own requests. You do not need to set up a business or buy a plan.'));
