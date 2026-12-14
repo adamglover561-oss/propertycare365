@@ -124,9 +124,11 @@ begin
  update public.pc360_business_job_assignments set engineer_user_id=v_other where job_id=v_job;
  if (select state from pc360_notify.outbox where id=r.id)<>'provider_unknown'
   or public.pc360_notify_revalidate(v_token,r.id,r.lease,v_email) then raise exception 'In-flight revocation lost uncertainty or permits retry';end if;
- if not public.pc360_notify_finish(v_token,r.id,r.lease,'provider_accepted','40000000-0000-4000-8000-000000000004')
-  or public.pc360_notify_finish(v_token,r.id,r.lease,'provider_accepted','40000000-0000-4000-8000-000000000004') then
-  raise exception 'Late acceptance not recorded exactly once';
+ if not public.pc360_notify_finish(v_token,r.id,r.lease,'provider_accepted','40000000-0000-4000-8000-000000000004') then
+  raise exception 'Late acceptance not recorded';
+ end if;
+ if public.pc360_notify_finish(v_token,r.id,r.lease,'provider_accepted','40000000-0000-4000-8000-000000000004') then
+  raise exception 'Duplicate late acceptance recorded';
  end if;
 
  -- Stale leases and old queue rows are never automatically sent again.
@@ -139,8 +141,13 @@ begin
  update public.pc360_business_job_assignments set engineer_user_id=v_admin where job_id=v_job;
  select assignment_id into v_current from public.pc360_business_job_assignments where job_id=v_job;
  update pc360_notify.outbox set created_at=now()-interval '25 hours' where kind='assignment' and event_id=v_current;
- if exists(select 1 from public.pc360_notify_claim(v_token))
-  or (select state from pc360_notify.outbox where kind='assignment' and event_id=v_current)<>'cancelled' then raise exception 'Expired event replayed';end if;
+ if not exists(select 1 from pc360_notify.outbox where kind='assignment' and event_id=v_current
+  and state='queued' and created_at=now()-interval '25 hours') then raise exception 'Expired event fixture is not queued at the required age';end if;
+ -- Keep the mutating claim and its resulting state assertion in separate SQL statements.
+ if exists(select 1 from public.pc360_notify_claim(v_token)) then raise exception 'Expired event replayed';end if;
+ if (select state from pc360_notify.outbox where kind='assignment' and event_id=v_current) is distinct from 'cancelled' then
+  raise exception 'Expired event not cancelled';
+ end if;
  update public.pc360_business_job_assignments set engineer_user_id=v_other where job_id=v_job;
  update public.pc360_business_job_assignments set engineer_user_id=v_admin where job_id=v_job;
 end $$;
