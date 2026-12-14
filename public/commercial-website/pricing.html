@@ -1,6 +1,10 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f4f8f7"><meta name="description" content="Calculate your Property Care 360 Commercial membership estimate for landlords, letting agents and holiday parks in Cornwall."><meta name="referrer" content="no-referrer"><title>Commercial Property Maintenance Pricing Cornwall | Property Care 360</title>
-<style>*{box-sizing:border-box}body{margin:0;color:#142e40;background:#f4f8f7;font:16px/1.5 system-ui,sans-serif}main{max-width:780px;margin:auto;padding:20px}h1{font-size:clamp(27px,5vw,39px);line-height:1.15}h2{font-size:21px}fieldset,section{min-width:0;background:white;border:1px solid #cbdcd8;border-radius:12px;margin:14px 0;padding:16px}legend{font-weight:700;padding:0 6px}label{display:block;margin:8px 0}input,button,select{font:inherit;min-height:44px;border:1px solid #9db8b4;border-radius:8px;padding:9px;max-width:100%}input[type=number]{width:100%;margin-top:4px}input[type=checkbox]{min-height:0;width:20px;height:20px;vertical-align:middle;margin-right:8px}button{background:#087f75;color:white;cursor:pointer}button.secondary{background:white;color:#142e40}button:disabled{opacity:.5;cursor:default}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,135px),1fr));gap:10px}.notice{background:#fff7e6;padding:14px;border:1px solid #e2c994;border-radius:8px}small{color:#526873}a{color:#087f75}dl{display:grid;grid-template-columns:1fr auto;gap:8px;margin:0}dd{margin:0;text-align:right}dt{overflow-wrap:anywhere}.total{font-size:32px;font-weight:700;margin:8px 0}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #142e40;outline-offset:2px}[hidden]{display:none!important}body{background:#dfefeb}main{max-width:780px}h1{font-weight:800;letter-spacing:-1px}section{border-radius:18px}.notice{background:#fff;border-color:#b8ceca}fieldset{background:#f4f8f7}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.top a{font-weight:750}.btn{display:inline-flex;min-height:48px;align-items:center;justify-content:center;padding:12px 18px;border-radius:12px;background:#087f75;color:white;text-decoration:none;font-weight:750}.total{font-size:38px;color:#087f75}#properties fieldset{margin:12px 0}#calls{width:100%}details{margin:12px 0}summary{cursor:pointer;font-weight:700}.price-preview{background:white;border:1px solid #b8ceca;border-radius:14px;padding:14px;margin:16px 0}.price-preview strong{display:block;font-size:25px;color:#087f75}.price-preview p{margin:4px 0} @media(max-width:420px){main{padding:16px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}input{min-width:0;width:100%}} .bulk{background:#e9f4f1;border:1px solid #b8ceca;border-radius:12px;padding:14px;margin:14px 0}.bulk h3{margin-top:0}.bulk form{margin-bottom:8px}#bulk-status{font-weight:650}#portfolio-summary{font-weight:700}#individual-properties{margin:16px 0}summary{min-height:44px;padding:9px 0}#bulk-form button{width:100%}.estimate-actions{margin-top:20px;padding-top:18px;border-top:1px solid #cbdcd8}#continue-estimate{width:100%;min-height:50px}.estimate-actions>p{margin:10px 0 16px}.estimate-secondary{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:16px}.estimate-secondary a{display:inline-flex;align-items:center;min-height:44px}#selected-summary{font-weight:700}#bulk-discard,#missing-service button{margin-top:8px}
+<html lang="en" class="pc360-calculator"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f4f8f7"><meta name="description" content="Calculate your Property Care 360 Commercial membership estimate for landlords, letting agents and holiday parks in Cornwall."><meta name="referrer" content="no-referrer"><title>Commercial Property Maintenance Pricing Cornwall | Property Care 360</title>
+<style>
+/* Keep the calculator controls still while moving between fields and Add. */
+html.pc360-calculator{scroll-behavior:auto}
+#bulk-form button,#add{touch-action:manipulation}
+*{box-sizing:border-box}body{margin:0;color:#142e40;background:#f4f8f7;font:16px/1.5 system-ui,sans-serif}main{max-width:780px;margin:auto;padding:20px}h1{font-size:clamp(27px,5vw,39px);line-height:1.15}h2{font-size:21px}fieldset,section{min-width:0;background:white;border:1px solid #cbdcd8;border-radius:12px;margin:14px 0;padding:16px}legend{font-weight:700;padding:0 6px}label{display:block;margin:8px 0}input,button,select{font:inherit;min-height:44px;border:1px solid #9db8b4;border-radius:8px;padding:9px;max-width:100%}input[type=number]{width:100%;margin-top:4px}input[type=checkbox]{min-height:0;width:20px;height:20px;vertical-align:middle;margin-right:8px}button{background:#087f75;color:white;cursor:pointer}button.secondary{background:white;color:#142e40}button:disabled{opacity:.5;cursor:default}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,135px),1fr));gap:10px}.notice{background:#fff7e6;padding:14px;border:1px solid #e2c994;border-radius:8px}small{color:#526873}a{color:#087f75}dl{display:grid;grid-template-columns:1fr auto;gap:8px;margin:0}dd{margin:0;text-align:right}dt{overflow-wrap:anywhere}.total{font-size:32px;font-weight:700;margin:8px 0}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #142e40;outline-offset:2px}[hidden]{display:none!important}body{background:#dfefeb}main{max-width:780px}h1{font-weight:800;letter-spacing:-1px}section{border-radius:18px}.notice{background:#fff;border-color:#b8ceca}fieldset{background:#f4f8f7}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.top a{font-weight:750}.btn{display:inline-flex;min-height:48px;align-items:center;justify-content:center;padding:12px 18px;border-radius:12px;background:#087f75;color:white;text-decoration:none;font-weight:750}.total{font-size:38px;color:#087f75}#properties fieldset{margin:12px 0}#calls{width:100%}details{margin:12px 0}summary{cursor:pointer;font-weight:700}.price-preview{background:white;border:1px solid #b8ceca;border-radius:14px;padding:14px;margin:16px 0}.price-preview strong{display:block;font-size:25px;color:#087f75}.price-preview p{margin:4px 0} @media(max-width:420px){main{padding:16px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}input{min-width:0;width:100%}} .bulk{background:#e9f4f1;border:1px solid #b8ceca;border-radius:12px;padding:14px;margin:14px 0}.bulk h3{margin-top:0}.bulk form{margin-bottom:8px}#bulk-status{font-weight:650}#portfolio-summary{font-weight:700}#individual-properties{margin:16px 0}summary{min-height:44px;padding:9px 0}#bulk-form button{width:100%}.estimate-actions{margin-top:20px;padding-top:18px;border-top:1px solid #cbdcd8}#continue-estimate{width:100%;min-height:50px}.estimate-actions>p{margin:10px 0 16px}.estimate-secondary{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:16px}.estimate-secondary a{display:inline-flex;align-items:center;min-height:44px}#selected-summary{font-weight:700}#bulk-discard,#missing-service button{margin-top:8px}
 #group-warning,#missing-service{margin-bottom:14px}#missing-service p{margin:0}
 @media(max-width:480px){.total{font-size:26px;line-height:1.2}dd{overflow-wrap:anywhere}dl{grid-template-columns:minmax(0,1fr) minmax(0,40%)}#plan{white-space:normal}#missing-service button{width:100%}}
 @media print{.estimate-actions,header,footer,#sample,#undo-sample,#missing-service button,#group-revisit,.bulk{display:none!important}section{box-shadow:none;break-inside:avoid}}
@@ -114,7 +118,7 @@ function validateQuantity(input){
 function focusQuantity(input){
  if(!input)return;
  const details=input.closest("details");if(details)details.open=true;
- input.focus({preventScroll:true});input.scrollIntoView?.({block:"center",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+ input.focus({preventScroll:true});input.scrollIntoView?.({block:"center",behavior:"instant"});
 }
 function clearExampleUndo(){
  exampleUndo=null;$("undo-sample").hidden=true;$("sample-status").textContent="";
@@ -139,6 +143,7 @@ $("review-quantity-errors").addEventListener("click",()=>focusQuantity(firstInva
 for(const input of document.querySelectorAll("[data-bulk]")){quantityHelp(input);input.addEventListener("input",()=>validateQuantity(input));input.addEventListener("invalid",()=>validateQuantity(input));}
 let initialPlaceholder=true;
 let pendingGroup=false;
+let lastGroupAddedAt=-Infinity;
 $("show-bulk").addEventListener("click",event=>{event.preventDefault();$("bulk-entry").open=true;focusQuantity($("bulk-count"));});
 const plural=(n,noun)=>n+" "+noun+(n===1?"":"s");
 function propertyCount(n){return n+(n===1?" property":" properties");}
@@ -173,7 +178,11 @@ function expandGroup(count,assets,existing,replaceBlank){
  return Array.from({length:count},()=>({...assets}));
 }
 $("bulk-form").addEventListener("submit",e=>{
- e.preventDefault();const status=$("bulk-status");
+ e.preventDefault();
+ // A second tap would submit the freshly reset form as one empty property.
+ // Any new input, including a repeat of the same group, can be submitted immediately.
+ if(!pendingGroup&&performance.now()-lastGroupAddedAt<600)return;
+ const status=$("bulk-status"),button=$("bulk-add");
  try{
   const count=Number($("bulk-count").value);
   const inputs=keys.map(([k])=>document.querySelector('[data-bulk="'+k+'"]'));
@@ -182,11 +191,18 @@ $("bulk-form").addEventListener("submit",e=>{
   const assets=Object.fromEntries(keys.map(([k],i)=>[k,quantities[i]]));
   const replaceBlank=initialPlaceholder&&rows().length===1;
   const expanded=expandGroup(count,assets,rows().length,replaceBlank);
+  const before=button.getBoundingClientRect().top;
   if(replaceBlank)$("properties").replaceChildren();
   initialPlaceholder=false;
   for(const item of expanded)add(item,false);
   clearGroup();refresh();if(rows().length>10)$("individual-properties").open=false;
   status.textContent=propertyCount(count)+" added. "+propertyCount(rows().length)+" in your estimate.";
+  lastGroupAddedAt=performance.now();
+  // Expanding or collapsing the individual rows above Quick add can move the form.
+  if(before>=0&&before<window.innerHeight){
+   const shift=button.getBoundingClientRect().top-before;
+   if(Math.abs(shift)>1)window.scrollBy({top:shift,behavior:"instant"});
+  }
  }catch(err){markPending();status.textContent=err.message;}
 });
 function rows(){return Array.from($("properties").querySelectorAll("fieldset"))}
