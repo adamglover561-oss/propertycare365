@@ -83,6 +83,8 @@ section,.pc360-panel,.pc360-kpi,.pc360-property-card{box-shadow:0 8px 28px rgba(
 #staff-management,#invite-accept,.team-person{min-width:0;overflow-wrap:anywhere}
 .team-picker{min-width:0;margin:12px 0;padding:12px;border:1px solid #bcd3cf;border-radius:12px}
 .team-picker legend,#team-count,.team-person summary,#team-result{font-weight:650}
+.team-delivery{background:#eef7f5;padding:12px;margin:12px 0;border-radius:10px}
+.team-delivery p{margin:6px 0 10px}
 #team-sites{max-height:16rem;overflow:auto;overscroll-behavior:contain}
 #team-sites label{display:flex;gap:12px;align-items:center;min-height:46px;margin:0;border-top:1px solid #e0ecea;padding:8px 4px;cursor:pointer}
 #team-sites input[type=checkbox]{width:21px;height:21px;min-height:21px;flex:none;accent-color:#087f75;margin:0}
@@ -126,7 +128,7 @@ section,.pc360-panel,.pc360-kpi,.pc360-property-card{box-shadow:0 8px 28px rgba(
    <p id="team-count" role="status"></p>
    <div id="team-sites"></div>
   </fieldset>
-  <p>One email covers up to 100 properties. New invitations expire after seven days. Existing access stays unchanged.</p>
+  <p>One email covers up to 100 properties. Invitations expire after seven days. If email is delayed, share the private link from the team directory.</p>
   <button id="team-send">Send invitation</button>
  </form>
  <p id="team-result" role="status" tabindex="-1"></p>
@@ -1175,6 +1177,39 @@ async function loadTeamDirectory(){
  if(viewRevision!==revision||org!==directoryOrg||org!==$('#org').value)return;
  teamDirectory=list;drawTeam();
 }
+function showTeamLinks(details,grants,email){
+ const pending=new Map();
+ for(const g of grants){
+  if(g.status!=='Pending'||!g.bundle)continue;
+  if(!pending.has(g.bundle))pending.set(g.bundle,[]);
+  pending.get(g.bundle).push(g);
+ }
+ for(const [bundle,sites] of pending){
+  const mail=sites[0].mail;
+  const label=mail==='provider_accepted'?'Email accepted by the sending service.':
+   mail==='queued'?'Email queued. The link works now.':
+   mail==='processing'?'Email being sent.':
+   mail==='provider_rejected'?'Email rejected. Check the address before sharing.':
+   'Email delivery unconfirmed. You can share the link directly.';
+  const box=make('div');box.className='team-delivery';
+  const names=sites.map(g=>g.name).join(', ');
+  const info=make('p',label),scope=make('details');
+  if(sites.length===1)box.append(make('strong',names));
+  else{scope.append(make('summary','Invitation for '+siteCount(sites.length)),make('p',names));box.append(scope);}
+  const copy=teamButton('Copy invitation link',async()=>{
+   if(!box.isConnected||directoryOrg!==$('#org').value||role()!=='manager')return;
+   const url=new URL('/?customer=1',location.origin);url.hash='invite='+bundle;
+   try{await navigator.clipboard.writeText(url.href);info.textContent='Link copied. Share only with '+email+'.';}
+   catch{
+    if(!box.isConnected)return;
+    let field=box.querySelector('input');
+    if(!field){field=make('input');field.readOnly=true;field.setAttribute('aria-label','Private invitation link');box.append(field);}
+    field.value=url.href;field.focus();field.select();info.textContent='Copy this private link for '+email+'.';
+   }
+  });
+  info.setAttribute('role','status');box.append(info,copy);details.append(box);
+ }
+}
 function drawTeam(){
  const dest=$('#staff-invites'),search=$('#team-find-person').value.toLowerCase().trim(),byEmail=new Map();
  dest.replaceChildren();
@@ -1192,6 +1227,7 @@ function drawTeam(){
   details.className='team-person';
   const summary=make('summary',email+' · '+(open.length?live+' active · '+(open.length-live)+' pending':'Previous invitations'));
   details.append(summary,make('p','Permission — report faults and track own requests only.'));
+  showTeamLinks(details,open,email);
   const history=make('details');history.append(make('summary','Previous invitations ('+(grants.length-open.length)+')'));
   for(const g of grants){
    const row=make('div');row.className='team-permission';
@@ -1248,7 +1284,7 @@ teamForm.addEventListener('submit',e=>{
    $('#staff-link').value=url.href;$('#invite-share').hidden=false;
   }
   if(data.added){
-   result.textContent='One invitation queued for '+email+' covering '+siteCount(data.added)+'. Delivery is not yet confirmed.'+(data.skipped?' '+siteCount(data.skipped)+' already active or pending.':'');
+   result.textContent='One invitation queued for '+email+' covering '+siteCount(data.added)+'. They can sign in with that email now or use the private link below.'+(data.skipped?' '+siteCount(data.skipped)+' already active or pending.':'');
    teamForm.reset();filterTeamSites();$('#team-find-person').value='';
   }else result.textContent='Already active or invited. No duplicate email was sent.'+(data.batch?' You can share the existing link below.':'');
   result.focus();await loadTeamDirectory();
