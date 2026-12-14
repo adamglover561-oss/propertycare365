@@ -3,7 +3,7 @@ All HTTP requests are intercepted. No database, emails or Stripe calls.
 """
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-import os
+import os, base64, json
 html=(Path(__file__).resolve().parents[1]/'public/commercial-production-admin/index.html').read_text()
 mock="""export function createClient(){return {
  rpc:async (n,v)=>{if(n==='pc360_prod_enrolment_status')return {data:true};
@@ -44,9 +44,21 @@ if(testRole==='records'){
  $('#owner-jobs').append(assignmentForm({status:'New'},[],null));
 }else if(testRole==='engineer'){
  $('#engineer').hidden=false;engineerId='tech';
- const ticket={id:'one',issue:'Fictional visit',property_id:'first',status:'Planned',created_at:'2026-12-01',reported_impact:'routine'};
+ const ticket={id:'one',org_id:'org',issue:'Fictional visit',property_id:'first',status:'Planned',created_at:'2026-12-01',reported_impact:'routine'};
  client.from=table=>({select(){return this},eq(){return this},order(){return this},range(){return {data:[{job_id:'one'}]}},in(){return {data:table==='pc360_business_jobs'?[ticket]:props}},
  update(v){this.value=v;return this},maybeSingle(){Object.assign(ticket,this.value,{completed_at:this.value.status==='Completed'?'2026-12-12':null});return {data:ticket}}});
+ const records=[],files=new Map(),originalRpc=client.rpc;
+ client.rpc=async(name,p)=>{
+  if(name==='pc360_engineer_list_certificates')return {data:records};
+  if(name==='pc360_engineer_create_certificate'){
+   let record=records.find(r=>r.certificate_id===p.p_request);
+   if(!record){record={certificate_id:p.p_request,inspection_id:'inspection',org_id:'org',property_id:'first',storage_path:'org/'+p.p_request+'.pdf',title:p.p_title,kind:p.p_kind,file_sha256:p.p_file_sha256,confirmed_due_date:p.p_due_date,evidence_note:p.p_evidence_note,uploaded_at:null};records.push(record);}
+   return {data:[record]};
+  }
+  if(name==='pc360_engineer_finalize_certificate'){const row=records.find(r=>r.certificate_id===p.p_request);row.uploaded_at='2026-12-13T10:00:00Z';return {data:[{certificate_id:row.certificate_id,uploaded_at:row.uploaded_at}]};}
+  return originalRpc(name,p);
+ };
+ client.storage={from:()=>({list:async prefix=>({data:[...files.keys()].filter(p=>p.startsWith(prefix+'/')).map(p=>({name:p.slice(prefix.length+1)}))}),upload:async(path,file,options)=>{if(options.upsert||files.has(path))return {error:{message:'Cannot replace evidence'}};files.set(path,file);return {data:{path}};},download:async path=>files.has(path)?{data:files.get(path)}:{error:{message:'Missing'}}})};
  await engineerJobs();
 }
 document.body.dataset.ready='yes';
@@ -105,25 +117,39 @@ def run_one(browser,engine,width,role):
   elif role=='admin':
    visible('#owner-jobs .direct-help');assert 'Arrange attendance directly' in t.locator('#owner-jobs').inner_text();check('unassigned')
   else:
-   selector='#engineer-jobs select'
-   visible(selector);check('assigned')
-   t.locator(selector).first.select_option('In progress')
+   t.get_by_label('Next status').wait_for(state='visible');check('assigned')
+   t.get_by_label('Next status').select_option('In progress')
    t.get_by_role('button',name='Save assigned job update').click()
-   t.locator(selector).first.select_option('Completed')
+   t.get_by_label('Next status').select_option('Completed')
    t.locator('#engineer-jobs fieldset select').select_option('follow_up_required')
-   t.locator('#engineer-jobs textarea').first.fill('Fictional report')
-   assert not t.locator('#engineer-jobs form').evaluate('el=>el.checkValidity()')
-   t.locator('#engineer-jobs textarea').last.fill('Further visit needed')
+   t.get_by_label('Customer-visible findings and work carried out',exact=True).fill('Fictional report')
+   status_form=t.locator('#engineer-jobs form').filter(has=t.get_by_role('button',name='Save assigned job update'))
+   assert not status_form.evaluate('el=>el.checkValidity()')
+   t.get_by_label('Follow-up action / limitations',exact=True).fill('Further visit needed')
    t.get_by_role('button',name='Save assigned job update').click()
    t.get_by_text('Follow-up: Further visit needed',exact=True).wait_for();check('completed')
+   t.get_by_text('Job photographs',exact=True).click()
+   t.get_by_role('button',name='Load private photos',exact=True).click()
+   png=t.evaluate('()=>{const c=document.createElement("canvas");c.width=c.height=2;c.getContext("2d").fillRect(0,0,2,2);return c.toDataURL("image/png").split(",")[1];}')
+   t.get_by_label('Before work photo',exact=True).set_input_files({'name':'fixture.png','mimeType':'image/png','buffer':base64.b64decode(png)})
+   t.get_by_role('button',name='Upload before work photo',exact=True).click()
+   t.get_by_text('Private photo recorded.',exact=True).wait_for();check('private-photo')
+   t.get_by_text('Certificates and service reports',exact=True).click()
+   t.locator('#engineer').get_by_label('Inspection type').select_option('gas_safety')
+   t.locator('#engineer').get_by_label('Document title / reference',exact=True).fill('Fictional service report')
+   t.locator('#engineer').get_by_label('PDF certificate or service report',exact=True).set_input_files({'name':'fixture.pdf','mimeType':'application/pdf','buffer':b'%PDF-1.4\nFictional service record\n%%EOF'})
+   t.get_by_role('button',name='Upload job document',exact=True).click()
+   t.get_by_text('Service document recorded for this job and property.',exact=True).wait_for();check('private-pdf')
+   t.get_by_role('button',name='Download Fictional service report',exact=True).wait_for(state='visible')
   print('PASS',engine,width,role,flush=True)
  except Exception as exc:
   print('FAIL',engine,width,role,str(exc)[:142],errors,t.locator('body').inner_text()[-235:],flush=True)
   raise
  finally:ctx.close()
 with sync_playwright() as pw:
- for engine in ('webkit','chromium'):
-  target=getattr(pw,engine);b=target.launch(executable_path=os.environ.get(engine.upper()+'_PATH',target.executable_path))
-  for size in [320,390,430,768,1280]:
-   for role in ('records','manager','staff','admin','engineer'):run_one(b,engine,size,role)
+ for engine in os.environ.get('PC360_TEST_BROWSERS','webkit,chromium').split(','):
+  target=getattr(pw,engine);b=target.launch(executable_path=os.environ.get(engine.upper()+'_PATH',target.executable_path),args=json.loads(os.environ.get(engine.upper()+'_ARGS','[]')))
+  for size in [int(n) for n in os.environ.get('PC360_TEST_WIDTHS','320,390,430,768,1280').split(',')]:
+   for role in os.environ.get('PC360_TEST_ROLES','records,manager,staff,admin,engineer').split(','):run_one(b,engine,size,role)
   b.close()
+
