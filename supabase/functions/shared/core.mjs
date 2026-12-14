@@ -78,10 +78,43 @@ function errorResponse(error,origin,allowedOrigin) {
   return json({error:'temporarily_unavailable',message:'This could not be confirmed. Refresh your membership status before trying again.'},503,origin,allowedOrigin);
 }
 function validateBody(body) {
-  if(!body || typeof body!=='object' || Array.isArray(body) || Object.keys(body).some(k=>!['action','org_id','request_id','accepted_terms_version'].includes(k)) || !['status','checkout','portal'].includes(body.action) || !UUID.test(body.org_id||'')) fail(400,'invalid_request','Invalid membership request.');
+  if(!body || typeof body!=='object' || Array.isArray(body) || Object.keys(body).some(k=>!['action','org_id','request_id','accepted_terms_version'].includes(k)) || !['status','checkout','portal','close_checkout'].includes(body.action) || !UUID.test(body.org_id||'')) fail(400,'invalid_request','Invalid membership request.');
   if(body.action!=='status' && !UUID.test(body.request_id||'')) fail(400,'request_id_required','A valid request identifier is required.');
 }
-function publicStatus(c,billing,eligibility,pending,now) {
+function quoteKey(p) {
+  if(!p||!Array.isArray(p.rows))return null;
+  return JSON.stringify([p.v,p.service,p.calls,p.grouped,p.review,p.rows.map(row=>JSON.stringify(row)).sort()]);
+}
+function closable(c,billing,attempt,user,org) {
+  return !!attempt && attempt.user_id===user.id && attempt.org_id===org && billing?.org_id===org &&
+    billing.active_attempt_id===attempt.id && billing.stripe_account_id===c.accountId && billing.livemode===c.livemode &&
+    (!billing.stripe_subscription_id || ['canceled','incomplete_expired'].includes(billing.subscription_status)) &&
+    attempt.status==='open' && !!attempt.stripe_session_id && !attempt.stripe_subscription_id &&
+    attempt.account_id===c.accountId && attempt.product_id===c.productId && attempt.livemode===c.livemode;
+}
+async function closeCheckout(deps,c,user,body,billing) {
+  // Only the initiating manager may close this exact unpaid session. An expiry
+  // only frees the local attempt after Stripe itself confirms the final state.
+  if(!billing||billing.active_attempt_id!==body.request_id)fail(409,'checkout_changed','Refresh your quote and check the current checkout.');
+  const attempt=await deps.attempt(body.request_id);
+  if(!closable(c,billing,attempt,user,body.org_id))fail(409,'checkout_changed','That checkout cannot be closed. Refresh membership status.');
+  let session=await deps.stripe.getSession(attempt.stripe_session_id);
+  validateSession(session,attempt,c);
+  if(session.status==='open' && session.payment_status==='unpaid' && !session.subscription) {
+    try {
+      session=await deps.stripe.expireSession(attempt.stripe_session_id,{idempotencyKey:'pc360-close-'+attempt.id});
+    } catch {
+      // A payment, another expiry or a timeout may have raced the request.
+      session=await deps.stripe.getSession(attempt.stripe_session_id);
+    }
+    validateSession(session,attempt,c);
+  }
+  if(session.status!=='expired'||session.subscription||session.payment_status!=='unpaid')
+    fail(409,'checkout_changed','The earlier checkout has not been confirmed closed. Refresh membership status before paying.');
+  await deps.attachSession(attempt,session);
+  return {status:'expired'};
+}
+function publicStatus(c,billing,eligibility,pending,now,user,org) {
   const enabled=configured(c);
   const paidUntil=billing?.paid_until ? Date.parse(billing.paid_until) : 0;
   const existing=!!billing?.stripe_subscription_id && !['canceled','incomplete_expired'].includes(billing.subscription_status);
@@ -102,6 +135,8 @@ function publicStatus(c,billing,eligibility,pending,now) {
     paid_until:billing?.paid_until||null,cancel_at_period_end:billing?.cancel_at_period_end||false,
     can_manage_billing:managementConfigured(c)&&!!billing?.stripe_customer_id,
     checkout_request_id:resumable?pending.id:null,
+    checkout_matches_quote:resumable?!!eligibility.snapshot?.selections && pending.monthly_pence===eligibility.monthly_pence && quoteKey(eligibility.snapshot.selections)===quoteKey(pending.selections):null,
+    can_close_checkout:enabled&&!!resumable&&closable(c,billing,pending,user,org),
     checkout_status:processing?'processing':reconciliation?'reconciliation_required':resumable?pending.status:null,
     checkout_monthly_pence:outstanding?pending.monthly_pence:null,
     checkout_terms_version:outstanding?pending.terms_version:null,
@@ -191,7 +226,7 @@ export function customerHandler(deps,c) {
         let e;try {e=await eligible(deps,user,body.org_id);}catch{e={reasons:['estimate_unavailable'],monthly_pence:null};}
         const pending=billing?.active_attempt_id?await deps.attempt(billing.active_attempt_id):null;
         if(pending && pending.org_id!==body.org_id) fail(409,'billing_mismatch','Membership details need review.');
-        return respond(publicStatus(c,billing,e,pending,deps.now()));
+        return respond(publicStatus(c,billing,e,pending,deps.now(),user,body.org_id));
       }
       if(body.action==='portal') {
         if(!managementConfigured(c)) fail(503,'billing_unavailable','Billing management is temporarily unavailable. Contact support if you need help.');
@@ -211,6 +246,7 @@ export function customerHandler(deps,c) {
       }
       if(!configured(c)) fail(503,'checkout_not_enabled','Online payments are not enabled yet. Your estimate is saved; no payment has been taken.');
       await checkStripe(deps,c);
+      if(body.action==='close_checkout') return respond(await closeCheckout(deps,c,user,body,billing));
       // A completed request replays its original result, even if its draft has since changed.
       const previous=await deps.attempt(body.request_id);
       if(previous) {
