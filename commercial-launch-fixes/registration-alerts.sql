@@ -40,6 +40,7 @@ end $function$
 create or replace function pc360_notify.enqueue_registration() returns trigger
 language plpgsql security definer set search_path='' as $$
 begin
+ if auth.uid() is null then return new; end if;
  insert into pc360_notify.outbox(org_id,kind,event_id) values(new.id,'registration',new.id) on conflict(kind,event_id) do nothing;
  return new;
 end; $$;
