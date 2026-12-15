@@ -1,0 +1,23 @@
+{
+  "id": "/business-preview/",
+  "name": "Property Care 360 Business",
+  "short_name": "PC360 Business",
+  "description": "Business portfolio management demonstration. Sample records only.",
+  "start_url": "/business-preview/",
+  "scope": "/business-preview/",
+  "display": "standalone",
+  "background_color": "#f4f8f7",
+  "theme_color": "#142e40",
+  "categories": [
+    "business",
+    "productivity"
+  ],
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
