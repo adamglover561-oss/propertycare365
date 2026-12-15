@@ -86,6 +86,16 @@ section,.pc360-panel,.pc360-kpi,.pc360-property-card{box-shadow:0 8px 28px rgba(
 .ops-area .job-toolbar button{flex:1 1 72px;width:auto;padding:7px 3px;font-size:14px}
 @media(max-width:540px){.ops-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.ops-box{padding:10px}.ops-area .ops-week button{font-size:14px}}
 #ops-print{display:none}
+/* Keep the underlying account out of every guest-dialog print, including page two. */
+@media print {
+ body:has(> dialog[open][aria-label="Guest reports"]) > :not(dialog[open][aria-label="Guest reports"]) { display:none!important }
+ body:has(> dialog[open][aria-label="Guest reports"]) { background:white!important; margin:0!important }
+ dialog[open][aria-label="Guest reports"] {
+   position:static!important; overflow:visible!important; height:auto!important; background:white!important;
+   color:#123347; max-width:none!important; max-height:none!important;
+ }
+ dialog[open][aria-label="Guest reports"]::backdrop { background:transparent }
+}
 @media print{body:has(#ops-print)>*:not(#ops-print){display:none!important}#ops-print{display:block!important;padding:12px}#ops-print .ops-line{break-inside:avoid}}
 .engineer-reports,#job-report-library{min-width:0;overflow-wrap:anywhere;scroll-margin-top:86px}
 .engineer-reports{padding:12px;border:1px solid #b8dcd6;border-radius:12px;margin:14px 0;background:#f3fbf9}
@@ -324,12 +334,21 @@ section,.pc360-panel,.pc360-kpi,.pc360-property-card{box-shadow:0 8px 28px rgba(
 .g360 .gtabs .gb{font-size:.875rem}
 }
 @media(max-width:365px){.g360 .gtabs svg{display:none}.g360 .gbrand span{font-size:.75rem}.g360 .gtiles button{flex-direction:column;text-align:center}.g360 .gline{flex-wrap:wrap}.g360 .gscene>div svg{right:-28px}}
-@media print{
- body:has(.gposter) *{visibility:hidden}
- body:has(.gposter) .gposter,body:has(.gposter) .gposter *{visibility:visible}
- body:has(.gposter) .gposter{position:fixed;inset:0;background:white;font-size:20pt;padding:20mm}
- body:has(.gposter) .gposter h2{font-size:28pt}
- body:has(.gposter) .gposter img{width:90mm}
+/* The poster is in a shadow tree. Only the poster and its ancestors may print. */
+@media print {
+ .gmodal, .g360, .g360 .gpanel {
+   position:static!important; overflow:visible!important; height:auto!important; width:auto!important;
+   margin:0!important; max-width:none!important; background:white!important;
+   box-shadow:none!important; padding:0!important; border:0!important;
+ }
+ .gmodal *:not(.gposter, .gposter *, :has(.gposter)) { display:none!important }
+ .g360 .gposter { margin:0 auto; padding:9mm 6mm; max-width:175mm; break-inside:avoid; overflow-wrap:anywhere }
+ .g360 .gposter b { color:#006e65; font-size:15pt }
+ .g360 .gposter h2 { font-size:24pt; margin:6mm 0 0 }
+ .g360 .gposter img { width:82mm; height:auto; max-width:100%; margin:3mm auto }
+ .g360 .gposter h3 { font-size:19pt }
+ .g360 .gposter p { font-size:14pt; margin:3mm auto; max-width:124mm }
+ .g360 .gposter small { font-size:11pt }
 }
 #app [data-do=guests]{margin-top:12px}
 #guest-count:not(:empty){background:#d1f4e7;color:#006055;font-size:14px;padding:3px 8px;border-radius:12px}
