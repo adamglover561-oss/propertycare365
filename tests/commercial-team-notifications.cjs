@@ -37,7 +37,13 @@ async function check(kind,n,opts={}){
    assert.equal((text.match(/• Lodge/g)||[]).length,n);
   }else{
    assert.ok(!calls.includes('pc360_prod_invite_labels'));assert.doesNotMatch(text,/#invite=/);
-   assert.match(subject,kind==='fault'?/maintenance request/:/business registration/);
+   if(kind==='fault'||kind==='registration')assert.match(subject,kind==='fault'?/maintenance request/:/business registration/);
+   else {
+    assert.match(subject,/^Property Care 360/);
+    assert.ok(text.includes(site+(kind==='escalation'?'/':'/?customer=1')));
+    if(kind==='escalation')assert.match(text,/15 minutes/);
+    if(['booking','change','completion','escalation'].includes(kind))assert.ok(text.includes(dummy));
+   }
   }
  }
  assert.equal(calls.at(-1),kind==='invitation'&&finished.at(-1).p_state==='provider_accepted'&&finished.length<5?'pc360_prod_notify_claim':'pc360_prod_notify_settle');
@@ -57,5 +63,8 @@ async function check(kind,n,opts={}){
  await check('fault',0,{status:422,state:'provider_rejected'});
  await check('fault',0,{status:500,state:'provider_unknown'});
  await check('fault',0,{timeout:true,state:'provider_unknown'});
+ for(const t of ['change','booking','completion','monthly','reminder','escalation']){
+  await check(t,0);await check(t,0,{status:429,state:'deferred',retry:'rate'});
+ }
  await check('registration',0,{status:429,state:'provider_rejected'});
 })().catch(e=>{console.error(e);process.exitCode=1});
