@@ -2,6 +2,12 @@
 
 Prepared for Adam Glover on 11 December 2026; updated 12 December 2026 with the explicit Stripe account decision and published release. This is an owner decision record, not published customer terms or an accepted contract.
 
+## Current Cornwall pilot fees from 13 December 2026
+
+The monthly platform fee is £14.99 for 1–5 properties, £24.99 for 6–15 and £29 for 16–25. The standard one-property example with six annual gas services and five daytime call-outs is £14.99 + (6 × £80 + 5 × £60) / 12 = **£79.99 per month**. The four-property example with one gas boiler, one oil boiler, two cylinders and ten call-outs is £95.83 after rounding up to whole pennies.
+
+The £94 amount below was based on the original £29 fee. Keep signed terms and earlier individual quotes separate. Check the current portfolio calculation before issuing a new offer. Do not use a Stripe default product price as a calculated quote.
+
 ## Stripe account decision — 12 December 2026
 
 Adam explicitly approved: "Use the existing Property Care 360 Stripe account for Commercial too". The selected live account is **`acct_1UMnEtDiULGT2IoB`**, associated with the current `propertycare360.co.uk` business. This supersedes all earlier selection of `acct_1UPHodRZOLvyIAJG` for Commercial.
@@ -18,7 +24,7 @@ The live default price `price_1UllwaDiULGT2IoB1vI8mlCG` is £29 GBP/month, looku
 - Multiple appliances can belong to one property.
 - Make/model/serial details can be supplied later.
 - Monthly price depends on the saved property/appliance portfolio, selected annual servicing and the shared call-out allowance.
-- Existing reference estimates remain £94/month for one property with six gas boilers and five calls; £109.84/month for the four-property example with gas/oil/two cylinders and ten calls.
+- Historical reference estimates before 13 December were £94/month for one property with six gas boilers and five calls; £109.84/month for the four-property example with gas/oil/two cylinders and ten calls.
 - Parts, repairs, extra labour, landlord gas safety checks and out-of-hours work are not silently added to the package.
 - Commercial is currently a Cornwall pilot. Unusual sites/appliances and locations outside the supported area require review.
 

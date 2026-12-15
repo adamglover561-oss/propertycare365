@@ -20,7 +20,7 @@ begin
  perform set_config('request.jwt.claim.sub',current_setting('test.manager'),true);
  prop:=public.pc360_add_property_with_appliances(org,'Fictional building','commercial','gas','PL25',6,0,0,0);
  perform public.pc360_save_estimate_draft(org,'{"v":1,"plan":"professional","rows":[[6,0,0,0]],"calls":5,"service":true,"review":false,"grouped":false}');
- if public.pc360_check_membership_estimate(org)->>'monthly_estimate_pence' is distinct from '9400' then raise exception 'estimate mismatch'; end if;
+ if public.pc360_check_membership_estimate(org)->>'monthly_estimate_pence' is distinct from '7999' then raise exception 'estimate mismatch'; end if;
  job:=public.pc360_ss_report_fault_once(req,prop,'Synthetic test of a maintenance request','routine',org,null,null,null,null);
  repeat_id:=public.pc360_ss_report_fault_once(req,prop,'Synthetic test of a maintenance request','routine',org,null,null,null,null);
  if job is null or job is distinct from repeat_id or (select count(*) from public.pc360_business_jobs where org_id=org)<>1 then raise exception 'missing or repeated job'; end if;
