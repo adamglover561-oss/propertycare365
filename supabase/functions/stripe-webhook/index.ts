@@ -393,6 +393,21 @@ async function processInvoice(invoice: Record<string, any>, paid: boolean) {
       await sendMembershipConfirmation(invoice, customerId, propertyId, consent.monthly_price_pence);
     }
   }
+  // Reporting is independent of entitlement, billing, and owner notifications.
+  // Only the verified invoice.paid path can supply a paid, positive live invoice.
+  if (paid && invoice.livemode === true && invoice.status === "paid" &&
+      invoice.currency === "gbp" && Number.isSafeInteger(amount) && amount > 0 &&
+      invoice.amount_remaining === 0 && invoice.paid_out_of_band !== true &&
+      invoice.id && stripeSubscriptionId && subscriptionDbId && propertyId) {
+    try {
+      const {error} = await supabase.rpc("pc360_attribute_domestic_paid", {
+        p_invoice:invoice.id, p_subscription:stripeSubscriptionId, p_stripe_customer:stripeCustomerId
+      }).abortSignal(AbortSignal.timeout(1500));
+      if (error) console.warn("Domestic attribution unavailable",error.code);
+    } catch {
+      console.warn("Domestic attribution unavailable");
+    }
+  }
 }
 
 async function processSubscription(obj: Record<string, any>, forceCanceled = false) {

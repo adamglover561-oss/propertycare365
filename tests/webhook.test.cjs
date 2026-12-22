@@ -6,7 +6,8 @@ const {stripTypeScriptTypes}=require('node:module');
 const {webcrypto}=require('node:crypto');
 function setup(){
   const tables={properties:[{id:'prop',customer_id:'customer',next_boiler_service_due:null,next_plumbing_check_due:null}],customers:[{id:'customer',stripe_customer_id:'cus_original'}],subscriptions:[],property_cover:[],plans:[{id:'plan',code:'home_care_first_property',monthly_price_pence:4900}],billing_records:[]};
-  const client={from(table){
+  const reported=[];
+  const client={rpc(name,args){return {abortSignal(){reported.push({name,args});return {error:null}}}},from(table){
     let action='select',patch,filters=[],orFilters;
     const q={
       select(){return q;},eq(k,v){filters.push(r=>r[k]===v);return q;},
@@ -30,9 +31,9 @@ function setup(){
     };return q;
   }};
   const source=fs.readFileSync('supabase/functions/stripe-webhook/index.ts','utf8').replace(/^import .*;$/m,'');
-  const context=vm.createContext({createClient:()=>client,Deno:{env:{get:k=>k==='SUPABASE_SERVICE_ROLE_KEY'?'local-test-key':k==='SUPABASE_URL'?'https://example.invalid':undefined},serve:()=>{}},console,crypto:webcrypto,TextEncoder,Response,Date});
+  const context=vm.createContext({AbortSignal,createClient:()=>client,Deno:{env:{get:k=>k==='SUPABASE_SERVICE_ROLE_KEY'?'local-test-key':k==='SUPABASE_URL'?'https://example.invalid':undefined},serve:()=>{}},console,crypto:webcrypto,TextEncoder,Response,Date});
   vm.runInContext(stripTypeScriptTypes(source),context);
-  return {context,tables};
+  return {context,tables,reported,client};
 }
 test('checkout records one invoice and keeps canonical customer across properties',async()=>{
   const {context:c,tables:t}=setup();
@@ -133,4 +134,23 @@ test('customer and owner embedded scripts remain valid JavaScript',()=>{
     assert.ok(scripts.length>0,path+' missing script');
     for(const script of scripts)new vm.Script('(async()=>{\n'+script.replace(/^\s*import\s+.*?;\s*$/gm,'')+'\n})()', {filename:path});
   }
+});
+
+test('only settled positive live membership invoices reach the reporting RPC',async()=>{
+ const {context:c,reported,client,tables}=setup();
+ tables.plans.push({id:'current',code:'home_care_core_1999',monthly_price_pence:1999});
+ const session={id:'cs_fixture',client_reference_id:'hc_customer__prop',customer:'cus_fixture',subscription:'sub_fixture',invoice:'in_fixture',payment_status:'paid',amount_total:1999,currency:'gbp'};
+ await c.processCheckoutCompleted(session);
+ const invoice={id:'in_fixture',customer:'cus_fixture',subscription:'sub_fixture',status:'paid',amount_paid:1999,amount_remaining:0,currency:'gbp',livemode:true};
+ for(const patch of [{livemode:false},{paid_out_of_band:true},{amount_paid:0},{amount_remaining:1},{currency:'usd'},{status:'open'},{subscription:null},{subscription:'sub_other'}]){
+   await c.processInvoice({...invoice,...patch},true);
+ }
+ await c.processInvoice(invoice,false);
+ assert.equal(reported.length,0);
+ await c.processInvoice(invoice,true);
+ assert.equal(reported.length,1);
+ assert.equal(reported[0].name,'pc360_attribute_domestic_paid');
+ assert.deepEqual({...reported[0].args},{p_invoice:'in_fixture',p_subscription:'sub_fixture',p_stripe_customer:'cus_fixture'});
+ client.rpc=()=>{throw Error('unavailable')};
+ await assert.doesNotReject(c.processInvoice(invoice,true));
 });
