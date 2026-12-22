@@ -137,7 +137,82 @@ section,.pc360-panel,.pc360-kpi,.pc360-property-card{box-shadow:0 8px 28px rgba(
 .repair-record summary{font-weight:700;cursor:pointer;color:#075c51}
 .repair-record select{width:100%;min-width:0;max-width:100%}
 .repair-record input[type=checkbox]{width:auto;min-height:0}
-</style></head><body><a class="pcbrand-skip" href="#content">Skip to content</a><header class="pcbrand-header"><div class="pcbrand-shell"><a class="pcbrand-logo" href="https://commercial.propertycare360.co.uk/" aria-label="Property Care 360 Commercial home"><svg class="pcbrand-mark" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path d="M400 128a190 190 0 1 0 43 181" fill="none" stroke="#087f75" stroke-width="30" stroke-linecap="round"/><path d="m356 129 49 3 6-49" fill="none" stroke="#087f75" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/><path d="m148 238 108-88 108 88v120H148Z" fill="none" stroke="#142e40" stroke-width="18" stroke-linejoin="round"/><text x="256" y="319" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="76" font-weight="700" fill="#142e40">360</text></svg><span class="pcbrand-lockup"><span class="pcbrand-name">Property Care 360</span><span class="pcbrand-division">Commercial</span></span></a><nav class="pcbrand-links" aria-label="Commercial navigation"><a class="pcbrand-domestic" href="https://propertycare360.co.uk/">Domestic site</a><a class="pcbrand-action" data-estimate-link href="https://commercial.propertycare360.co.uk/pricing.html">See pricing</a></nav></div></header><main id="content"><h1 id="portal-title">Customer &amp; staff portal</h1><p id="launch-banner">Checking enrolment and notification availability…</p><p id="portal-switch"><a href="/">Administrator login</a> · <a href="/?customer=1">Business and staff login</a></p><p id="message" tabindex="-1" role="status" aria-live="polite">Checking configuration…</p><button type="button" id="retry-account" class="secondary" hidden>Retry loading account</button><section id="incoming-estimate" hidden aria-labelledby="incoming-estimate-heading"><h2 id="incoming-estimate-heading">Your estimate</h2><p id="incoming-estimate-details"></p><p id="incoming-estimate-review"></p><p>Sign in or register to confirm your property details. Your quote carries over.</p><p><button type="button" id="clear-incoming-estimate" class="secondary">Clear estimate</button> <a data-estimate-link href="https://commercial.propertycare360.co.uk/pricing.html">Change estimate</a></p></section><section id="login" hidden>
+</style>
+<script id="pc360-campaign-v1">
+// Identical static asset in each of the three independent publish roots.
+(() => {
+  'use strict';
+  const q = new URLSearchParams(location.search);
+  const one = key => q.getAll(key).length === 1 ? q.get(key).trim() : '';
+  const slug = value => /^[a-z0-9_-]{1,80}$/i.test(value) ? value.toLowerCase() : '';
+  const ref = slug(one('ref'));
+  const utm = slug(one('utm_source'));
+  const medium = slug(one('utm_medium'));
+  const channels = new Map([
+    ['tiktok','tiktok'], ['tik_tok','tiktok'], ['youtube','youtube'], ['yt','youtube'],
+    ['google_ads','google_ads'], ['googleads','google_ads'], ['google-ads','google_ads'],
+    ['qr_print','qr_print'], ['printed_qr','qr_print'], ['print_qr','qr_print'],
+    ['qr','qr_print']
+  ]);
+  const google = ['gclid','gbraid','wbraid'].some(k => !!one(k));
+  const googlePaid = utm === 'google' && (google || ['cpc','ppc','paid','paid_search'].includes(medium));
+  const print = utm === 'print' && ['qr','qr_code'].includes(medium);
+  const fromUtm = channels.get(utm) || (googlePaid ? 'google_ads' : print ? 'qr_print' : '');
+  const click = !!one('ttclid') === google ? '' : google ? 'google_ads' : 'tiktok';
+  const ambiguous = ['ref','utm_source','utm_medium'].some(k => q.getAll(k).length > 1);
+  const source = ambiguous ? '' : channels.get(ref) || fromUtm || (!q.has('utm_source') && click) || '';
+  const tags = {};
+  if (source) {
+    tags.ref = source;
+    if (fromUtm === source) tags.utm_source = utm;
+    if (medium) tags.utm_medium = medium;
+    for (const key of ['utm_campaign','utm_content','utm_id','utm_term']) {
+      const value = one(key);
+      if (/^[a-z0-9][a-z0-9 ._-]{0,79}$/i.test(value)) tags[key] = value;
+    }
+  }
+  // Existing partner introductions stay on Domestic, separate from ad attribution.
+  const partnerRef = !ambiguous && ref && !channels.has(ref) ? ref : '';
+  const name = partnerRef ? one('partner').replace(/[\u0000-\u001f\u007f]/g,'').slice(0,120) : '';
+  const domestic = new Set(['/','/app/','/join/','/partner/','/holiday-home-maintenance-cornwall/',
+    '/lpg-boiler-service-plans-cornwall/','/oil-boiler-service-plans-cornwall/','/sunamp-repairs-cornwall/']);
+  const web = new Set(['/','/pricing.html','/terms.html']);
+  function decorate(url) {
+    const home = url.origin === 'https://propertycare360.co.uk' && domestic.has(url.pathname);
+    const site = url.origin === 'https://commercial.propertycare360.co.uk' && web.has(url.pathname);
+    const portal = url.origin === 'https://propertycare360-commercial.onrender.com' &&
+      url.pathname === '/' && url.searchParams.get('customer') === '1' && !url.searchParams.has('guestReports');
+    if (!(home || site || portal) || url.username || url.password || url.searchParams.has('ref')) return url;
+    for (const [key,value] of Object.entries(tags)) url.searchParams.set(key,value);
+    if (home && partnerRef) {
+      url.searchParams.set('ref',partnerRef);
+      if (name) url.searchParams.set('partner',name);
+      if (source && !tags.utm_source) url.searchParams.set('utm_source',source);
+    }
+    return url;
+  }
+  function metadata() {
+    if (!source) return {};
+    const {ref: channel, ...labels} = tags;
+    return {pc360_source:channel, ...labels};
+  }
+  function partner() {
+    return {partner_ref: partnerRef || source, partner_name:name, partner_first_url:''};
+  }
+  globalThis.pc360Campaign = Object.freeze({decorate,metadata,partner});
+  function links() {
+    if (!source && !partnerRef) return;
+    for (const link of document.querySelectorAll('a[href]')) {
+      if (typeof link.href !== 'string' || link.getAttribute('href').startsWith('#')) continue;
+      const url = new URL(link.href);
+      if (decorate(url).href !== link.href) link.href = url.href;
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded',links,{once:true});
+  else links();
+})();
+</script>
+</head><body><a class="pcbrand-skip" href="#content">Skip to content</a><header class="pcbrand-header"><div class="pcbrand-shell"><a class="pcbrand-logo" href="https://commercial.propertycare360.co.uk/" aria-label="Property Care 360 Commercial home"><svg class="pcbrand-mark" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path d="M400 128a190 190 0 1 0 43 181" fill="none" stroke="#087f75" stroke-width="30" stroke-linecap="round"/><path d="m356 129 49 3 6-49" fill="none" stroke="#087f75" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/><path d="m148 238 108-88 108 88v120H148Z" fill="none" stroke="#142e40" stroke-width="18" stroke-linejoin="round"/><text x="256" y="319" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="76" font-weight="700" fill="#142e40">360</text></svg><span class="pcbrand-lockup"><span class="pcbrand-name">Property Care 360</span><span class="pcbrand-division">Commercial</span></span></a><nav class="pcbrand-links" aria-label="Commercial navigation"><a class="pcbrand-domestic" href="https://propertycare360.co.uk/">Domestic site</a><a class="pcbrand-action" data-estimate-link href="https://commercial.propertycare360.co.uk/pricing.html">See pricing</a></nav></div></header><main id="content"><h1 id="portal-title">Customer &amp; staff portal</h1><p id="launch-banner">Checking enrolment and notification availability…</p><p id="portal-switch"><a href="/">Administrator login</a> · <a href="/?customer=1">Business and staff login</a></p><p id="message" tabindex="-1" role="status" aria-live="polite">Checking configuration…</p><button type="button" id="retry-account" class="secondary" hidden>Retry loading account</button><section id="incoming-estimate" hidden aria-labelledby="incoming-estimate-heading"><h2 id="incoming-estimate-heading">Your estimate</h2><p id="incoming-estimate-details"></p><p id="incoming-estimate-review"></p><p>Sign in or register to confirm your property details. Your quote carries over.</p><p><button type="button" id="clear-incoming-estimate" class="secondary">Clear estimate</button> <a data-estimate-link href="https://commercial.propertycare360.co.uk/pricing.html">Change estimate</a></p></section><section id="login" hidden>
 <nav class="job-toolbar" id="entry-options" aria-label="Account options" hidden>
 <button type="button" id="choose-register" aria-controls="customer-registration">Create an account</button>
 <button type="button" id="choose-login" aria-controls="existing-account">Sign in</button>
@@ -472,6 +547,7 @@ function estimateForNavigation(){
 }
 function estimatePricingUrl(value){
  const target=new URL('https://commercial.propertycare360.co.uk/pricing.html');
+ globalThis.pc360Campaign?.decorate(target);
  if(value===null||value===undefined)return target.href;
  try{
   const p=typeof value==='string'?JSON.parse(value):value,q=validateIncomingEstimate(JSON.stringify(p));
@@ -903,7 +979,7 @@ message(signup&&enrolmentOpen&&!adminMode&&!initialHash.has('error')?'':signInHe
 if(initialHash.has('error'))accountEntry(false);refreshEstimateLinks();if(!adminMode){const {data,error}=await client.auth.getSession();if(!error&&data.session)await run(account);client.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'){clear();$('#login').hidden=false;refreshEstimateLinks();if(!busy)message('Signed out. Sign in to continue.');}});}}
 }catch{if(location.hash&&(recoveryLink||initialHash.has('access_token')))history.replaceState(null,'',location.pathname);accountEntry(false);$('#login').hidden=!client;message('Could not initialise secure sign-in or the recovery link.');}}}
 $('#login-form').addEventListener('submit',e=>{e.preventDefault();if(!client||busy||!e.currentTarget.reportValidity())return;const f=e.currentTarget,email=f.elements.email.value.trim(),password=f.elements.password.value;f.elements.password.value='';run(async()=>{const {error}=await client.auth.signInWithPassword({email,password});if(error){message(error.code==='email_not_confirmed'?'Confirm your email first, or request a new confirmation email.':error.code==='invalid_credentials'?'Email or password not recognised. Use password reset if needed.':'Sign-in failed. Check credentials and connection.');return;}await account();});});
-$('#signup-form').addEventListener('submit',e=>{e.preventDefault();if(!client||busy||adminMode||!enrolmentOpen||!e.currentTarget.reportValidity())return;const f=e.currentTarget,email=f.elements.email.value.trim(),password=f.elements.password.value;f.elements.password.value='';run(async()=>{const {data,error}=await client.auth.signUp({email,password,options:{emailRedirectTo:location.origin+'/?customer=1'}});if(error){message('Registration was not confirmed. Check your email. To resend a confirmation, choose Sign in and enter your email.');$('#message').focus();return;}if(data.session)await client.auth.signOut({scope:'local'});
+$('#signup-form').addEventListener('submit',e=>{e.preventDefault();if(!client||busy||adminMode||!enrolmentOpen||!e.currentTarget.reportValidity())return;const f=e.currentTarget,email=f.elements.email.value.trim(),password=f.elements.password.value;f.elements.password.value='';run(async()=>{const {data,error}=await client.auth.signUp({email,password,options:{data:validInvite||initialHash.has('property')||recoveryLink?{}:(globalThis.pc360Campaign?.metadata()||{}),emailRedirectTo:location.origin+'/?customer=1'}});if(error){message('Registration was not confirmed. Check your email. To resend a confirmation, choose Sign in and enter your email.');$('#message').focus();return;}if(data.session)await client.auth.signOut({scope:'local'});
 accountEntry(false);$('#login-form').elements.email.value=email;
 message('Check your email for the newest confirmation link. Then sign in using your registered password. Any pending staff invitations will appear automatically.');
 $('#message').focus();});});

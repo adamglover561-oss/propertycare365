@@ -19,11 +19,11 @@ function fixture({query='',hash='',session=new Map(),local=new Map()}={}){
    addEventListener(name,fn){this.listeners[name]=fn;},scrollIntoView(){this.scrolled=true;},focus(){this.focused=true;}});
   return elements.get(id);
  };
- element('#org').value=ORG;element('#membership-editor').hidden=true;
+ element('#org').selectedOptions=[{textContent:'Offline Org'}];element('#org').value=ORG;element('#membership-editor').hidden=true;
  element('#property-form').elements={propertyName:{value:'',focus(){}},postcode:{value:''},gasQty:{value:'0'},lpgQty:{value:'0'},oilQty:{value:'0'},cylinderQty:{value:'0'},type:{value:'commercial'},fuel:{value:'gas'}};
  const asStorage=map=>({getItem:key=>map.get(key)||null,setItem:(key,value)=>map.set(key,value),removeItem:key=>map.delete(key)});
  const f={element,elements,session,local,views,calls,redirects,reads,messages:[],writes:[],reply:()=>({data:ready()}),appliances:[]};
- const context={URL,URLSearchParams,Intl,Date,Number,Array,Object,Error,JSON,console,
+ const context={window:{},URL,URLSearchParams,Intl,Date,Number,Array,Object,Error,JSON,console,
   $:element,make:(tag,text)=>({tag,textContent:text}),adminMode:false,isOperator:false,validInvite:false,recoveryLink:false,
   initialHash:new URLSearchParams(hash),verifiedUserId:'user-a',viewRevision:1,busy:false,currentProperties:[{id:'p1'}],
   applianceKinds:{gas:'Gas boiler',lpg:'LPG boiler',oil:'Oil boiler',cylinder:'Unvented cylinder'},role:()=>f.role||'manager',refreshEstimateLinks(){},refreshPropertyTotal(){},customerView:view=>views.push(view),
@@ -54,7 +54,7 @@ test('finished property and appliance setup opens the review with the exact serv
 test('disabled checkout still opens an honest review after property completion, with no payment action',async()=>{
  const f=fixture();f.reply=()=>({data:{...ready(),enabled:false,eligible:false,reasons:['checkout_not_enabled']}});
  assert.equal(await f.api.continueMembershipCheckout({onlyIfReady:true}),true);assert.deepEqual(f.views,['home']);
- assert.match(f.element('#billing-message').textContent,/not available yet/);assert.equal(f.element('#billing-start').hidden,true);assert.equal(f.redirects.length,0);
+ assert.match(f.element('#billing-message').textContent,/currently unavailable/);assert.equal(f.element('#billing-start').hidden,true);assert.equal(f.redirects.length,0);
 });
 
 test('unfinished portfolio remains in property setup and preserves the first calculator quantities',async()=>{
