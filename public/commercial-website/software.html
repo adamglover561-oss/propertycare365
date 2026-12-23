@@ -87,6 +87,12 @@ button{font-weight:720;touch-action:manipulation}
 #print-only{display:none}
 #handover:not([hidden])~#reset{margin-top:0;min-height:40px}
 #reset{background:none;border:0;padding:0;color:var(--pc-hover);text-decoration:underline;text-underline-offset:4px}
+#demo-price{width:100%;margin-top:16px}
+#demo-price:not([hidden])+#next{color:var(--pc-hover);background:white;border:0;text-decoration:underline;margin:6px 0 0;padding:5px;min-height:44px}
+#quote-actions{display:flex;gap:4px 18px;align-items:center;flex-wrap:wrap;border-top:1px solid #c5dcd6;margin-top:14px;padding-top:7px}
+#quote-actions a,#quote-actions button{font-size:.91rem;line-height:1.45;font-weight:700;display:inline-flex;align-items:center;min-height:44px;color:var(--pc-hover);background:none;border:0;text-decoration:underline;text-underline-offset:3px;padding:4px 0}
+#cost textarea{width:100%;padding:8px;min-height:118px;font:inherit;font-size:1rem;color:var(--pc-navy);border:1px solid #98b7b2;border-radius:8px;resize:vertical;margin-top:8px}
+#quote-status:empty{display:none}
 #price{background:white;border:1px solid var(--pc-line);border-radius:23px;display:grid;grid-template-columns:1fr 1fr;gap:40px;padding:clamp(20px,4vw,42px);align-items:start}
 #price h2{margin:.75rem 0 1rem}
 #price .guide{margin-bottom:1.3rem;max-width:40ch}
@@ -125,7 +131,7 @@ footer a{color:#e1f4f0;padding:11px 0}
 @media(max-width:365px){main,footer .foot{width:calc(100% - 26px)}.route .btn{flex:1 1 100%}.route b{display:block}.route p{text-align:center;width:100%}.trial{padding:12px}.deck{padding:12px}.stage li:before{display:none}.step input{width:78px}.step button{min-width:43px}.step{gap:5px}.topline{gap:6px}.topline small{max-width:12ch}.pcbrand-shell{gap:5px}.pcbrand-action{padding:8px}.qrheader{flex-wrap:wrap}}
 @media print{
  body:has(#handover:not([hidden])){background:white;color:#132d3f}
- body:has(#handover:not([hidden])) :is(header,footer,.pcbrand-skip,#price,#help,.intro,.topline,.stage,#ticket,#next,#reset,#tools){display:none!important}
+ body:has(#handover:not([hidden])) :is(header,footer,.pcbrand-skip,#price,#help,.intro,.topline,.stage,#ticket,#demo-price,#next,#reset,#tools){display:none!important}
  body:has(#handover:not([hidden])) :is(main,.hero,.trial,.deck,#handover){display:block;width:100%;max-width:none;border:none;margin:0;padding:0;box-shadow:none;background:white}
  #handover #print-only{display:block;padding:0 0 16px;font-weight:700;font-size:1.15rem}
  #handover li{break-inside:avoid}
@@ -166,6 +172,7 @@ footer a{color:#e1f4f0;padding:11px 0}
 <p id="description" class="issue"></p>
 <p id="note"></p>
 </div>
+<a class="btn" id="demo-price" href="#price" hidden>Check your price</a>
 <button class="btn" type="button" id="next" disabled>Preview manager inbox</button>
 <section id="handover" aria-labelledby="handover-title" hidden>
 <p id="print-only">Coast View Lodges · Property Care 360 Commercial demo</p>
@@ -190,7 +197,7 @@ footer a{color:#e1f4f0;padding:11px 0}
 <ol class="stage" aria-label="Demo progress"><li aria-current="step">Guest</li><li>Manager</li><li>In house</li><li>Resolved</li></ol>
 </article>
 </section>
-<section id="price" aria-labelledby="cost-title">
+<section id="price" tabindex="-1" aria-labelledby="cost-title">
 <div>
 <p class="eyebrow">Essential · UK software</p>
 <h2 id="cost-title">Price your portfolio</h2>
@@ -218,13 +225,20 @@ footer a{color:#e1f4f0;padding:11px 0}
 </div>
 <p>No VAT is added. After 12 months, the subscription continues monthly with 30 days’ written notice to end it. <a href="/software-terms.html">Read the software terms</a>.</p>
 <a class="btn" id="continue" aria-disabled="true" role="link">Continue to setup</a>
-<p class="small">Sign in or create a business account, confirm your properties and review your price before paying through Stripe. No payment is taken here.</p>
+<p class="small">Confirm your email, name your properties and review the price before paying through Stripe. No payment is taken here.</p>
+<div id="quote-actions" hidden>
+<button type="button" id="copy-quote">Copy quote for a colleague</button>
+<a id="ask-setup">Email Adam about setup</a>
+</div>
+<p id="quote-status" role="status"></p>
+<textarea id="manual-quote" aria-label="Quote to copy" readonly hidden></textarea>
 </div>
 </section>
 <section id="help" aria-labelledby="questions">
 <div><p class="eyebrow">Before you start</p><h2 id="questions">Using the software</h2>
 <p class="side">Need someone to attend in Cornwall? <a href="/pricing.html">Compare local maintenance plans</a>.<br>For software questions, <a href="mailto:adamglover561@gmail.com?subject=UK%20software%20enquiry">email us</a>.</p></div>
 <div>
+<details><summary>Do I have to type every property name?</summary><p>No. For numbered units, enter a name such as Lodge and choose “Fill numbered names” to create Lodge 1, Lodge 2 and so on. For individual names, paste a list with one name per line. Check the names before saving and keep guest details out of the list.</p></details>
 <details><summary>How do I get my site QR code?</summary><p>Once your subscription is active, open Guest reports &amp; QR codes. Choose the properties to include and give each a public name. Print one poster for the whole site or choose a unit to prefill its name. Guests can correct the location before sending. Anyone with the code can see your list of public names, so leave out private details.</p></details>
 <details><summary>Do guests or staff need an account?</summary><p>No. They scan the code on their phone, check the location and describe the issue. They can also add a photo. Only your business manager needs dashboard access to handle reports.</p></details>
 <details><summary>What can I hand over at changeover?</summary><p>Your manager can search open reports by unit or reference and see urgent issues first. Print the list for the team, save it as a PDF using your browser’s print menu or download a CSV for a spreadsheet. Mark a repair resolved when the work is done to take it off the list.</p></details>
@@ -327,7 +341,8 @@ footer a{color:#e1f4f0;padding:11px 0}
     get('status').textContent = status;
     get('note').textContent = note;
     get('next').textContent = action;
-    get(n === 0 ? 'unit' : 'next').focus({preventScroll:true});
+    get('demo-price').hidden = n !== 3;
+    get(n === 0 ? 'unit' : n === 3 ? 'demo-price' : 'next').focus({preventScroll:true});
     const panel = get('demo').getBoundingClientRect();
     if (panel.top < 0 || panel.bottom > window.innerHeight) get('demo').scrollIntoView({block:'start',behavior:'instant'});
   }
@@ -341,15 +356,41 @@ footer a{color:#e1f4f0;padding:11px 0}
   const money = pence => '£' + (pence / 100).toFixed(2);
   const monthly = n => n <= 5 ? 1499 : n <= 15 ? 2499 :
     2900 + Math.max(0,Math.min(n,50)-25)*80 + Math.max(0,n-50)*60;
+  let quoteRevision = 0;
+  get('copy-quote').addEventListener('click', async () => {
+    const box = get('manual-quote');
+    if (!box.value || get('quote-actions').hidden) return;
+    const rev = quoteRevision;
+    try {
+      await navigator.clipboard.writeText(box.value);
+      if (rev !== quoteRevision) return;
+      box.hidden = true;
+      get('quote-status').textContent = 'Quote and demo link copied.';
+    } catch {
+      if (rev !== quoteRevision) return;
+      get('quote-status').textContent = 'Select and copy the quote below.';
+      box.hidden = false;
+      box.focus();
+      box.select();
+    }
+  });
   function recalculate() {
     const raw = units.value.trim();
     const n = /^[1-9][0-9]?$|^100$/.test(raw) ? Number(raw) : 0;
     const cta = get('continue');
+    ++quoteRevision;
+    get('quote-actions').hidden = !n;
+    get('quote-status').textContent = '';
+    get('manual-quote').hidden = true;
+    get('manual-quote').value = '';
+    get('ask-setup').removeAttribute('href');
+    const label = n + (n === 1 ? ' property' : ' properties');
+    get('demo-price').textContent = n ? 'See price for ' + label : 'Check your price';
     units.setAttribute('aria-invalid', String(!n));
     get('unit-error').hidden = !!n;
     get('minus').disabled = n <= 1;
     get('plus').disabled = !n || n >= 100;
-    get('portfolio').textContent = n ? n + (n === 1 ? ' property' : ' properties') : 'Your total';
+    get('portfolio').textContent = n ? label : 'Your total';
     get('monthly').textContent = n ? money(monthly(n)) : '—';
     get('period').hidden = !n;
     get('initial').textContent = n ? money(monthly(n)*12) + ' over the first 12 months' : 'Check your property count';
@@ -361,9 +402,22 @@ footer a{color:#e1f4f0;padding:11px 0}
     const target = new URL('https://propertycare360-commercial.onrender.com/?customer=1&software=1');
     target.searchParams.set('units',String(n));
     target.searchParams.set('checkout','1');
-    const quote = {v:1, plan:'essential', rows:Array.from({length:n},()=>[0,0,0,0]),
-      calls:0, service:false, grouped:false, review:false};
-    target.hash = new URLSearchParams({estimate:JSON.stringify(quote)}).toString();
+    // The UK portal takes the unit count directly. Do not attach Cornwall estimate rows.
+    const base = 'https://commercial.propertycare360.co.uk/software.html?units=' + n;
+    const price = money(monthly(n)) + ' a month for ' + label;
+    get('manual-quote').value = [
+      'Property Care 360 Commercial | UK fault reporting',
+      price + ' (' + money(monthly(n)*12) + ' for the first 12 months). No VAT added.',
+      'Initial 12-month term, then monthly. Give 30 days’ written notice to end at the end of the initial term or later.',
+      'Guests and staff scan a QR code to report issues. Your team manages repairs. Software only. No visits or emergency monitoring.',
+      'Try the demo: ' + base + '#demo',
+      'Review the price: ' + base + '#price',
+      'Terms: https://commercial.propertycare360.co.uk/software-terms.html'
+    ].join('\n');
+    get('ask-setup').href = 'mailto:adamglover561@gmail.com?subject=' +
+      encodeURIComponent('Property Care 360 Commercial setup – ' + label) +
+      '&body=' + encodeURIComponent('Hi Adam,\n\nI’m looking at the UK software plan at ' + price +
+        '. Could you help me get started?\n\nBusiness name: \nMy question: ');
     globalThis.pc360Campaign?.decorate(target);
     cta.href = target.href;
     cta.removeAttribute('aria-disabled');
