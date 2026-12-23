@@ -793,7 +793,12 @@ function ukEntrySummary(){
  $('#incoming-estimate-details').textContent=ukCount+(ukCount===1?' unit · ':' units · ')+ukPrice(ukCount);
  $('#incoming-estimate-review').textContent='For UK businesses. Confirm your email, set up the unit list and review before paying.';
  $('#clear-incoming-estimate').hidden=true;
- $('#customer-registration p').textContent='Use at least 12 characters. Confirm your email, then sign in to set up your business.';$('#customer-registration small a').href=ukSite+'software-terms.html#data';
+ $('#customer-registration p').textContent='Use at least 12 characters. Confirm your email, then sign in to set up your business.';
+ // Keep the quote when a visitor checks the privacy notice before registering.
+ const notice=new URL('software-terms.html#data',ukSite);
+ notice.searchParams.set('units',String(ukCount));
+ globalThis.pc360Campaign?.decorate(notice);
+ $('#customer-registration small a').href=notice.href;
  refreshEstimateLinks();
 }
 function ukChoose(){
