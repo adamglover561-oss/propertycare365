@@ -86,6 +86,16 @@ section,.pc360-panel,.pc360-kpi,.pc360-property-card{box-shadow:0 8px 28px rgba(
 .ops-area .job-toolbar button{flex:1 1 72px;width:auto;padding:7px 3px;font-size:14px}
 @media(max-width:540px){.ops-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.ops-box{padding:10px}.ops-area .ops-week button{font-size:14px}}
 #ops-print{display:none}
+#pc360-shift-paper{display:none}
+@media print{
+ body:has(#pc360-shift-paper)>:not(#pc360-shift-paper),body:has(#pc360-shift-paper) .pc360-guest-panel::backdrop{display:none!important}
+ body:has(#pc360-shift-paper){background:#fff!important;margin:0!important;padding:0!important;height:auto!important;overflow:visible!important}
+ #pc360-shift-paper{display:block!important;font:11pt/1.4 system-ui,sans-serif;color:#133349;padding:5mm;overflow-wrap:anywhere}
+ #pc360-shift-paper h1{font-size:18pt;margin:8px 0;color:#133349}
+ #pc360-shift-paper small{display:block;color:#334d58;font-size:9pt}
+ #pc360-shift-paper p{margin:5px 0 8px;font-size:10pt;color:#132a36;white-space:pre-wrap}
+ #pc360-shift-paper div{break-inside:avoid;border-top:1px solid #779894;padding:12px 0}
+}
 @media print{body:has(#ops-print)>*:not(#ops-print){display:none!important}#ops-print{display:block!important;padding:12px}#ops-print .ops-line{break-inside:avoid}}
 .engineer-reports,#job-report-library{min-width:0;overflow-wrap:anywhere;scroll-margin-top:86px}
 .engineer-reports{padding:12px;border:1px solid #b8dcd6;border-radius:12px;margin:14px 0;background:#f3fbf9}
@@ -334,28 +344,162 @@ body.pc360-customer #account:has(.uk-wait)>#logout{display:inline-flex}
 `});var je,pe,Qe=q(()=>{je=(x,h,R=[])=>{let D=document.createElementNS("http://www.w3.org/2000/svg",x);return Object.keys(h).forEach(L=>{D.setAttribute(L,String(h[L]))}),R.length&&R.forEach(L=>{let M=je(...L);D.appendChild(M)}),D},pe=([x,h,R])=>je(x,h,R)});var b,O=q(()=>{b={xmlns:"http://www.w3.org/2000/svg",width:24,height:24,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":2,"stroke-linecap":"round","stroke-linejoin":"round"}});var ne,Ze=q(()=>{O();ne=["svg",b,[["path",{d:"M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"}],["circle",{cx:"12",cy:"13",r:"3"}]]]});var ie,Je=q(()=>{O();ie=["svg",b,[["path",{d:"M20 6 9 17l-5-5"}]]]});var me,Ye=q(()=>{O();me=["svg",b,[["path",{d:"m6 9 6 6 6-6"}]]]});var fe,et=q(()=>{O();fe=["svg",b,[["path",{d:"M21.801 10A10 10 0 1 1 17 3.335"}],["path",{d:"m9 11 3 3L22 4"}]]]});var xe,tt=q(()=>{O();xe=["svg",b,[["rect",{width:"8",height:"4",x:"8",y:"2",rx:"1",ry:"1"}],["path",{d:"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"}]]]});var ce,at=q(()=>{O();ce=["svg",b,[["circle",{cx:"12",cy:"12",r:"10"}],["polyline",{points:"12 6 12 12 16 14"}]]]});var he,rt=q(()=>{O();he=["svg",b,[["path",{d:"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"}],["polyline",{points:"7 10 12 15 17 10"}],["line",{x1:"12",x2:"12",y1:"15",y2:"3"}]]]});var ge,ot=q(()=>{O();ge=["svg",b,[["path",{d:"M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.75 7 5.3c-.29 1.45-1.14 2.84-2.29 3.76S3 11.1 3 12.25c0 2.22 1.8 4.05 4 4.05z"}],["path",{d:"M12.56 6.6A10.97 10.97 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.97"}]]]});var ve,ft=q(()=>{O();ve=["svg",b,[["path",{d:"M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"}]]]});var le,lt=q(()=>{O();le=["svg",b,[["path",{d:"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"}],["path",{d:"M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"}]]]});var Ce,st=q(()=>{O();Ce=["svg",b,[["rect",{width:"18",height:"18",x:"3",y:"3",rx:"2",ry:"2"}],["circle",{cx:"9",cy:"9",r:"2"}],["path",{d:"m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"}]]]});var we,ut=q(()=>{O();we=["svg",b,[["polyline",{points:"22 12 16 12 14 15 10 15 8 12 2 12"}],["path",{d:"M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"}]]]});var Se,dt=q(()=>{O();Se=["svg",b,[["path",{d:"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"}],["circle",{cx:"12",cy:"10",r:"3"}]]]});var ye,pt=q(()=>{O();ye=["svg",b,[["path",{d:"M5 12h14"}],["path",{d:"M12 5v14"}]]]});var be,nt=q(()=>{O();be=["svg",b,[["path",{d:"M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"}],["path",{d:"M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"}],["rect",{x:"6",y:"14",width:"12",height:"8",rx:"1"}]]]});var ke,it=q(()=>{O();ke=["svg",b,[["rect",{width:"5",height:"5",x:"3",y:"3",rx:"1"}],["rect",{width:"5",height:"5",x:"16",y:"3",rx:"1"}],["rect",{width:"5",height:"5",x:"3",y:"16",rx:"1"}],["path",{d:"M21 16h-3a2 2 0 0 0-2 2v3"}],["path",{d:"M21 21v.01"}],["path",{d:"M12 7v3a2 2 0 0 1-2 2H7"}],["path",{d:"M3 12h.01"}],["path",{d:"M12 3h.01"}],["path",{d:"M12 16v.01"}],["path",{d:"M16 12h1"}],["path",{d:"M21 12v.01"}],["path",{d:"M12 21v-1"}]]]});var Ae,mt=q(()=>{O();Ae=["svg",b,[["path",{d:"M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"}],["path",{d:"M21 3v5h-5"}],["path",{d:"M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"}],["path",{d:"M8 16H3v5"}]]]});var Me,xt=q(()=>{O();Me=["svg",b,[["path",{d:"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"}],["path",{d:"M3 3v5h5"}]]]});var Pe,ct=q(()=>{O();Pe=["svg",b,[["circle",{cx:"11",cy:"11",r:"8"}],["path",{d:"m21 21-4.3-4.3"}]]]});var Be,ht=q(()=>{O();Be=["svg",b,[["path",{d:"M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"}],["path",{d:"m21.854 2.147-10.94 10.939"}]]]});var De,gt=q(()=>{O();De=["svg",b,[["path",{d:"M20 7h-9"}],["path",{d:"M14 17H5"}],["circle",{cx:"17",cy:"17",r:"3"}],["circle",{cx:"7",cy:"7",r:"3"}]]]});var Le,vt=q(()=>{O();Le=["svg",b,[["circle",{cx:"18",cy:"5",r:"3"}],["circle",{cx:"6",cy:"12",r:"3"}],["circle",{cx:"18",cy:"19",r:"3"}],["line",{x1:"8.59",x2:"15.42",y1:"13.51",y2:"17.49"}],["line",{x1:"15.41",x2:"8.59",y1:"6.51",y2:"10.49"}]]]});var Te,Ct=q(()=>{O();Te=["svg",b,[["path",{d:"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"}],["path",{d:"m9 12 2 2 4-4"}]]]});var se,wt=q(()=>{O();se=["svg",b,[["path",{d:"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"}],["path",{d:"M12 9v4"}],["path",{d:"M12 17h.01"}]]]});var Re,St=q(()=>{O();Re=["svg",b,[["path",{d:"M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"}]]]});var Fe,yt=q(()=>{O();Fe=["svg",b,[["path",{d:"M18 6 6 18"}],["path",{d:"m6 6 12 12"}]]]});var bt=q(()=>{Qe();Ze();Je();Ye();et();tt();at();rt();ot();ft();lt();st();ut();dt();pt();nt();it();mt();xt();ct();ht();gt();vt();Ct();wt();St();yt();});function Pt(x,h){let R=x.querySelector(".gnotice");R&&(R.textContent=h,h&&R.scrollIntoView({block:"nearest"}))}function Bt(x,h){x.innerHTML=h,(x.closest(".gmodal")||window).scrollTo(0,0)}function qe(x){let[h,R]=Vt[x.impact];return`<div class="greport"><div class="gline"><span class="gpill ${x.state}">${Wt[x.state]}</span><small>${zt(x.created)} \xB7 ${V(x.ref)}</small></div>
  <h3>${V(x.unit)}</h3><small>${V(x.site)}</small>
  <div class="gtype ${x.impact}">${z(R)} ${h}${x.picture?z("Camera"):""}</div><p dir="auto">${V(x.issue)}</p></div>`}var Nt,z,V,Vt,Wt,kt,zt,H,At,Mt,ue,Ee=q(()=>{We();Xe();bt();Nt={MapPin:Se,Search:Pe,Camera:ne,Check:ie,CheckCircle:fe,Clock:ce,Flame:ve,Droplets:ge,TriangleAlert:se,Wrench:Re,Inbox:we,QrCode:ke,RefreshCw:Ae,X:Fe,Clipboard:xe,Printer:be,Settings2:De,Download:he,Image:Ce,ShieldCheck:Te,RotateCcw:Me,Plus:ye,House:le,Send:Be,Share2:Le,ChevronDown:me},z=x=>pe(Nt[x],{width:20,height:20,"stroke-width":1.9,"aria-hidden":"true"}).outerHTML,V=x=>String(x??"").replace(/[&<>"']/g,h=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[h]),Vt={routine:["General repair","Wrench"],heating_hot_water:["No heat or hot water","Flame"],active_leak:["Water leak","Droplets"],safety_concern:["Safety concern","TriangleAlert"]},Wt={new:"New",internal:"In house",resolved:"Resolved",dismissed:"Dismissed",forwarded:"Sent to PC360"},kt=(x,h)=>x.name.localeCompare(h.name,"en-GB",{numeric:!0,sensitivity:"base"}),zt=x=>new Date(x).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"Europe/London"}),H=(x,h,R="soft")=>`<button type="button" class="gb ${R}" data-go="${V(x)}">${h}</button>`,At=(x,h)=>`<div class="gbrand">${ze}<b>Property Care <strong>360</strong></b><span>Commercial</span></div>
-<header class="gscene"><div>${Ke}</div><section><span>${z("MapPin")} ${V(x)}</span><h1>${V(h)}</h1></section></header>`,Mt=()=>'<p class="gnotice" role="alert"></p>',ue=x=>x&&/^[a-z0-9+/]+=*$/i.test(x)?`<img class="gphoto" alt="Photo attached to the report" src="data:image/jpeg;base64,${x}">`:""});function Xt(x){let h=(0,Dt.default)(0,"M");h.addData(x),h.make();let R=h.getModuleCount(),D=16,L=document.createElement("canvas");L.height=L.width=(R+8)*D;let M=L.getContext("2d");M.fillStyle="white",M.fillRect(0,0,L.width,L.height),M.fillStyle="#102f41";for(let I=0;I<R;I++)for(let _=0;_<R;_++)h.isDark(I,_)&&M.fillRect((_+4)*D,(I+4)*D,D,D);return L}function Lt(x,{rpc:h,properties:R,name:D,base:L,onExit:M,onPreview:I,onJob:_,software:ukOnly=false}){let j=[...R].sort(kt),$="open",J=0,X=0,Y=!1,K=!1,ee="",te,E=t=>j.find(v=>v.id===t)?.name,F=t=>x.querySelector(t),c=t=>[...x.querySelectorAll(t)],g=t=>Pt(x,t);function p(t,v,C,y=""){if(X++,clearInterval(te),K)return;let S=["open","history","codes"];Bt(x,At(D,t)+`<nav class="gtabs">${S.map((B,T)=>H(B,[z("Inbox")+"Inbox","History",z("QrCode")+"QR codes"][T],B===y?"active":"plain")).join("")}</nav>${Mt()}${v}${M?H("exit","Back to Commercial","plain"):""}`),x.onclick=B=>{let T=B.target.closest("[data-go]");if(!T)return;let G=T.dataset.go;if(G==="exit"){M();return}if(!Y){if(S.includes(G))return J=0,$=G,o();m(()=>C(G))}}}async function m(t){if(!(K||Y)){Y=!0,x.setAttribute("aria-busy","true"),g("");try{await t()}catch(v){if(!K&&v.code==="42501"){p("Access unavailable","<p>Sign in again with a verified manager account.</p>",()=>{});return}K||g(Kt[v.message]||(v.code==="23505"?"Choose unique location and site names.":"Couldn\u2019t confirm that change. Check your connection, then refresh and try again."))}finally{Y=!1,x.removeAttribute("aria-busy")}}}function o(){m(()=>$==="codes"?e():n())}async function n(t=!1){let v=await h("inbox",{open:$==="open",offset:J});if(K)return;let C=JSON.stringify([v,J,$]);if(t&&ee===C)return;ee=C;let y=(x.closest(".gmodal")||document.scrollingElement).scrollTop;p("Guest reports",`<div class="gline"><h2>${$==="open"?"Needs attention":"Past reports"}</h2>${H("reload",z("RefreshCw")+"Refresh","plain")}</div>
+<header class="gscene"><div>${Ke}</div><section><span>${z("MapPin")} ${V(x)}</span><h1>${V(h)}</h1></section></header>`,Mt=()=>'<p class="gnotice" role="alert"></p>',ue=x=>x&&/^[a-z0-9+/]+=*$/i.test(x)?`<img class="gphoto" alt="Photo attached to the report" src="data:image/jpeg;base64,${x}">`:""});function Xt(x){let h=(0,Dt.default)(0,"M");h.addData(x),h.make();let R=h.getModuleCount(),D=16,L=document.createElement("canvas");L.height=L.width=(R+8)*D;let M=L.getContext("2d");M.fillStyle="white",M.fillRect(0,0,L.width,L.height),M.fillStyle="#102f41";for(let I=0;I<R;I++)for(let _=0;_<R;_++)h.isDark(I,_)&&M.fillRect((_+4)*D,(I+4)*D,D,D);return L}function Lt(x,{rpc:h,properties:R,name:D,base:L,onExit:M,onPreview:I,onJob:_,software:ukOnly=false,reportsOnly=false}){let j=[...R].sort(kt),$="open",J=0,X=0,Y=!1,K=!1,ee="",te,E=t=>j.find(v=>v.id===t)?.name,F=t=>x.querySelector(t),c=t=>[...x.querySelectorAll(t)],g=t=>Pt(x,t);function p(t,v,C,y=""){if(X++,clearInterval(te),K)return;let S=reportsOnly?["open","history"]:["open","history","codes"];Bt(x,At(D,t)+`<nav class="gtabs">${S.map((B,T)=>H(B,[z("Inbox")+"Inbox","History",z("QrCode")+"QR codes"][T],B===y?"active":"plain")).join("")}</nav>${Mt()}${v}${M?H("exit","Back to Commercial","plain"):""}`),x.onclick=B=>{let T=B.target.closest("[data-go]");if(!T)return;let G=T.dataset.go;if(G==="exit"){M();return}if(!Y){if(S.includes(G))return J=0,$=G,o();m(()=>C(G))}}}async function m(t){if(!(K||Y)){Y=!0,x.setAttribute("aria-busy","true"),g("");try{await t()}catch(v){if(!K&&v.code==="42501"){p("Access unavailable","<p>Sign in again with a verified manager account.</p>",()=>{});return}K||g(Kt[v.message]||(v.code==="23505"?"Choose unique location and site names.":"Couldn\u2019t confirm that change. Check your connection, then refresh and try again."))}finally{Y=!1,x.removeAttribute("aria-busy")}}}function o(){m(()=>$==="codes"?e():n())}
+const shiftTime=new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/London'});
+const urgent=r=>r.impact!=='routine';
+const shiftStamp=value=>shiftTime.format(new Date(value));
+function shiftAge(r){
+ const minutes=Math.max(0,Math.floor((Date.now()-Date.parse(r.created))/60000));
+ return minutes<1?'Just now':minutes<60?minutes+' min ago':minutes<1440?Math.floor(minutes/60)+' hr ago':Math.floor(minutes/1440)+'d ago';
+}
+function saveList(rows,open){
+ function safe(value){
+  const field=String(value??'').replace(/[\u0000-\u001f\u007f-\u009f]/g,' ').replace(/"/g,'""');
+  return '"'+(/^[\s\p{Cf}]*[=+\-@＝＋－＠]/u.test(field)?"'":"")+field+'"';
+ }
+ const sheet=[['Site','Unit','Reference','Reported (UK)','Priority','Issue type','Status','Description'],
+ ...rows.map(r=>[r.site,r.unit,r.ref,shiftStamp(r.created),urgent(r)?'Urgent':'Routine',Vt[r.impact][0],Wt[r.state],r.issue])];
+ const link=document.createElement('a');
+ link.href=URL.createObjectURL(new Blob(['\ufeff',sheet.map(line=>line.map(safe).join(',')).join('\r\n')+'\r\n'],{type:'text/csv;charset=utf-8'}));
+ link.download='PC360-'+(open?'changeover':'history')+'-'+new Date().toISOString().slice(0,10)+'.csv';
+ document.body.append(link);link.click();link.remove();
+ setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+}
+function printList(rows,open,when,total){
+ const doc=document.createElement('div');
+ doc.id='pc360-shift-paper';
+ doc.innerHTML=`<small>PROPERTY CARE 360 &nbsp; / &nbsp; COMMERCIAL</small>
+ <h1>${V(D)} · ${open?'Changeover list':'Report history'}</h1>
+ <p>${V(when)} UK time · ${rows.length} of ${total} ${open?'open':'past'} reports · ${rows.filter(urgent).length} urgent</p>
+ ${rows.map(r=>`<div><b>${urgent(r)?'URGENT · ':''}${V(r.unit)} · ${V(r.site)}</b>
+ <small>${V(r.ref)} · ${V(shiftStamp(r.created))} · ${Wt[r.state]}</small>
+ <p><strong>${Vt[r.impact][0]}</strong> &nbsp; ${V(r.issue)}</p>
+ ${open?'<small>Assigned to ________________________ &nbsp; Completed at _______________</small>':''}</div>`).join('')}`;
+ document.getElementById(doc.id)?.remove();
+ const clear=()=>{doc.remove();window.removeEventListener('afterprint',clear)};
+ document.body.append(doc);window.addEventListener('afterprint',clear);
+ try{window.print()}catch(err){clear();throw err}
+}
+async function shiftInbox(auto=false,limit=500){
+ const open=$==='open', host=x.closest('.gmodal')||document.scrollingElement;
+ const raw=[], seen=new Set();
+ let more=true,changed=false;
+ for(let offset=0;offset<limit&&more;offset+=50){
+  const chunk=await h('inbox',{open,offset});
+  if(K)return;
+  for(const row of chunk){
+   if(seen.has(row.id)){changed=true;continue}
+   raw.push(row);seen.add(row.id);
+  }
+  more=chunk.length===50;
+ }
+ const prior=F('#g-shift-search');
+ const stamp=shiftStamp(Date.now());
+ const signature=JSON.stringify([raw,more,changed,open]);
+ if(auto&&ee===signature&&prior){
+  F('#g-asof').textContent=stamp;
+  return;
+ }
+ const restore=prior?.dataset.tab===$;
+ const scroll=restore?host.scrollTop:0;
+ const focus=restore&&prior.matches(':focus'),caret=focus?prior.selectionStart:0;
+ let term=restore?prior.value:'',mode=restore?F('.g-modes [aria-pressed=true]')?.dataset.go||'all':'all',shown=restore?Math.max(40,c('#g-results .grow').length):40;
+ ee=signature;
+ raw.sort((u,v)=>(open?(urgent(v)-urgent(u))||(Date.parse(u.created)-Date.parse(v.created)):Date.parse(v.created)-Date.parse(u.created))||String(u.ref).localeCompare(String(v.ref)));
+ const filters=open?[['all','All',()=>true],['urgent','Urgent',urgent],['new','New',r=>r.state==='new'],['internal','In house',r=>r.state==='internal']]:[['all','All',()=>true],['resolved','Resolved',r=>r.state==='resolved'],['dismissed','Dismissed',r=>r.state==='dismissed']];
+ let matches=[];
+ function draw(){
+  const needle=F('#g-shift-search').value.toLowerCase().trim();
+  const test=filters.find(([key])=>key===mode)[2];
+  matches=raw.filter(r=>test(r)&&(!needle||[r.unit,r.site,r.ref,r.issue,Vt[r.impact][0]].some(part=>String(part).toLowerCase().includes(needle))));
+  for(const btn of c('.g-modes button'))btn.setAttribute('aria-pressed',String(btn.dataset.go===mode));
+  F('#g-tally').textContent=matches.length+' of '+raw.length+(more?' loaded':'')+(open?' open':' past');
+  F('#g-results').innerHTML=matches.slice(0,shown).map((r,k)=>H('row'+k,`<div class="g-when">${urgent(r)?'Urgent':'Routine'} · ${shiftAge(r)}</div>`+qe(r),urgent(r)?'grow g-priority':'grow')).join('')||
+   (raw.length?`<div class="gpanel">No matches.${H('clear','Clear filters')}</div>`:`<div class="gpanel">${open?'No open reports.':'No past reports.'}${open&&!reportsOnly?H('codes','Manage QR codes'):''}</div>`);
+  F('[data-go=more]').hidden=matches.length<=shown;
+  F('.g-export').hidden=!matches.length||more||changed;
+ }
+ function act(key){
+  if(key==='reload')return shiftInbox(false,limit);
+  if(key==='load')return shiftInbox(false,Math.min(100050,limit+500));
+  if(key.startsWith('row'))return a(matches[Number(key.slice(3))]);
+  if(key==='csv'||key==='print'){
+   if(!matches.length||more||changed)return;
+   return key==='csv'?saveList(matches,open):printList(matches,open,F('#g-asof').textContent,raw.length);
+  }
+  if(key==='more')shown+=40;
+  else{
+   shown=40;
+   if(key==='clear'){F('#g-shift-search').value='';mode='all'}
+   else if(filters.some(([name])=>name===key))mode=key;
+  }
+  draw();
+ }
+ p(open?'Changeover list':'Report history',`<div class="g-shift">
+ <div class="gline"><b id="g-tally" role="status"></b>${H('reload',z('RefreshCw')+'Refresh','plain')}</div>
+ <small>${open?'Urgent first, then oldest.':'Newest first.'} <span id="g-asof">${stamp}</span> UK time</small>
+ ${changed?'<p role="alert">Reports changed while loading. Refresh before exporting.</p>':more?'<p role="alert">Partial list. Load all reports to check priority and export.</p>'+(limit<100050?H('load','Load more reports'):'Please contact support.') :''}
+ <div class="g-modes">${filters.map(([key,name,predicate])=>H(key,`${name}<strong>${raw.filter(predicate).length}</strong>`)).join('')}</div>
+ <div class="gfind">${z('Search')}<input type="search" id="g-shift-search" data-tab="${$}" maxlength="120" autocomplete="off" aria-label="Search reports by site, unit, reference or keyword" placeholder="Unit, site, ref or keyword" value="${V(term)}"></div>
+ <div class="g-export">${H('print',z('Printer')+'Print / PDF')}${H('csv',z('Download')+'CSV')}<small>Includes all matching reports. Keep guest details private.</small></div>
+ <div id="g-results"></div>${H('more','Show more matches')}
+ <small>${open&&!more&&limit===500?'Checks for updates every 15 seconds. ':''}Your team arranges all repairs.</small></div>`,act,$);
+ F('#g-shift-search').oninput=()=>{shown=40;draw()};
+ draw();
+ if(focus){const input=F('#g-shift-search');input.focus({preventScroll:true});input.setSelectionRange(caret,caret)}
+ if(restore)host.scrollTop=scroll;
+ if(open&&!more&&limit===500)te=setInterval(()=>{if(!document.hidden&&!Y)m(()=>shiftInbox(true))},15000);
+}
+
+
+async function n(t=!1){if(ukOnly)return shiftInbox(t);let v=await h("inbox",{open:$==="open",offset:J});if(K)return;let C=JSON.stringify([v,J,$]);if(t&&ee===C)return;ee=C;let y=(x.closest(".gmodal")||document.scrollingElement).scrollTop;p("Guest reports",`<div class="gline"><h2>${$==="open"?"Needs attention":"Past reports"}</h2>${H("reload",z("RefreshCw")+"Refresh","plain")}</div>
    ${v.map((S,B)=>H("row"+B,qe(S),"grow")).join("")||`<section class="gpanel gempty">${z("Inbox")}<h3>${J?"No more reports":$==="open"?"You\u2019re all caught up":"No past reports"}</h3><p>${$==="open"?"When guests use a site code, their reports appear here first.":"Reports moved to History appear here."}</p>${$==="open"?H("codes","Manage QR codes"):""}</section>`}
    <div class="gline">${J?H("prev","Previous"):""}${v.length===50?H("next","Next 50"):""}</div>
    <small>${$==="open"?"Updates every 15 seconds while this inbox is open. ":""}${ukOnly?"Your team arranges all repairs.":"Only a manager can send a guest report to Property Care 360."}</small>`,S=>S.startsWith("row")?a(v[Number(S.slice(3))]):(J+=S==="next"?50:S==="prev"?-50:0,n()),$),t&&((x.closest(".gmodal")||document.scrollingElement).scrollTop=y),$==="open"&&(te=setInterval(()=>{!document.hidden&&!Y&&m(()=>n(!0))},15e3))}async function a(t,v=""){let C=v==="forwarded",y=v?`<div class="gconfirm"><h3>${C?"Send this to Property Care 360?":v==="dismissed"?"Dismiss this report?":"Mark this resolved?"}</h3>
    <p>${C?"This creates a maintenance request for "+V(E(t.property)||t.unit)+". The description and any photo will go to the Commercial team. Your usual agreement applies.":"This moves it to History without contacting an engineer."}</p>
    ${H("yes",C?"Confirm and send":v==="dismissed"?"Confirm dismissal":"Confirm resolution","primary")}${H("no","Cancel","plain")}</div>`:["new","internal"].includes(t.state)?(ukOnly?"":H("forwarded",z("Send")+"Send to Property Care 360","primary"))+(t.state==="new"?H("internal",z("House")+"Handle in house"):H("resolved",z("Check")+"Mark resolved"))+H("dismissed","Dismiss report","plain"):t.job&&_?H("job","View job","primary"):"";if(p("Report details",`<section class="gpanel">${qe(t)}<div id="gimage"></div>
-   <p>Property on file<br><b>${V(E(t.property)||"Check property before sending")}</b></p>${y}</section>${H($,"Back to reports","plain")}`,async S=>{if(S==="job")return _(t.job);if(S==="no")return a(t);if(!["internal","yes"].includes(S))return a(t,S);let B=await h(S==="yes"?v:S,{id:t.id,previous:t.state}),[T,G]={internal:["Kept in house",ukOnly?"Arrange any repairs with your team, then mark the report resolved.":"Your team can handle this or send it on later. No job has been raised."],resolved:["Marked resolved","Closed without contacting an engineer."],dismissed:["Report dismissed","Moved to History. No job has been raised."],forwarded:["Sent to PC360","A maintenance request is now in the Commercial job queue."]}[B.state];p("Guest reports",`<section class="gpanel gsuccess"><span>${z("CheckCircle")}</span><h2>${T}</h2><p>${V(t.unit)} \xB7 ${V(t.ref)}</p><p>${G}</p>${B.job&&_?H("job","View job","primary"):""}${H("open","Back to inbox")}</section>`,()=>_(B.job),"open")},$),t.picture&&!K){let S=F("#gimage"),B=X;S.textContent="Loading photo\u2026",h("photo",{id:t.id}).then(T=>{!K&&X===B&&(S.innerHTML=ue(T)||"Photo expired.")}).catch(()=>{S.textContent="Photo unavailable. Try reopening this report."})}}async function e(t){let v=await h("sites",{});if(!K){if($="codes",t&&v.find(C=>C.id===t))return i(v.find(C=>C.id===t));p("Site QR codes",`<div class="gpanel"><h2>One code per site</h2><p>Print the same code for every caravan or cottage at that site. Choose the names guests can see.</p>
+   <p>Property on file<br><b>${V(E(t.property)||"Check property before sending")}</b></p>${y}</section>${H($,"Back to reports","plain")}`,async S=>{if(S==="job")return _(t.job);if(S==="no")return a(t);if(!["internal","yes"].includes(S))return a(t,S);let B=await h(S==="yes"?v:S,{id:t.id,previous:t.state}),[T,G]={internal:["Kept in house",ukOnly?"Arrange any repairs with your team, then mark the report resolved.":"Your team can handle this or send it on later. No job has been raised."],resolved:["Marked resolved","Closed without contacting an engineer."],dismissed:["Report dismissed","Moved to History. No job has been raised."],forwarded:["Sent to PC360","A maintenance request is now in the Commercial job queue."]}[B.state];p("Guest reports",`<section class="gpanel gsuccess"><span>${z("CheckCircle")}</span><h2>${T}</h2><p>${V(t.unit)} \xB7 ${V(t.ref)}</p><p>${G}</p>${B.job&&_?H("job","View job","primary"):""}${H("open","Back to inbox")}</section>`,()=>_(B.job),"open")},$),t.picture&&!K){let S=F("#gimage"),B=X;S.textContent="Loading photo\u2026",h("photo",{id:t.id}).then(T=>{!K&&X===B&&(S.innerHTML=ue(T)||"Photo expired.")}).catch(()=>{S.textContent="Photo unavailable. Try reopening this report."})}}async function e(t){let v=await h("sites",{});if(!K){if($="codes",t&&v.find(C=>C.id===t))return i(v.find(C=>C.id===t));p("Site QR codes",`<div class="gpanel">${ukOnly?"<h2>Site and unit posters</h2><p>Create a site code first. Open it to print a shared poster or choose a unit to prefill its location.</p>":"<h2>One code per site</h2><p>Print the same code for every caravan or cottage at that site. Choose the names guests can see.</p>"}
    ${v.map((C,y)=>H("code"+y,`${z("QrCode")}<span>${V(C.name)}<small>${C.units.length} locations \xB7 ${C.ready===!1?"Needs attention":C.active?"Active":"Paused"}</small></span>`,"glink")).join("")}
-   ${H("create",z("Plus")+"New site code","primary")}</div>`,C=>C==="create"?f():i(v[+C.slice(4)]),"codes")}}function i(t,v=!1){let C=I&&(t.name!=="Porth Bay Holiday Park"||t.version!==1||t.token!=="trial"),y=L+"#"+t.token,S=Xt(y),B=S.toDataURL();p("Site QR code",`<section class="gpanel">
-   <p>${t.ready===!1?"Alerts unavailable. Edit and save this site to receive alerts and enable guest reporting.":t.mine===!1?"Alerts go to the manager who last saved this code.":"Alerts go to your verified account email."}</p><div class="gposter"><b>Property Care 360</b><h2>${V(t.name)}</h2>${C?"<p>Custom demo codes work in this tab. Use \u201CTry as a guest\u201D below.</p>":'<img src="'+B+'" alt="Site reporting QR code">'}
-   <h3>${t.active?C?"Report an issue":"Scan to report an issue":"Code paused"}</h3><p>Choose your location and tell your host what\u2019s wrong. No app needed.</p>
-   <small>For urgent help, contact your host directly.</small>${I?"<p>Private demo only</p>":""}</div>
+   ${H("create",z("Plus")+"New site code","primary")}</div>`,C=>C==="create"?f():i(v[+C.slice(4)]),"codes")}}function i(t,v=!1){let C=I&&(t.name!=="Porth Bay Holiday Park"||t.version!==1||t.token!=="trial"),siteURL=L+"#"+t.token,y=siteURL,S=Xt(y),B=S.toDataURL(),unitName="";
+ const chooseUnit=ukOnly&&!I&&!v&&t.active&&t.ready!==false&&t.units.length>0;
+ const options=chooseUnit?[...t.units].sort((a,b)=>a.name.localeCompare(b.name,"en-GB",{numeric:true})):[]; 
+ const publicUnitKey=name=>btoa(String.fromCharCode(...new TextEncoder().encode(name))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+ p("Site QR code",`<section class="gpanel">
+   <p>${t.ready===!1?"Alerts unavailable. Edit and save this site to receive alerts and enable guest reporting.":t.mine===!1?"Alerts go to the manager who last saved this code.":"Alerts go to your verified account email."}</p>
+   ${chooseUnit?`<label for="g-poster-unit">Poster and guest link</label>
+   <select id="g-poster-unit"><option value="">Whole site · guests choose</option>
+   ${options.map((unit,index)=>`<option value="${index}">${V(unit.name)}</option>`).join("")}</select>
+   <small>Choose a unit to fill in its name for guests. They can change it. Reprint the poster if you rename or move a unit.</small>`:""}
+   <div class="gposter"><b>Property Care 360</b><h2>${V(t.name)}</h2><div id="g-poster-name" hidden></div>${C?"<p>Custom demo codes work in this tab. Use \u201CTry as a guest\u201D below.</p>":'<img src="'+B+'" alt="Site reporting QR code">'}
+   <h3>${t.active?C?"Report an issue":"Scan to report an issue":"Code paused"}</h3><p id="g-poster-action">Choose your location and tell your host what’s wrong. No app needed.</p>
+   <small>If anyone is in immediate danger, call 999. For urgent help, contact your host directly.</small>
+   <div class="g-urgent">Host phone <span></span></div>${I?"<p>Private demo only</p>":""}</div>
    ${v?`<div class="gconfirm"><b>Replace this code?</b><p>All printed copies will stop working immediately. You\u2019ll need to print new ones.</p>${H("rotate","Replace code","primary")}${H("cancel","Cancel")}</div>`:`${t.active?`${I?H("preview","Try as a guest","primary"):""}${C?"":`<div class="gline">${H("copy",z("Clipboard")+"Copy link")}${H("share",z("Share2")+"Save QR")}</div>${H("print",z("Printer")+"Print poster","plain")}<input readonly aria-label="Guest link" value="${V(y)}">`}`:""}
-     ${H("edit",z("Settings2")+"Edit "+t.units.length+" locations")}${H(t.active?"pause":"resume",t.active?"Pause code":"Resume code")}${H("change","Replace code","plain")}`}</section>`,async T=>{if(T==="preview")return I(t.token);if(T==="edit")return f(t);if(T==="print")return window.print();if(T==="copy"){try{await navigator.clipboard.writeText(y),F("[data-go=copy]").textContent="Copied"}catch{F("input").select(),g("Press and hold the selected link to copy it.")}return}if(T==="share"){let G=new File([await new Promise(W=>S.toBlob(W))],"PC360-Guest-QR.png",{type:"image/png"});if(navigator.canShare?.({files:[G]}))try{await navigator.share({files:[G]})}catch(W){if(W.name!=="AbortError")throw W}else{let W=document.createElement("a");W.href=B,W.download=G.name,W.click()}return}if(T==="change"||T==="cancel")return i(t,T==="change");await h(T,{id:t.id,version:t.version}),await e(t.id)},"codes")}function f(t){let v=new Map(t?.units.map(y=>[y.property,y.name]));p("Choose locations",`<form class="gpanel"><label for="gsite">Site name shown to guests</label><input id="gsite" required minlength="2" maxlength="65" placeholder="Example Holiday Park" value="${V(t?.name)}">
+     ${H("edit",z("Settings2")+"Edit "+t.units.length+" locations")}${H(t.active?"pause":"resume",ukOnly?(t.active?"Pause all codes for this site":"Resume all codes for this site"):(t.active?"Pause code":"Resume code"))}${H("change",ukOnly?"Replace all codes for this site":"Replace code","plain")}`}</section>`,async T=>{if(T==="preview")return I(t.token);if(T==="edit")return f(t);if(T==="print")return window.print();if(T==="copy"){try{await navigator.clipboard.writeText(y),F("[data-go=copy]").textContent="Copied"}catch{F("input").select(),g("Press and hold the selected link to copy it.")}return}if(T==="share"){let G=new File([await new Promise(W=>S.toBlob(W))],unitName?"PC360-"+unitName.replace(/[^\p{L}\p{N}_-]+/gu,"-")+"-QR.png":"PC360-Guest-QR.png",{type:"image/png"});if(navigator.canShare?.({files:[G]}))try{await navigator.share({files:[G]})}catch(W){if(W.name!=="AbortError")throw W}else{let W=document.createElement("a");W.href=B,W.download=G.name,W.click()}return}if(T==="change"||T==="cancel")return i(t,T==="change");await h(T,{id:t.id,version:t.version}),await e(t.id)},"codes");
+ if(chooseUnit)F("#g-poster-unit").onchange=event=>{
+   const selected=event.target.value;
+   unitName=selected===""?"":options[Number(selected)].name;
+   y=siteURL+(unitName?"~"+publicUnitKey(unitName):"");
+   S=Xt(y);B=S.toDataURL();
+   const title=F("#g-poster-name"),image=F(".gposter img");
+   title.textContent=unitName;title.hidden=!unitName;
+   image.src=B;image.alt=unitName?"Reporting QR code for "+unitName:"Site reporting QR code";
+   F("#g-poster-action").textContent=(unitName?"Check":"Choose")+" your location and tell your host what’s wrong. No app needed.";
+   F("input[readonly]").value=y;
+   F("[data-go=copy]").innerHTML=z("Clipboard")+"Copy link";
+ };
+}function f(t){let v=new Map(t?.units.map(y=>[y.property,y.name]));p("Choose locations",`<form class="gpanel"><label for="gsite">Site name shown to guests</label><input id="gsite" required minlength="2" maxlength="65" placeholder="Example Holiday Park" value="${V(t?.name)}">
   <p>${ukOnly?"Choose Use unit names to fill the visible list. Check each name and untick any other sites.":"Tick each property to include it. Give it a short public name."} Anyone with the link can see these names. Leave out addresses, people and door codes.</p>
   <div class="gline">${H("auto",ukOnly?"Use unit names":"Select numbered caravans")}${H("clear","Clear","plain")}</div>
   <input id="gfilter" placeholder="Find a property" type="search" aria-label="Find a property">
   <div class="gprops">${j.map((y,S)=>`<div data-n="${S}"><label><input type="checkbox" ${v.has(y.id)?"checked":""}>${V(y.name)}</label>
-   <input type="text" aria-label="Guest name for ${V(y.name)}" value="${V(v.get(y.id))}" placeholder="Guest name, e.g. Caravan 7" maxlength="55" required ${v.has(y.id)?"":"disabled"}></div>`).join("")||"Add properties in Commercial first."}</div>
+   <input type="text" aria-label="Public unit name for ${V(y.name)}" value="${V(v.get(y.id))}" placeholder="Public name, e.g. Caravan 7" maxlength="55" required ${v.has(y.id)?"":"disabled"}></div>`).join("")||"Add properties in Commercial first."}</div>
   <small>Please check every selected location, including any hidden by the search.</small>
   <label class="gcheck"><input type="checkbox" required> I\u2019ve checked the public names. Saving sends new guest alerts to my verified email, replacing any previous recipient for this code.</label>
-  <button type="submit" class="gb primary">Save site code</button></form>`,y=>{if(["auto","clear"].includes(y)){for(let S of c("[data-n]")){if(y==="auto"&&S.hidden)continue;let[B,T]=S.querySelectorAll("input"),G=j[S.dataset.n].name.trim().match(/^(?:caravan\s*(?:no\.?\s*|#)?\s*)?([0-9]{1,4}[a-z]?)$/i);y==="clear"?B.checked=!1:ukOnly?(B.checked=!0,T.value||(T.value=j[S.dataset.n].name.trim().slice(0,55))):G&&(B.checked=!0,T.value||(T.value="Caravan "+G[1])),T.disabled=!B.checked}C()}},"codes");let C=()=>{F("button[type=submit]").textContent="Save site code \xB7 "+c("[data-n] input:checked").length+" selected",F(".gcheck input").checked=!1};for(let y of c("[data-n]")){let[S,B]=y.querySelectorAll("input");S.onchange=()=>{B.disabled=!S.checked,S.checked&&B.focus(),C()},B.oninput=C}C(),F("#gsite").oninput=C,F("#gfilter").oninput=y=>c("[data-n]").forEach(S=>S.hidden=!j[S.dataset.n].name.toLowerCase().includes(y.target.value.trim().toLowerCase())),F("form").onsubmit=y=>{y.preventDefault();let S=c("[data-n]").flatMap(T=>T.querySelector("input").checked?[{property:j[T.dataset.n].id,name:T.querySelector("[type=text]").value.trim()}]:[]),B=F("#gsite").value.trim();if(B.length<2||!S.length||S.length>500||S.some(T=>!T.name)||new Set(S.map(T=>T.name.toLowerCase())).size!==S.length)return g("Enter a site name and 1\u2013500 unique, non-empty guest names.");m(async()=>e(await h("save",{id:t?.id,version:t?.version,name:B,units:S,notifyMe:!0})))}}return p("Guest reports","<p>Loading inbox\u2026</p>",()=>{},"open"),o(),()=>{K=!0,X++,clearInterval(te),x.onclick=null,x.replaceChildren()}}var Dt,Kt,Tt=q(()=>{Dt=_t(Ve(),1);Ee();Kt={"Already handled":"Another manager has changed this report. Refresh the inbox.","Matching job open":"An identical job is open for this property. Check existing jobs before sending again.","Refresh settings":"The code settings have changed. Reload the QR list before editing.","Invalid locations":"Check your property list and refresh before trying again.","Manager required":"Manager access required. Check your account.","Verified email required":"Sign in again with a verified manager account."}});var jt=_e(()=>{Tt();Ee();window.mountCommercialGuests=({getContext:x,call:h,goToJob:R,refresh:D})=>{let L=document.querySelector("#guest-open"),M=document.querySelector("#guest-unread"),I=null,_=null,j=!1,$=new URLSearchParams(location.search).get("guestReports")==="1",J=E=>!!E&&E.org&&E.user&&E.manager&&E.visible;function X(E){let F=x();return J(F)&&E.org===F.org&&E.user===F.user&&E.revision===F.revision}function Y(){I=null,_?.(!1),L.hidden=!0,M.textContent=""}function K(){Y();let E=x();J(E)&&(I=E,L.hidden=!1,ee(),$&&($=!1,te()))}async function ee(){if(j||!I||!X(I)||document.hidden||_)return;let E=I;j=!0;try{let F=await h("pc360_guest_manager",{o:E.org,op:"count",b:{}});I===E&&X(E)&&(M.textContent=F?" \xB7 "+F+" new":"")}catch{I===E&&(M.textContent=" \xB7 Check inbox")}finally{j=!1}}function te(){let E=I;if(!E||!X(E)||_)return;let F=document.createElement("dialog");F.style.cssText="width:100%;max-width:none;max-height:none;height:100%;height:100dvh;border:0;margin:0;padding:0;background:#f3f8f7;overscroll-behavior:contain;overflow:hidden;box-sizing:border-box",F.className="pc360-guest-panel",F.setAttribute("aria-label","Guest reports");let c=document.createElement("div"),g=c.attachShadow({mode:"open"});g.innerHTML=`<style>.gmodal{position:fixed;inset:0;overflow-y:auto;overscroll-behavior:contain;z-index:100;background:#f2f7f6;padding-top:env(safe-area-inset-top)}
+  <button type="submit" class="gb primary">Save site code</button></form>`,y=>{if(["auto","clear"].includes(y)){for(let S of c("[data-n]")){if(y==="auto"&&S.hidden)continue;let[B,T]=S.querySelectorAll("input"),G=j[S.dataset.n].name.trim().match(/^(?:caravan\s*(?:no\.?\s*|#)?\s*)?([0-9]{1,4}[a-z]?)$/i);y==="clear"?B.checked=!1:ukOnly?(B.checked=!0,T.value||(T.value=j[S.dataset.n].name.trim().slice(0,55))):G&&(B.checked=!0,T.value||(T.value="Caravan "+G[1])),T.disabled=!B.checked}C()}},"codes");let C=()=>{F("button[type=submit]").textContent="Save site code \xB7 "+c("[data-n] input:checked").length+" selected",F(".gcheck input").checked=!1};for(let y of c("[data-n]")){let[S,B]=y.querySelectorAll("input");S.onchange=()=>{B.disabled=!S.checked;if(S.checked){if(ukOnly&&!B.value)B.value=j[y.dataset.n].name.trim().slice(0,55);B.focus()}C()},B.oninput=C}C(),F("#gsite").oninput=C,F("form").addEventListener("invalid",event=>{
+ const row=event.target.closest("[data-n]");
+ if(row?.hidden){F("#gfilter").value="";c("[data-n]").forEach(el=>el.hidden=false)}
+},true),F("#gfilter").oninput=y=>c("[data-n]").forEach(S=>S.hidden=!j[S.dataset.n].name.toLowerCase().includes(y.target.value.trim().toLowerCase())),F("form").onsubmit=y=>{y.preventDefault();let S=c("[data-n]").flatMap(T=>T.querySelector("input").checked?[{property:j[T.dataset.n].id,name:T.querySelector("[type=text]").value.trim()}]:[]),B=F("#gsite").value.trim();if(B.length<2||!S.length||S.length>500||S.some(T=>!T.name)||new Set(S.map(T=>T.name.toLowerCase())).size!==S.length)return g("Enter a site name and 1\u2013500 unique, non-empty public unit names.");m(async()=>e(await h("save",{id:t?.id,version:t?.version,name:B,units:S,notifyMe:!0})))}}return p("Guest reports","<p>Loading inbox\u2026</p>",()=>{},"open"),o(),()=>{K=!0,X++,clearInterval(te),x.onclick=null,x.replaceChildren(),document.getElementById("pc360-shift-paper")?.remove()}}var Dt,Kt,Tt=q(()=>{Dt=_t(Ve(),1);Ee();Kt={"Already handled":"Another manager has changed this report. Refresh the inbox.","Matching job open":"An identical job is open for this property. Check existing jobs before sending again.","Refresh settings":"The code settings have changed. Reload the QR list before editing.","Invalid locations":"Check your property list and refresh before trying again.","Manager required":"Manager access required. Check your account.","Verified email required":"Sign in again with a verified manager account."}});var jt=_e(()=>{Tt();Ee();window.mountCommercialGuests=({getContext:x,call:h,goToJob:R,refresh:D})=>{let L=document.querySelector("#guest-open"),M=document.querySelector("#guest-unread"),I=null,_=null,j=!1,$=new URLSearchParams(location.search).get("guestReports")==="1",J=E=>!!E&&E.org&&E.user&&E.manager&&E.visible;function X(E){let F=x();return J(F)&&E.org===F.org&&E.user===F.user&&E.revision===F.revision}function Y(){I=null,_?.(!1),L.hidden=!0,M.textContent=""}function K(){Y();let E=x();J(E)&&(I=E,L.hidden=!1,ee(),$&&($=!1,te()))}async function ee(){if(j||!I||!X(I)||document.hidden||_)return;let E=I;j=!0;try{let F=await h("pc360_guest_manager",{o:E.org,op:"count",b:{}});I===E&&X(E)&&(M.textContent=F?" \xB7 "+F+" new":"")}catch{I===E&&(M.textContent=" \xB7 Check inbox")}finally{j=!1}}function te(){let E=I;if(!E||!X(E)||_)return;let F=document.createElement("dialog");F.style.cssText="width:100%;max-width:none;max-height:none;height:100%;height:100dvh;border:0;margin:0;padding:0;background:#f3f8f7;overscroll-behavior:contain;overflow:hidden;box-sizing:border-box",F.className="pc360-guest-panel",F.setAttribute("aria-label","Guest reports");let c=document.createElement("div"),g=c.attachShadow({mode:"open"});g.innerHTML=`<style>.gmodal{position:fixed;inset:0;overflow-y:auto;overscroll-behavior:contain;z-index:100;background:#f2f7f6;padding-top:env(safe-area-inset-top)}
 .g360{--ink:#123347;--sea:#006e65;--edge:#d5e3e2;--dim:#4b6471;margin:auto;max-width:590px;color:var(--ink);padding:0 16px calc(34px + env(safe-area-inset-bottom));font:16px/1.45 Manrope,system-ui,sans-serif;overflow-wrap:anywhere}
 .g360 *{box-sizing:border-box}
 .g360 [hidden]{display:none!important}
@@ -434,6 +578,14 @@ body.pc360-customer #account:has(.uk-wait)>#logout{display:inline-flex}
 .g360 .gconfirm{border-top:1px solid var(--edge);padding-top:17px}
 .g360 .gposter img{display:block;width:min(100%,290px);margin:auto;image-rendering:pixelated}
 .g360 .gposter p,.g360 .gposter h2{margin:12px 0}
+.g360 #g-poster-unit{display:block;max-width:100%;width:100%;font:inherit;border:1.5px solid #87b3af;border-radius:12px;padding:12px;color:var(--ink);background:#f1faf7;margin:6px 0}
+.g360 #g-poster-name{font-size:1.24em;font-weight:800;color:var(--sea);line-height:1.2}
+.g360 .g-urgent{display:flex;gap:12px;align-items:flex-end;margin:20px auto 0;max-width:135mm;font-size:.94em;font-weight:700}
+.g360 .g-urgent span{flex:1;border-bottom:1px solid #163449}
+@media print{
+ .g360 .gposter #g-poster-name{font-size:18pt}
+ .g360 .gposter .g-urgent{margin-top:9mm;font-size:14pt}
+}
 .g360 .gb.glink{justify-content:flex-start;text-align:left;padding:16px;gap:16px}
 .g360 .gprops{margin:12px 0;max-height:44vh;overflow:auto;padding:5px}
 .g360 .gprops>div{border-bottom:1px solid var(--edge);padding:8px 0}
@@ -464,7 +616,23 @@ body.pc360-customer #account:has(.uk-wait)>#logout{display:inline-flex}
 #guest-image img{max-width:100%;max-height:360px}
 .g360 .gtabs button{flex-direction:row}
 
-.g360{font-family:system-ui,sans-serif}.g360 .gpanel{box-sizing:border-box}</style><div class="gmodal" style="position:absolute"><div class="g360"></div></div>`;let p=g.querySelector(".g360"),m=document.createElement("style");m.textContent=`@media print {
+.g360{font-family:system-ui,sans-serif}.g360 .gpanel{box-sizing:border-box}
+.g360 .g-shift .g-modes,.g360 .g-export{display:grid;grid-auto-columns:1fr;grid-auto-flow:column;gap:5px;margin:11px 0}
+.g360 .g-shift .g-modes button,.g360 .g-shift .g-export button{padding:8px 3px;font-size:.875rem;margin:0;min-width:0}
+.g360 .g-shift .g-modes button{flex-direction:column;gap:2px;background:#fff;color:#395665;border:1px solid #d4e3e1}
+.g360 .g-modes strong{font-size:1.2rem;line-height:1.1}
+.g360 .g-shift .g-modes [data-go=urgent]{color:#923813}
+.g360 .g-shift .g-modes [aria-pressed=true]{background:#006e65;color:white;border-color:#006e65}
+.g360 .g-shift .g-modes [data-go=urgent][aria-pressed=true]{background:#963c1c;color:white;border-color:#963c1c}
+.g360 .g-shift .g-export{grid-template-columns:1.4fr 1fr;grid-auto-flow:row}
+.g360 .g-export small{grid-column:1/-1;font-size:.8rem}
+.g360 .g-shift .g-when{font-size:.86rem;font-weight:800;margin-bottom:8px;color:var(--dim)}
+.g360 .g-shift .g-priority{border-left:5px solid #b04924}
+.g360 .g-shift .g-priority .g-when,.g360 .g-priority .gtype{color:#973b18}
+.g360 .g-shift .gline{flex-wrap:wrap}
+.g360 .g-shift [role=alert]{padding:8px;background:#ffeddf;color:#8a370b;border-radius:10px;margin:10px 0}
+@media(max-width:400px){.g360 .g-shift .g-modes button{font-size:.76rem}.g360 .g-shift .gline small{font-size:.74rem}}
+</style><div class="gmodal" style="position:absolute"><div class="g360"></div></div>`;let p=g.querySelector(".g360"),m=document.createElement("style");m.textContent=`@media print {
     .gmodal{position:static!important;overflow:visible;padding:0;background:white}
     .gmodal>button,.g360>:not(.gpanel),.gpanel>:not(.gposter){display:none!important}
     .g360,.g360 .gpanel{max-width:none;margin:0;border:none;padding:0;box-shadow:none}
@@ -477,7 +645,7 @@ body.pc360-customer #account:has(.uk-wait)>#logout{display:inline-flex}
     body.pc360-print-qr > :not(.pc360-guest-panel){display:none!important}
     body.pc360-print-qr,body.pc360-print-qr dialog.pc360-guest-panel{margin:0!important;padding:0!important;width:100%!important;height:auto!important;position:static!important;overflow:visible!important;background:white!important}
     .pc360-guest-panel::backdrop{display:none}
-  }`,F.append(o);let n=()=>document.body.classList.toggle("pc360-print-qr",!!p.querySelector(".gposter")&&F.open),a=()=>document.body.classList.remove("pc360-print-qr");window.addEventListener("beforeprint",n),window.addEventListener("afterprint",a);let e=document.createElement("button");e.type="button",e.textContent="Close",e.style.cssText="display:block;margin:12px auto;padding:10px 25px;border-radius:12px;background:#123347;color:white;min-height:44px;font-size:16px",p.before(e),F.append(c),document.body.append(F),F.showModal();let i=async(t,v={})=>{if(!X(E)||!F.open)throw Error("Sign in required");let C=await h("pc360_guest_manager",{o:E.org,op:t,b:v});if(!X(E)||!F.open)throw Error("Sign in required");return C},f;_=(t=!0)=>{_=null,f?.(),a(),window.removeEventListener("beforeprint",n),window.removeEventListener("afterprint",a),F.open&&F.close(),F.remove(),t&&X(E)&&(L.focus(),ee(),D())},e.onclick=()=>_?.(),F.oncancel=t=>{t.preventDefault(),_?.()},f=Lt(p,{rpc:i,software:E.software,properties:E.properties,name:E.name,base:"https://commercial.propertycare360.co.uk/guest/",onExit:()=>_?.(),onJob:t=>{X(E)&&(_?.(!1),R(t))}})}return L.onclick=te,setInterval(ee,3e4),document.addEventListener("visibilitychange",()=>{document.hidden||ee()}),window.addEventListener("pagehide",()=>{_&&_(!1)}),{reset:Y,activate:K}};window.addGuestJobPhoto=(x,h,R)=>{let D=document.createElement("button");D.type="button",D.className="secondary",D.textContent="View guest photo",D.onclick=async()=>{D.disabled=!0;try{let L=await R("pc360_guest_job_photo",{j:h});if(!x.isConnected)return;if(!L){D.textContent="No guest photo available";return}let M=document.createElement("div");M.innerHTML=ue(L),M.firstChild&&(M.firstChild.style.cssText="max-width:100%;max-height:380px;border-radius:14px"),D.replaceWith(M)}catch{D.disabled=!1,D.textContent="Retry guest photo"}},x.append(D)}});jt();})();
+  }`,F.append(o);let n=()=>document.body.classList.toggle("pc360-print-qr",!!p.querySelector(".gposter")&&F.open),a=()=>document.body.classList.remove("pc360-print-qr");window.addEventListener("beforeprint",n),window.addEventListener("afterprint",a);let e=document.createElement("button");e.type="button",e.textContent="Close",e.style.cssText="display:block;margin:12px auto;padding:10px 25px;border-radius:12px;background:#123347;color:white;min-height:44px;font-size:16px",p.before(e),F.append(c),document.body.append(F),F.showModal();let i=async(t,v={})=>{if(!X(E)||!F.open)throw Error("Sign in required");let C=await h("pc360_guest_manager",{o:E.org,op:t,b:v});if(!X(E)||!F.open)throw Error("Sign in required");return C},f;_=(t=!0)=>{_=null,f?.(),a(),window.removeEventListener("beforeprint",n),window.removeEventListener("afterprint",a),F.open&&F.close(),F.remove(),t&&X(E)&&(L.focus(),ee(),D())},e.onclick=()=>_?.(),F.oncancel=t=>{t.preventDefault(),_?.()},f=Lt(p,{rpc:i,software:E.software,reportsOnly:E.reportsOnly,properties:E.properties,name:E.name,base:"https://commercial.propertycare360.co.uk/guest/",onExit:()=>_?.(),onJob:t=>{X(E)&&(_?.(!1),R(t))}})}return L.onclick=te,setInterval(ee,3e4),document.addEventListener("visibilitychange",()=>{document.hidden||ee()}),window.addEventListener("pagehide",()=>{_&&_(!1)}),{reset:Y,activate:K}};window.addGuestJobPhoto=(x,h,R)=>{let D=document.createElement("button");D.type="button",D.className="secondary",D.textContent="View guest photo",D.onclick=async()=>{D.disabled=!0;try{let L=await R("pc360_guest_job_photo",{j:h});if(!x.isConnected)return;if(!L){D.textContent="No guest photo available";return}let M=document.createElement("div");M.innerHTML=ue(L),M.firstChild&&(M.firstChild.style.cssText="max-width:100%;max-height:380px;border-radius:14px"),D.replaceWith(M)}catch{D.disabled=!1,D.textContent="Retry guest photo"}},x.append(D)}});jt();})();
 /*! Bundled license information:
 
 lucide/dist/esm/createElement.js:
@@ -548,7 +716,7 @@ let incomingEstimateRaw=null,membershipSelection=null,membershipSaved=false,save
 const ukUrl=new URLSearchParams(location.search), ukSite='https://commercial.propertycare360.co.uk/', ukVersion='pc360-commercial-software-2026-12-23-v1';
 const ukEntry=!adminMode&&!validInvite&&!recoveryLink&&!initialHash.has('property')&&!ukUrl.has('billing')&&ukUrl.get('software')==='1';
 const ukUnits=n=>Number.isInteger(+n)&&+n>=1&&+n<=100?+n:1;
-let ukCount=ukUnits(ukUrl.get('units')), ukIntent=ukEntry, ukActive=false, ukChoicePending=false, ukTimer, ukPoll=0;
+let ukCount=ukUnits(ukUrl.get('units')), ukIntent=ukEntry, ukActive=false, ukRetained=false, ukChoicePending=false, ukTimer, ukPoll=0;
 const ukQuote=n=>({v:1,plan:'essential',rows:Array.from({length:n},()=>[0,0,0,0]),calls:0,service:false,grouped:false,review:false});
 const ukCost=p=>new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'}).format(p/100);
 const ukPrice=n=>{const p=validateIncomingEstimate(JSON.stringify(ukQuote(n))).monthly;return ukCost(p)+' a month · '+ukCost(12*p)+' over 12 months. No VAT added.'};
@@ -580,7 +748,7 @@ const ukBillAnchor=ukAnchor('#billing-review'),ukInboxAnchor=ukAnchor('#guest-op
 let localQR=false;
 const localConsent=$('#billing-consent span').innerHTML;
 function resetUK(){
- clearTimeout(ukTimer);localQR=false;$('#local-qr-message').hidden=true;ukActive=false;ukChoicePending=false;
+ clearTimeout(ukTimer);localQR=false;$('#local-qr-message').hidden=true;ukActive=false;ukRetained=false;ukChoicePending=false;
  $('#owner-portfolio').classList.remove('uk-mode','uk-wait');
  $('#uk-desk').hidden=true;
  $('#uk-sites').reset();$('#uk-feedback').textContent='';$('#uk-list ol').replaceChildren();
@@ -678,7 +846,7 @@ async function openUK(){
  if(live){
   currentProperties=rows.filter(x=>covered.has(x.id));
   $('#uk-title').textContent='Guest reports and QR codes';
-  $('#uk-inbox').append(make('p','Open QR codes, choose the units and save your site code. Print it for guests and staff. Check the inbox regularly and mark repairs resolved when your team finishes.'));
+  $('#uk-inbox').append(make('p','Open QR codes to create a site, then print a shared poster or one for each unit. Check the changeover list for urgent reports, hand work to your team and mark repairs resolved.'));
   guestInbox?.activate();
  }else $('#uk-title').textContent='Review your subscription';
  if(plan&&plan.plan==='essential'&&!plan.service&&plan.calls===0&&!plan.grouped&&!plan.review){
@@ -686,6 +854,11 @@ async function openUK(){
  }
  $('#billing-review').hidden=false;
  await refreshBillingStatus();
+ if(!live&&ukCurrent(org,rev)&&['past_due','unpaid','canceled','paused'].includes(billingState?.subscription_status)){
+  ukRetained=true;
+  $('#uk-inbox').append(make('p','Review or export existing reports. New QR reports require an active subscription.'));
+  guestInbox?.activate();
+ }
  return true;
 }
 $('#uk-sites').onsubmit=e=>{
@@ -2909,7 +3082,7 @@ $('#billing-manage').addEventListener('click',()=>{void openMembershipBilling();
 $('#membership-cancel-edit').addEventListener('click',()=>{$('#membership-editor').hidden=true;refreshEstimateLinks();if(billingState)renderBillingStatus();});
 
 const guestInbox=window.mountCommercialGuests?.({
- getContext:()=>({org:$('#org').value,user:verifiedUserId,revision:viewRevision,manager:role()==='manager'&&!isOperator,visible:!$('#account').hidden,software:ukActive,name:$('#org').selectedOptions[0]?.textContent||'Your business',properties:currentProperties}),
+ getContext:()=>({org:$('#org').value,user:verifiedUserId,revision:viewRevision,manager:role()==='manager'&&!isOperator,visible:!$('#account').hidden,software:ukActive,reportsOnly:ukRetained,name:$('#org').selectedOptions[0]?.textContent||'Your business',properties:currentProperties}),
  call,refresh:()=>{if(!ukActive)void run(()=>customerJobs())},goToJob:id=>void run(async()=>{
   const rev=viewRevision;
   await customerJobs();if(rev!==viewRevision)return;
