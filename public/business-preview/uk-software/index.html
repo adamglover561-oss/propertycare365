@@ -971,8 +971,12 @@ function ukAfterBilling(s,resume){
   el.textContent='Subscription confirmed for '+$('#org').selectedOptions[0].textContent+' · '+siteCount(p.rows.length)+' · '+ukPrice(p.rows.length)+' ';
   const print=make('button','Print or save confirmation');print.type='button';print.onclick=()=>window.print();el.append(print);
  }
- if((billingReturn==='success'&&billingReturnOrg===$('#org').value&&!s.membership_active||s.membership_active&&$('#guest-open').hidden)&&ukPoll<5){
-  const org=$('#org').value,rev=viewRevision;clearTimeout(ukTimer);
+ clearTimeout(ukTimer);
+ const inFlight=['pending','open','processing'].includes(s.checkout_status);
+ const waitingForPayment=billingReturn==='success'&&billingReturnOrg===$('#org').value&&!s.membership_active&&
+  (inFlight||!['past_due','unpaid','canceled','incomplete_expired'].includes(s.subscription_status));
+ if((waitingForPayment||s.membership_active&&$('#guest-open').hidden)&&ukPoll<5){
+  const org=$('#org').value,rev=viewRevision;
   ukTimer=setTimeout(()=>{if(!busy&&!billingBusy&&ukCurrent(org,rev)){ukPoll++;run(account)}},5000);
  }
 }
