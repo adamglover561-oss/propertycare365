@@ -778,14 +778,17 @@ let incomingEstimateRaw=null,membershipSelection=null,membershipSaved=false,save
 // Intent controls the entry screen only. The organisation's mode and paid units are server decisions.
 const ukUrl=new URLSearchParams(location.search), ukSite='https://commercial.propertycare360.co.uk/', ukVersion='pc360-commercial-software-2026-12-23-v1';
 const ukEntry=!adminMode&&!validInvite&&!recoveryLink&&!initialHash.has('property')&&!ukUrl.has('billing')&&ukUrl.get('software')==='1';
+// A sign-in link without a quote can omit the count. A checkout link needs one.
+const invalidUKCount=ukEntry&&(ukUrl.has('units')||ukUrl.get('checkout')==='1')&&
+ (ukUrl.getAll('units').length!==1||!/^(?:[1-9][0-9]?|100)$/.test(ukUrl.get('units')));
 const ukUnits=n=>Number.isInteger(+n)&&+n>=1&&+n<=100?+n:1;
-let ukCount=ukUnits(ukUrl.get('units')), ukIntent=ukEntry, ukActive=false, ukRetained=false, ukChoicePending=false, ukTimer, ukPoll=0;
+let ukCount=ukUnits(ukUrl.get('units')), ukIntent=ukEntry&&ukUrl.has('units'), ukActive=false, ukRetained=false, ukChoicePending=false, ukTimer, ukPoll=0;
 const ukQuote=n=>({v:1,plan:'essential',rows:Array.from({length:n},()=>[0,0,0,0]),calls:0,service:false,grouped:false,review:false});
 const ukCost=p=>new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'}).format(p/100);
 const ukPrice=n=>{const p=validateIncomingEstimate(JSON.stringify(ukQuote(n))).monthly;return ukCost(p)+' a month · '+ukCost(12*p)+' over 12 months. No VAT added.'};
 function ukSignupUrl(){return location.origin+'/?customer=1'+(ukIntent?'&software=1&units='+ukCount:'')}
 function ukEntrySummary(){
- if(!ukIntent)return;
+ if(!ukIntent||invalidUKCount)return;
  $('#portal-title').textContent='UK software sign-up';
  $('#launch-banner').textContent='Your team handles all repairs. No servicing, call-outs or emergency monitoring.';
  $('#incoming-estimate').hidden=false;
@@ -802,13 +805,17 @@ function ukEntrySummary(){
  refreshEstimateLinks();
 }
 function ukChoose(){
- $('#uk-product').value=ukIntent||$('#uk-product').dataset.hint==='uk'?'uk':incomingEstimateRaw?'local':'';
+ $('#uk-product').value=ukIntent||ukEntry&&!ukUrl.has('units')||$('#uk-product').dataset.hint==='uk'?'uk':incomingEstimateRaw?'local':'';
  $('#uk-product').onchange=ukChoice;
  ukChoice();
 }
 function ukChoice(){
  const v=$('#uk-product').value;
- $('#uk-choice-note').textContent=v==='uk'?'Your team manages repairs. No engineer visits or emergency monitoring.':v==='local'?'Only for businesses with eligible Cornwall properties.':'Choose which service you want to use.';
+ if(ukIntent)$('#portal-title').textContent=v==='uk'?'UK software':'Customer & staff portal';
+ if(incomingEstimateRaw||ukIntent)$('#incoming-estimate').hidden=ukIntent?v!=='uk':v!=='local';
+ refreshEstimateLinks();
+ const quote=v==='uk'&&!ukIntent?ukCount+(ukCount===1?' unit · ':' units · ')+ukPrice(ukCount)+' ':'';
+ $('#uk-choice-note').textContent=v==='uk'?quote+'Your team manages repairs. No engineer visits or emergency monitoring.':v==='local'?'Only for businesses with eligible Cornwall properties.':'Choose which service you want to use.';
  $('#new-owner-form button').textContent=v==='uk'?'Create software-only business':v==='local'&&incomingCheckout&&incomingEstimateRaw?'Create business and use this quote':'Create business';
 }
 function ukAnchor(id){const marker=document.createComment('Local placement');$(id).before(marker);return marker}
@@ -968,8 +975,12 @@ function ukAfterBilling(s,resume){
   el.textContent='Subscription confirmed for '+$('#org').selectedOptions[0].textContent+' · '+siteCount(p.rows.length)+' · '+ukPrice(p.rows.length)+' ';
   const print=make('button','Print or save confirmation');print.type='button';print.onclick=()=>window.print();el.append(print);
  }
- if((billingReturn==='success'&&billingReturnOrg===$('#org').value&&!s.membership_active||s.membership_active&&$('#guest-open').hidden)&&ukPoll<5){
-  const org=$('#org').value,rev=viewRevision;clearTimeout(ukTimer);
+ clearTimeout(ukTimer);
+ const inFlight=['pending','open','processing'].includes(s.checkout_status);
+ const waitingForPayment=billingReturn==='success'&&billingReturnOrg===$('#org').value&&!s.membership_active&&
+  (inFlight||!['past_due','unpaid','canceled','incomplete_expired'].includes(s.subscription_status));
+ if((waitingForPayment||s.membership_active&&$('#guest-open').hidden)&&ukPoll<5){
+  const org=$('#org').value,rev=viewRevision;
   ukTimer=setTimeout(()=>{if(!busy&&!billingBusy&&ukCurrent(org,rev)){ukPoll++;run(account)}},5000);
  }
 }
@@ -1004,6 +1015,7 @@ function storedIncomingEstimate(){
 }
 function discardEstimate(keepCheckout=false){incomingEstimateRaw=null;incomingCheckout=false;try{sessionStorage.removeItem(estimateStorageKey);}catch{}try{localStorage.removeItem(checkoutDraftStorageKey);}catch{}if(keepCheckout!==true)clearCheckoutIntent();$('#incoming-estimate').hidden=true;$('#incoming-estimate-details').textContent='';$('#incoming-estimate-review').textContent='';refreshEstimateLinks();}
 function showIncomingEstimate(){
+ if(ukUrl.has('billing'))return;
  if(new URLSearchParams(location.search).get('saved')==='1'&&!initialHash.has('estimate'))return;
  if(adminMode||validInvite||initialHash.has('property')||recoveryLink)return;
  if(ukEntry){
@@ -1016,7 +1028,8 @@ function showIncomingEstimate(){
  if(raw===null)return;const q=validateIncomingEstimate(raw);incomingEstimateRaw=raw;const names={essential:'Essential',professional:'Professional',premium:'Premium',custom:'Build your own'},money=n=>new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'}).format(n/100);
  $('#incoming-estimate-details').textContent=names[q.plan]+' · '+q.properties+(q.properties===1?' property · ':' properties · ')+(q.counts.map((n,i)=>n?n+' '+['gas','LPG','oil','unvented'][i]:null).filter(Boolean).join(', ')||'No appliances')+' · '+q.calls+(q.calls===1?' shared annual call-out · ':' shared annual call-outs · ')+(q.service?(q.assets?'Annual servicing selected':'No appliances listed. Change your estimate to include servicing'):'Pay-as-you-go servicing')+' · '+money(q.monthly)+'/month estimated.';
  $('#incoming-estimate-review').textContent=q.review?'Individual review selected. Standard price shown. Any previous provisional discount is excluded. Contact us for a grouped rate.':q.pct?'Includes conditional '+q.pct+'% grouped servicing discount, subject to approval.':'';
- $('#incoming-estimate').hidden=false;refreshEstimateLinks();
+ // A generic email return does not identify the plan until the customer signs in.
+ $('#incoming-estimate').hidden=signupCallback&&!fromHash&&ukUrl.get('checkout')!=='1';refreshEstimateLinks();
  }catch{discardEstimate();}
 }
 // Keep account managers in their current portal; new-tab links carry only estimate selections.
@@ -1024,6 +1037,7 @@ function canEditCurrentEstimate(){
  return !ukActive&&!ukChoicePending&&!adminMode&&!isOperator&&!recoveryLink&&!$('#account').hidden&&!$('#owner-portfolio').hidden&&role()==='manager'&&!!savedEstimateOrg&&savedEstimateOrg===$('#org').value;
 }
 function estimateForNavigation(){
+ if(!$('#new-owner').hidden&&$('#uk-product').value==='local'&&!$('#incoming-estimate').hidden)return incomingEstimateRaw;
  if(canEditCurrentEstimate()){
   if(!$('#membership-editor').hidden){try{return readMembershipEditor();}catch{return null;}}
   return membershipSelection;
@@ -1042,7 +1056,8 @@ function estimatePricingUrl(value){
  return target.href;
 }
 function refreshEstimateLinks(){
- const href=(ukActive||ukIntent||ukChoicePending)?pc360Campaign.decorate(new URL(ukSite+'software.html?units='+(currentProperties.length||ukCount)+'#price')).href:estimatePricingUrl(estimateForNavigation());
+ const software=!$('#new-owner').hidden?$('#uk-product').value==='uk':ukActive||ukIntent||ukChoicePending;
+ const href=software?pc360Campaign.decorate(new URL(ukSite+'software.html?units='+(currentProperties.length||ukCount)+'#price')).href:estimatePricingUrl(estimateForNavigation());
  for(const link of document.querySelectorAll('[data-estimate-link]'))link.href=href;
 }
 function followEstimateLink(event){
@@ -1052,7 +1067,7 @@ function followEstimateLink(event){
  event.preventDefault();if(busy)return;
  customerView('home',false);openMembershipEditor();
 }
-for(const link of document.querySelectorAll('[data-estimate-link]'))link.addEventListener('click',followEstimateLink);
+if(!invalidUKCount)for(const link of document.querySelectorAll('[data-estimate-link]'))link.addEventListener('click',followEstimateLink);
 $('#clear-incoming-estimate').addEventListener('click',()=>discardEstimate());showIncomingEstimate();
 const call=async(name,params={})=>{const {data,error}=await client.rpc(name,params);if(error)throw error;return data;};
 if(!adminMode){document.body.classList.add('pc360-customer');$('#portal-switch').hidden=true;}if(adminMode){$('#portal-title').textContent='Administrator portal';$('#customer-registration').hidden=true;}else{$('#portal-title').textContent='Customer & staff portal';}
@@ -1373,7 +1388,7 @@ async function portfolio(){guestInbox?.reset();resetOps();resetTeam();resetCerti
 async function account(){
  clear();const revision=viewRevision;const {data:{user},error}=await client.auth.getUser();if(viewRevision!==revision)return;if(error)throw error;if(!user||!user.email_confirmed_at)throw Object.assign(Error('Verified account required'),{code:'pc360_auth_required'});verifiedUserId=user.id;
  // This signup hint restores a quote on another device. It grants no authority.
- if(!ukIntent&&!billingReturn&&!validInvite&&!incomingEstimateRaw&&!initialHash.has('property')&&user.user_metadata?.pc360_signup_plan==='uk'){
+ if(!ukIntent&&!billingReturn&&!validInvite&&!initialHash.has('estimate')&&!(incomingEstimateRaw&&ukUrl.get('checkout')==='1')&&!initialHash.has('property')&&user.user_metadata?.pc360_signup_plan==='uk'){
   ukCount=ukUnits(user.user_metadata.pc360_unit_count);
   $('#uk-product').dataset.hint='uk';
  }else delete $('#uk-product').dataset.hint;
@@ -1386,6 +1401,7 @@ async function account(){
  if(isOperator){$('#admin-diary').hidden=!engineerId;$('#back-customer').hidden=true;await ownerJobs();if(viewRevision!==revision||!isOperator)return;$('#account').hidden=true;$('#operator').hidden=false;message('Administrator signed in.');return;}
  const pendingStaff=await showPendingInvites(revision);
  if(viewRevision!==revision)return;
+ if(!members.length&&!$('#invite-accept').hidden){$('#incoming-estimate').hidden=true;refreshEstimateLinks();}
  if(engineerId&&!members.length&&!validInvite&&!pendingStaff){
   const staffSites=await refreshReporter();if(viewRevision!==revision)return;
   if(!staffSites.length){await showEngineer();return;}
@@ -1454,7 +1470,29 @@ function accountEntry(register,moveFocus=false){
 }
 $('#choose-register').onclick=()=>accountEntry(true,true);
 $('#choose-login').onclick=()=>accountEntry(false,true);
+// A fresh customer document drops the previous account's unit count, plan and return URL.
+// Sign-up session cleanup, staff links, recovery and the admin portal have separate flows.
+function freshCustomerSignInNeeded(){
+ return !!verifiedUserId&&!adminMode&&!isOperator&&!validInvite&&!initialHash.has('property')&&
+  (ukEntry||ukIntent||ukActive||ukCount!==1||$('#uk-product').dataset.hint==='uk'||!!billingReturn);
+}
+function freshCustomerSignIn(){
+ $('#login').hidden=true;
+ // Ignore any unrelated local draft on this page without deleting saved business data.
+ location.replace('/?customer=1&saved=1');
+}
 async function initialisePortal(){
+if(invalidUKCount){
+ if(location.hash)history.replaceState(null,'',location.pathname+location.search);
+ $('#portal-title').textContent='Check your property count';
+ $('#launch-banner').textContent='Choose a whole number from 1 to 100 to see your software price before registering.';
+ const review=make('a','Enter your property count');
+ review.href=pc360Campaign.decorate(new URL('software.html?units=#price',ukSite)).href;
+ for(const link of document.querySelectorAll('[data-estimate-link]'))link.href=review.href;
+ const signIn=make('a','Sign in to an existing account');signIn.href='/?customer=1';
+ $('#message').replaceChildren(review,' · ',signIn);
+ return;
+}
 if(!allowedConfig(config)){message('Production configuration mismatch. Sign-in disabled.');}
 else{try{const {createClient}=await import('https://esm.sh/@supabase/supabase-js@2.57.4');client=createClient(config.projectUrl,config.publishableKey,{auth:{persistSession:!adminMode&&!recoveryLink,autoRefreshToken:!adminMode&&!recoveryLink,detectSessionInUrl:false,storageKey:adminMode||recoveryLink?'pc360-commercial-privileged-ephemeral':'pc360-commercial-customer-session-v1'}});
 const gate=await client.rpc('pc360_prod_enrolment_status');enrolmentOpen=!gate.error&&gate.data===true;
@@ -1465,9 +1503,15 @@ else{if(initialHash.has('access_token')||initialHash.has('error'))history.replac
 accountEntry(signup);$('#login').hidden=false;
 const signInHelp=initialHash.has('error')
  ?(adminMode?'This link may have expired. Request a fresh link if you still need to reset your password.':'Try signing in first. Your email may already be confirmed. If the portal asks you to confirm it, choose Resend confirmation email and open the newest link.')
- :initialHash.has('access_token')&&!adminMode?'Sign in to continue. Any staff invitations will appear automatically.':'Ready to sign in.';
+ :initialHash.has('access_token')&&!adminMode?'Sign in to continue. Any staff invitations will appear automatically.'
+ :!adminMode&&billingReturnOrg&&billingReturnParams.getAll('billing').length===1&&billingReturnParams.getAll('billing_org').length===1&&['success','cancelled','return'].includes(billingReturn)
+ ?'Sign in with the account you used for billing to check your subscription. Check your payment status before paying again.'
+ :'Ready to sign in.';
 message(signup&&enrolmentOpen&&!adminMode&&!initialHash.has('error')?'':signInHelp);
-if(initialHash.has('error'))accountEntry(false);refreshEstimateLinks();if(!adminMode){const {data,error}=await client.auth.getSession();if(!error&&data.session)await run(account);client.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'){clear();$('#login').hidden=false;refreshEstimateLinks();if(!busy)message('Signed out. Sign in to continue.');}});}}
+if(initialHash.has('error'))accountEntry(false);refreshEstimateLinks();if(!adminMode){const {data,error}=await client.auth.getSession();if(!error&&data.session)await run(account);client.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'){
+ const fresh=freshCustomerSignInNeeded();clear();
+ if(fresh){freshCustomerSignIn();return;}
+ $('#login').hidden=false;refreshEstimateLinks();if(!busy)message('Signed out. Sign in to continue.');}});}}
 }catch{if(location.hash&&(recoveryLink||initialHash.has('access_token')))history.replaceState(null,'',location.pathname);accountEntry(false);$('#login').hidden=!client;message('Could not initialise secure sign-in or the recovery link.');}}}
 $('#login-form').addEventListener('submit',e=>{e.preventDefault();if(!client||busy||!e.currentTarget.reportValidity())return;const f=e.currentTarget,email=f.elements.email.value.trim(),password=f.elements.password.value;f.elements.password.value='';run(async()=>{const {error}=await client.auth.signInWithPassword({email,password});if(error){message(error.code==='email_not_confirmed'?'Confirm your email first, or request a new confirmation email.':error.code==='invalid_credentials'?'Email or password not recognised. Use password reset if needed.':'Sign-in failed. Check credentials and connection.');return;}await account();});});
 $('#signup-form').addEventListener('submit',e=>{e.preventDefault();if(!client||busy||adminMode||!enrolmentOpen||!e.currentTarget.reportValidity())return;const f=e.currentTarget,email=f.elements.email.value.trim(),password=f.elements.password.value;f.elements.password.value='';run(async()=>{const {data,error}=await client.auth.signUp({email,password,options:{data:validInvite||initialHash.has('property')||recoveryLink?{}:{...globalThis.pc360Campaign?.metadata(),...(ukIntent?{pc360_signup_plan:'uk',pc360_unit_count:ukCount}:{})},emailRedirectTo:ukSignupUrl()}});if(error){message('Registration was not confirmed. Check your email. To resend a confirmation, choose Sign in and enter your email.');$('#message').focus();return;}if(data.session)await client.auth.signOut({scope:'local'});
@@ -1941,7 +1985,13 @@ function appliancePanel(property,org){
  details.addEventListener('toggle',()=>{if(details.open)load();});
  return details;
 }
-$('#logout').addEventListener('click',()=>run(async()=>{discardEstimate();clear();const {error}=await client.auth.signOut({scope:'local'});$('#login').hidden=false;message(error?'Local view cleared; sign-out failed. Close this tab.':'Signed out.');}));
+$('#logout').addEventListener('click',()=>run(async()=>{
+ const fresh=freshCustomerSignInNeeded();
+ discardEstimate();clear();
+ const {error}=await client.auth.signOut({scope:'local'});
+ if(!error&&fresh){freshCustomerSignIn();return;}
+ $('#login').hidden=false;message(error?'Local view cleared; sign-out failed. Close this tab.':'Signed out.');
+}));
 $('#inspection-form').addEventListener('submit',e=>{e.preventDefault();if(!client||role()!=='manager')return;const f=e.currentTarget;const date=f.elements.due.value||null,note=f.elements.evidence.value.trim()||null;if(date&&!note){message('Enter an evidence reference for a confirmed date.');return;}run(async()=>{const {error}=await client.from('pc360_business_inspections').insert({org_id:$('#org').value,property_id:f.elements.property.value,kind:f.elements.kind.value,confirmed_due_date:date,evidence_note:note});if(error){message('Inspection insert denied or failed.');return;}f.reset();await portfolio();});});
 
 const jobColumns='id,org_id,property_id,issue,status,appointment_at,created_at,guest_arrival,reported_impact,appliance_model,fault_code,fault_context,completion_outcome,completion_summary,completion_follow_up,completed_at,status_changed_at';
