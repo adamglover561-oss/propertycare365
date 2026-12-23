@@ -36,6 +36,9 @@ function retrySeconds(value:string|null){
  return Number.isFinite(at)?Math.max(0,Math.min(86400,Math.ceil((at-Date.now())/1000))):null;
 }
 const notices:Record<string,[string,string]>={
+ guest:['New guest report for your site','A guest has reported a maintenance issue. Open Guest reports in your Commercial dashboard and check the location. Ask your team to handle the issue. No engineer has been booked.'],
+ guest_urgent:['Guest report needs prompt attention','A guest has flagged a water leak, a loss of heating or hot water, or a safety concern. Check Guest reports now and contact the site team directly. No engineer has been booked.'],
+ guest_check:['TEST — Commercial guest report alert','This is a delivery test for Adam. No guest is waiting, no job has been created and no call-out is required.'],
  escalation:['Urgent fault still awaiting review','This urgent issue has been waiting for at least 15 minutes. Review it now and contact the site directly.'],
  booking:['Appointment booked or updated','Your maintenance appointment is confirmed. Check the date, UK time and property in your Commercial account.'],
  change:['Appointment removed','A previously booked appointment is no longer scheduled. Check your requests or contact maintenance to arrange a new date.'],
@@ -74,12 +77,12 @@ Deno.serve(async req=>{
      const invite=q.kind==='invitation', registration=q.kind==='registration';
      const team=invite?teamEmail(await rpc('pc360_prod_invite_labels',{p_id:q.id,p_lease:q.lease}),q.event_id):null;
      const notice=Object.hasOwn(notices,q.kind)?notices[q.kind]:null;
-     const message=notice?notice[1]+(['escalation','booking','change','completion'].includes(q.kind)?'\n\nJob reference '+q.event_id:'')+'\n\n'+site+(q.kind==='escalation'?'/':'/?customer=1'):registration?'A new business has registered for Property Care 360 Commercial. Sign in to review its onboarding progress. Registration is not a paid membership.\n\nReference: '+q.event_id+'\n'+site+'/':team?team.text: 'A new maintenance request is available in Property Care 360 Commercial. Sign in to review the property, reported issue and urgency.\n\nReference: '+q.event_id+'\n'+site+'/\n\nA recorded request does not confirm attendance.';
+     const message=notice?notice[1]+(['escalation','booking','change','completion'].includes(q.kind)?'\n\nJob reference '+q.event_id:'')+'\n\n'+site+(q.kind==='escalation'?'/':q.kind.startsWith('guest')?'/?customer=1&guestReports=1':'/?customer=1'):registration?'A new business has registered for Property Care 360 Commercial. Sign in to review its onboarding progress. Registration is not a paid membership.\n\nReference: '+q.event_id+'\n'+site+'/':team?team.text: 'A new maintenance request is available in Property Care 360 Commercial. Sign in to review the property, reported issue and urgency.\n\nReference: '+q.event_id+'\n'+site+'/\n\nA recorded request does not confirm attendance.';
      const r=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json','Idempotency-Key':'pc360-commercial-prod-'+q.id},body:JSON.stringify({from:'Property Care 360 <alerts@propertycare360.co.uk>',to:[q.recipient],subject:notice?'Property Care 360 — '+notice[0]:registration?'Property Care 360 — new business registration':team?team.subject:'Property Care 360 — new maintenance request',text:message}),signal:AbortSignal.timeout(8000)});
      day=quotaNumber(r.headers.get('x-resend-daily-quota'));
      month=quotaNumber(r.headers.get('x-resend-monthly-quota'));
      if(r.ok){const data=await r.json();if(typeof data.id==='string'&&uuid.test(data.id)){state='provider_accepted';ref=data.id;}}
-     else if((invite||notice||q.kind==='fault')&&r.status===429){
+     else if((invite||notice||registration||q.kind==='fault')&&r.status===429){
       const error=await r.json().catch(()=>null);
       retry=error?.name==='daily_quota_exceeded'?'daily':error?.name==='monthly_quota_exceeded'?'monthly':'rate';
       seconds=retrySeconds(r.headers.get('retry-after'));
