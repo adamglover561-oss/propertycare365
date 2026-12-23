@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#f4f8f7">
 <meta name="referrer" content="no-referrer">
 <title>QR fault reporting for UK holiday parks and lets | Property Care 360</title>
-<meta name="description" content="Give guests and staff one QR code to report faults. Get manager alerts, track open repairs and keep your own contractors. UK software from £14.99 a month.">
+<meta name="description" content="Let guests and staff report faults by QR code. See urgent repairs first and print a changeover list for your own team. UK software from £14.99 a month.">
 <link rel="canonical" href="https://commercial.propertycare360.co.uk/software.html">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/commercial-brand.css?v=20261211-commercial">
@@ -59,11 +59,33 @@ button{font-weight:720;touch-action:manipulation}
 .stage li:before{content:"";width:.4rem;height:.4rem;background:#68828c;border-radius:50%}
 .stage [aria-current]{color:#91f1d9}
 .stage [aria-current]:before{background:currentColor}
-#ticket{padding:12px 0 6px}
+#ticket{padding:0}
 #ticket h3{font-size:1.28rem;margin:8px 0}
 #ticket p{font-size:.93rem}
 .pill{background:#def3ef;color:#085b53;font-size:.77rem;padding:5px 10px;border-radius:10px;font-weight:750}
-#ticket .issue{border-left:3px solid var(--pc-teal);color:var(--pc-navy);padding:8px 13px;font-size:1.02rem;margin:16px 0;background:#f6f9f8}
+#ticket .issue{border-left:3px solid var(--pc-teal);color:var(--pc-navy);padding:8px 13px;font-size:1.02rem;margin:10px 0;background:#f6f9f8}
+#handover{border-top:1px solid var(--pc-line);margin-top:14px;padding-top:14px;font-size:.85rem}
+#handover h3{font-size:1.02rem}
+#handover .balance{flex-wrap:wrap;gap:4px}
+#handover h3+span{font-weight:700;color:var(--pc-hover)}
+#handover p{font-size:.82rem;margin:4px 0;color:var(--pc-muted)}
+#handover ul{list-style:none;margin:6px 0 0;padding:0}
+#handover li{display:grid;grid-template-columns:1fr auto;gap:1px 8px;border-bottom:1px solid #d9e5e2;padding:8px 0;align-items:baseline;line-height:1.4}
+#handover li:last-child{border:none}
+#handover li b{font-weight:730}
+#handover li small{font-size:.75rem;color:#516972;font-variant-numeric:tabular-nums}
+#handover li span{font-weight:680;color:var(--pc-hover);font-size:.79rem}
+#handover li .urgent{color:#a13912}
+#handover li div{color:#3f5966;grid-column:1/-1}
+#handover li i{font-style:normal;font-size:.78rem;float:right;color:var(--pc-muted);margin:1px 0 0 7px}
+#tools{margin:0}
+#tools summary{padding:9px 0 0;min-height:40px}
+#tools label{margin:3px 0 6px}
+#tools input{display:block;width:100%;font-size:1rem;min-width:0}
+#tools .exports{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+#tools button{font-size:.86rem;flex:1 0 auto;width:auto;padding:.45rem .62rem;min-height:44px;color:var(--pc-hover);margin:8px 0 0}
+#print-only{display:none}
+#handover:not([hidden])~#reset{margin-top:0;min-height:40px}
 #reset{background:none;border:0;padding:0;color:var(--pc-hover);text-decoration:underline;text-underline-offset:4px}
 #price{background:white;border:1px solid var(--pc-line);border-radius:23px;display:grid;grid-template-columns:1fr 1fr;gap:40px;padding:clamp(20px,4vw,42px);align-items:start}
 #price h2{margin:.75rem 0 1rem}
@@ -101,6 +123,13 @@ footer a{color:#e1f4f0;padding:11px 0}
 @media(max-width:770px){.hero,#price,#help{grid-template-columns:1fr}.hero{padding:30px 0 36px;gap:24px}.intro h1{font-size:clamp(2.35rem,8.8vw,3.4rem);max-width:18ch;margin:10px 0 12px}.intro .lead{max-width:55ch}.route{margin:18px 0 12px}.route p{font-size:.82rem}.route b{font-size:.93rem}#help{gap:4px;padding:34px 0}#help .side{max-width:none}.scope{max-width:none}.trial,.deck{padding:18px}.pcbrand-shell{gap:10px}.pcbrand-domestic{display:none}}
 @media(max-width:440px){.hero{padding-top:24px}.route{gap:10px}.route .btn{padding:12px 14px;font-size:.91rem}.scope{font-size:.84rem}.trial,.deck{padding:14px}.qrheader img{height:82px;width:82px}.stage{font-size:.76rem}.topline{padding:0 0 12px}.topline small{font-size:.71rem}.qrheader h3{font-size:1.22rem}.qrheader{gap:5px}.qrheader small{font-size:.76rem}.pcbrand-action{min-height:44px}}
 @media(max-width:365px){main,footer .foot{width:calc(100% - 26px)}.route .btn{flex:1 1 100%}.route b{display:block}.route p{text-align:center;width:100%}.trial{padding:12px}.deck{padding:12px}.stage li:before{display:none}.step input{width:78px}.step button{min-width:43px}.step{gap:5px}.topline{gap:6px}.topline small{max-width:12ch}.pcbrand-shell{gap:5px}.pcbrand-action{padding:8px}.qrheader{flex-wrap:wrap}}
+@media print{
+ body:has(#handover:not([hidden])){background:white;color:#132d3f}
+ body:has(#handover:not([hidden])) :is(header,footer,.pcbrand-skip,#price,#help,.intro,.topline,.stage,#ticket,#next,#reset,#tools){display:none!important}
+ body:has(#handover:not([hidden])) :is(main,.hero,.trial,.deck,#handover){display:block;width:100%;max-width:none;border:none;margin:0;padding:0;box-shadow:none;background:white}
+ #handover #print-only{display:block;padding:0 0 16px;font-weight:700;font-size:1.15rem}
+ #handover li{break-inside:avoid}
+}
 </style>
 </head>
 <body>
@@ -113,8 +142,8 @@ footer a{color:#e1f4f0;padding:11px 0}
 <section class="hero" aria-labelledby="title">
 <div class="intro">
 <p class="eyebrow">UK software for holiday parks &amp; lets</p>
-<h1 id="title">Guest reports, <span>straight to your team.</span></h1>
-<p class="lead">Guests and staff scan one site QR code, choose a property and describe the fault. Your manager gets an email and can track the problem until it’s fixed.</p>
+<h1 id="title">See what needs fixing <span>before check-in.</span></h1>
+<p class="lead">Guests and staff scan a QR code in their lodge and report a fault with an optional photo. Your manager gets an email and can print a changeover list with urgent repairs first.</p>
 <div class="route"><a class="btn" href="#price">Check your price <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v17m-7-7 7 7 7-7"/></svg></a><p><b>From £14.99/month</b> 12 months, paid monthly</p></div>
 <p class="scope">You choose and pay your own contractors. Software only, with no visits, servicing, call-outs or emergency monitoring.</p>
 </div>
@@ -123,7 +152,7 @@ footer a{color:#e1f4f0;padding:11px 0}
 <div class="deck">
 <div id="guest">
 <div class="qrheader">
-<div><p class="eyebrow">Guest view</p><h3>Coast View Lodges</h3><small>Try it here or scan to open this demo on your phone.</small></div>
+<div><p class="eyebrow">Guest view</p><h3>Coast View Lodges</h3><small>Try it here or scan on your phone. No app or sign-up needed.</small></div>
 <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACkAAAApAQMAAACSrpK1AAAABlBMVEX///8ULkAzNpBuAAAA9ElEQVR4nH2Qv0sCYQCGH0Hk++5Lr6ClMYfOymwIgiA0cnEJQhxuraFAEG6KaAgaCqFFaAkavCEL+jm4SMQRuTgdgouTNDRkKgYtR4tx/4Dv8vCMzwtjpveefz0QscSLAHWTX/gC9Tgd9XErfRNz5V0B+vfdvQeEHQEoK/VuwsTUVusQAn131ICgOyNN0Iarr00QpxW5DezM5gFpagc2BLsrex8gy5bTgNDncdqG8JmxXoKI08lZEDk5r2YgsJi48iD0tnmRAVUYLBcBLXXZBL3bOyqBmP9r/4C6ro9qoJ4m1/yGh2RrA4QRXyqCPtzP2uMO4B+RbUNW9+D14gAAAABJRU5ErkJggg==" width="123" height="123" alt="QR code to this demo">
 </div>
 <label for="unit">Where are you staying?</label>
@@ -138,6 +167,23 @@ footer a{color:#e1f4f0;padding:11px 0}
 <p id="note"></p>
 </div>
 <button class="btn" type="button" id="next" disabled>Preview manager inbox</button>
+<section id="handover" aria-labelledby="handover-title" hidden>
+<p id="print-only">Coast View Lodges · Property Care 360 Commercial demo</p>
+<div class="balance"><h3 id="handover-title">Changeover list</h3><span id="tally" role="status"></span></div>
+<p>Urgent first, then oldest. Sample reports only.</p>
+<details id="tools">
+<summary>Search or export</summary>
+<label for="find">Find a unit or reference</label>
+<input type="search" id="find" placeholder="Try Lodge 3" autocomplete="off" maxlength="64">
+<div class="exports">
+<button type="button" id="paper">Print or save PDF</button>
+<button type="button" id="sheet">Download CSV</button>
+</div>
+<p>Only the reports shown below are included.</p>
+</details>
+<ul id="list" aria-label="Sample open reports"></ul>
+<p id="none" hidden>No matches. Clear the search to show all open reports.</p>
+</section>
 <button type="button" id="reset" hidden>Restart demo</button>
 <noscript><p>Turn on JavaScript to try the demo and calculate your price.</p></noscript>
 </div>
@@ -179,8 +225,9 @@ footer a{color:#e1f4f0;padding:11px 0}
 <div><p class="eyebrow">Before you start</p><h2 id="questions">Using the software</h2>
 <p class="side">Need someone to attend in Cornwall? <a href="/pricing.html">Compare local maintenance plans</a>.<br>For software questions, <a href="mailto:adamglover561@gmail.com?subject=UK%20software%20enquiry">email us</a>.</p></div>
 <div>
-<details><summary>How do I get my site QR code?</summary><p>Once your subscription is active, open Guest reports &amp; QR codes. Choose the properties to include and give each a public name. Print the same code for each location on that site. Anyone with the code can see these names, so leave out private details.</p></details>
-<details><summary>Do guests or staff need an account?</summary><p>No. They scan the code in their phone’s browser, choose the location and describe the issue. They can also add a photo. Only your business manager needs dashboard access to handle reports.</p></details>
+<details><summary>How do I get my site QR code?</summary><p>Once your subscription is active, open Guest reports &amp; QR codes. Choose the properties to include and give each a public name. Print one poster for the whole site or choose a unit to prefill its name. Guests can correct the location before sending. Anyone with the code can see your list of public names, so leave out private details.</p></details>
+<details><summary>Do guests or staff need an account?</summary><p>No. They scan the code on their phone, check the location and describe the issue. They can also add a photo. Only your business manager needs dashboard access to handle reports.</p></details>
+<details><summary>What can I hand over at changeover?</summary><p>Your manager can search open reports by unit or reference and see urgent issues first. Print the list for the team, save it as a PDF using your browser’s print menu or download a CSV for a spreadsheet. Mark a repair resolved when the work is done to take it off the list.</p></details>
 <details><summary>Who gets the alert and arranges repairs?</summary><p>The manager who last saved the site code receives the email alert. Your manager reviews the report, contacts your own contractor directly and marks it resolved when the work is done. Resolved reports appear in History. The software does not alert or book a Property Care 360 engineer.</p></details>
 <details><summary>What happens with urgent issues?</summary><p>Give guests your own emergency contact instructions alongside the QR code. For urgent help, guests should contact the host directly. Nobody at Property Care 360 monitors this inbox for emergencies.</p></details>
 </div>
@@ -194,16 +241,81 @@ footer a{color:#e1f4f0;padding:11px 0}
   const stages = document.querySelectorAll('.stage li');
   const steps = [
     ['Guest view','','','Preview manager inbox'],
-    ['Manager inbox','New','Your manager gets an email alert and opens this report in the dashboard.','Handle in house'],
-    ['Manager inbox','In house','Arrange the repair directly with your team or contractor. Once the job is done, close the report.','Mark resolved'],
-    ['History','Resolved','Your manager can now find this report in History. No engineer was contacted.','Try another report']
+    ['Manager inbox','New','Your manager gets an email. The new report joins the changeover list below.','Handle in house'],
+    ['Manager inbox','In house','Your team arranges the repair. Keep it on the list until the work is finished.','Mark resolved'],
+    ['History','Resolved','The repair moves to History. Two other jobs still need attention.','Try another report']
   ];
   let step = 0;
+  let visible = [];
+  // The demo uses only fixed examples and never requests real reports.
+  const examples = [
+    {unit:'Lodge 3', ref:'8A3CE205', issue:'The front door won’t lock.', urgent:true, state:'In house', age:'15 min'},
+    {unit:'Rose Cottage', ref:'6B8C032F', issue:'A cupboard hinge is loose.', urgent:false, state:'In house', age:'1 day'}
+  ];
+  function paintList() {
+    const rows = examples.slice();
+    if (step === 1 || step === 2) {
+      rows.push({unit:get('unit').value, ref:'7B3E6D01', issue:get('issue').value, urgent:false, state:steps[step][1], age:'Just now'});
+    }
+    const search = get('find').value.trim().toLowerCase();
+    visible = rows.filter(row => [row.unit,row.ref].some(value=>value.toLowerCase().includes(search)));
+    get('tally').textContent = (search ? visible.length + ' of ' : '') + rows.length + ' open';
+    get('none').hidden = visible.length > 0;
+    get('paper').disabled = get('sheet').disabled = !visible.length;
+    get('list').replaceChildren();
+    for (const row of visible) {
+      const line = document.createElement('li');
+      const cell = (tag,value) => {
+        const el = document.createElement(tag);
+        el.textContent = value;
+        line.append(el);
+        return el;
+      };
+      cell('b', row.unit);
+      const flag = cell('span', row.urgent ? 'Urgent · ' + row.state : row.state);
+      if (row.urgent) flag.className = 'urgent';
+      const detail = cell('div', row.issue);
+      const age = document.createElement('i');
+      age.textContent = row.age;
+      detail.prepend(age);
+      cell('small', row.ref);
+      get('list').append(line);
+    }
+  }
+  get('find').addEventListener('input',paintList);
+  get('tools').addEventListener('toggle', () => {
+    if (!get('tools').open) {
+      get('find').value = '';
+      paintList();
+    }
+  });
+  get('paper').addEventListener('click', () => {
+    if (visible.length && step) window.print();
+  });
+  get('sheet').addEventListener('click', () => {
+    if (!visible.length || !step) return;
+    const lines = [
+      ['Site','Unit','Reference','Issue','Priority','State','Age'],
+      ...visible.map(r=>['Coast View Lodges (demo)',r.unit,r.ref,r.issue,r.urgent?'Urgent':'Routine',r.state,r.age])
+    ];
+    const csv = lines.map(row=>row.map(field=>'"'+field.replace(/"/g,'""')+'"').join(',')).join('\r\n');
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}));
+    link.download = 'PC360-Changeover-Demo.csv';
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+  });
   function showStage(n) {
     step = n;
     const [tray, status, note, action] = steps[n];
     get('guest').hidden = n !== 0;
     get('ticket').hidden = n === 0;
+    get('handover').hidden = n === 0;
+    get('tools').open = false;
+    get('find').value = '';
+    paintList();
     get('reset').hidden = n === 0 || n === 3;
     stages.forEach((item, index) => {
       if (index === n) item.setAttribute('aria-current','step');
@@ -215,8 +327,9 @@ footer a{color:#e1f4f0;padding:11px 0}
     get('status').textContent = status;
     get('note').textContent = note;
     get('next').textContent = action;
-    if (n === 0) get('unit').focus();
-    else get('next').focus();
+    get(n === 0 ? 'unit' : 'next').focus({preventScroll:true});
+    const panel = get('demo').getBoundingClientRect();
+    if (panel.top < 0 || panel.bottom > window.innerHeight) get('demo').scrollIntoView({block:'start',behavior:'instant'});
   }
   get('next').addEventListener('click', () => showStage((step + 1) % steps.length));
   get('next').disabled = false;
