@@ -1469,7 +1469,10 @@ else{if(initialHash.has('access_token')||initialHash.has('error'))history.replac
 accountEntry(signup);$('#login').hidden=false;
 const signInHelp=initialHash.has('error')
  ?(adminMode?'This link may have expired. Request a fresh link if you still need to reset your password.':'Try signing in first. Your email may already be confirmed. If the portal asks you to confirm it, choose Resend confirmation email and open the newest link.')
- :initialHash.has('access_token')&&!adminMode?'Sign in to continue. Any staff invitations will appear automatically.':'Ready to sign in.';
+ :initialHash.has('access_token')&&!adminMode?'Sign in to continue. Any staff invitations will appear automatically.'
+ :!adminMode&&!validInvite&&billingReturnOrg&&['success','cancelled','return'].includes(billingReturn)
+  ?(billingReturn==='return'?'Sign in to view your subscription and billing details.':'Sign in with the account you used at checkout to check your payment before trying again.')
+  :'Ready to sign in.';
 message(signup&&enrolmentOpen&&!adminMode&&!initialHash.has('error')?'':signInHelp);
 if(initialHash.has('error'))accountEntry(false);refreshEstimateLinks();if(!adminMode){const {data,error}=await client.auth.getSession();if(!error&&data.session)await run(account);client.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'){clear();$('#login').hidden=false;refreshEstimateLinks();if(!busy)message('Signed out. Sign in to continue.');}});}}
 }catch{if(location.hash&&(recoveryLink||initialHash.has('access_token')))history.replaceState(null,'',location.pathname);accountEntry(false);$('#login').hidden=!client;message('Could not initialise secure sign-in or the recovery link.');}}}
