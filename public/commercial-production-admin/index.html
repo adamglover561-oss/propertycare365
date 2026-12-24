@@ -3254,6 +3254,25 @@ $('#billing-refresh').addEventListener('click',()=>{
  if(ukActive){ukPoll=0;void run(openUK);return;}
  void refreshBillingStatus();
 });
+// Returning from a payment app or browser tab must not retain old cover status.
+// Only read the current business; never start another checkout.
+let billingForegroundTimer=null,billingForegroundGeneration=0;
+function queueForegroundBillingRefresh(){
+ const context=billingContext();
+ if(!context||document.hidden||ukActive&&!currentProperties.length)return;
+ const generation=++billingForegroundGeneration;
+ clearTimeout(billingForegroundTimer);
+ const retry=()=>{
+  if(generation!==billingForegroundGeneration||document.hidden||!sameBillingContext(context))return;
+  if(busy||billingBusy){billingForegroundTimer=setTimeout(retry,250);return;}
+  if(ukActive){ukPoll=0;void run(openUK);}
+  else void refreshBillingStatus();
+ };
+ billingForegroundTimer=setTimeout(retry,120);
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)queueForegroundBillingRefresh();});
+window.addEventListener('pageshow',event=>{if(event.persisted)queueForegroundBillingRefresh();});
+window.addEventListener('focus',queueForegroundBillingRefresh);
 $('#billing-terms-check').addEventListener('change',syncBillingControls);
 $('#billing-start').addEventListener('click',()=>{void startMembershipCheckout();});
 $('#billing-manage').addEventListener('click',()=>{void openMembershipBilling();});
