@@ -6,6 +6,27 @@ apk=android/app/build/outputs/apk/debug/app-debug.apk
 test -s "$apk"
 export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
 work=$(mktemp -d "$RUNNER_TEMP/domestic.XXXXXXXX")
+pkg=uk.co.propertycare360.app
+# An emulator can have private host routes even in airplane mode. Enforce
+# network isolation on this test APK and verify the package before it starts.
+tools="$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -1)"
+"$tools" dump permissions "$apk" | grep -F 'android.permission.INTERNET'
+unzip -p "$apk" assets/public/index.html > "$work/baseline.html"
+mkdir -p android/app/src/debug
+cat > android/app/src/debug/AndroidManifest.xml <<'XML'
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+          xmlns:tools="http://schemas.android.com/tools">
+  <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+</manifest>
+XML
+(cd android && ./gradlew --quiet :app:assembleDebug)
+"$tools" dump permissions "$apk" > "$work/permissions.txt"
+if grep -Fq 'android.permission.INTERNET' "$work/permissions.txt"; then exit 1; fi
+unzip -p "$apk" assets/public/index.html | cmp - "$work/baseline.html"
+for f in dist/assets/*; do
+  unzip -p "$apk" "assets/public/${f#dist/}" | cmp - "$f"
+done
+echo 'Verified offline debug package without INTERNET and with identical web assets'
 export ANDROID_EMULATOR_HOME="$work" ANDROID_USER_HOME="$work" ANDROID_AVD_HOME="$work/avd"
 mkdir -p "$ANDROID_AVD_HOME"
 cleanup() {
@@ -52,10 +73,10 @@ adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard
 sleep 3
 [[ $(adb shell settings get global airplane_mode_on | tr -d '\r') = 1 ]]
-routes=$(adb shell ip route show table all)
-if grep -q '^default ' <<<"$routes"; then echo 'Guest still has a default route'; exit 1; fi
-pkg=uk.co.propertycare360.app
 adb install -t "$apk"
+adb shell dumpsys package "$pkg" > "$work/package.txt"
+grep -Fq "$pkg" "$work/package.txt"
+if grep -Fq 'android.permission.INTERNET: granted=true' "$work/package.txt"; then exit 1; fi
 adb shell am start -W -n "$pkg/.MainActivity"
 pid=$(adb shell pidof -s "$pkg" | tr -d '\r')
 [[ $pid =~ ^[0-9]+$ ]]
