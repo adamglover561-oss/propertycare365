@@ -35,7 +35,7 @@
   const name = partnerRef ? one('partner').replace(/[\u0000-\u001f\u007f]/g,'').slice(0,120) : '';
   const domestic = new Set(['/','/app/','/join/','/partner/','/holiday-home-maintenance-cornwall/',
     '/lpg-boiler-service-plans-cornwall/','/oil-boiler-service-plans-cornwall/','/sunamp-repairs-cornwall/']);
-  const web = new Set(['/','/pricing.html','/terms.html']);
+  const web = new Set(['/','/pricing.html','/terms.html','/software.html']);
   function decorate(url) {
     const home = url.origin === 'https://propertycare360.co.uk' && domestic.has(url.pathname);
     const site = url.origin === 'https://commercial.propertycare360.co.uk' && web.has(url.pathname);
