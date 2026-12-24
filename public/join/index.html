@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#f4f8f7">
-  <title>Join or get a quote | Property Care 360 Cornwall</title>
-  <meta name="description" content="Join Property Care 360 for your home or get an instant Commercial plumbing and heating quote for holiday lets, parks and managed properties in Cornwall.">
+  <title>Choose your service | Property Care 360</title>
+  <meta name="description" content="Choose Domestic care or managed Commercial servicing in Cornwall, or use our UK software to manage repairs with your own team.">
   <link rel="canonical" href="https://propertycare360.co.uk/join/">
   <link rel="icon" type="image/svg+xml" href="/icon.svg">
   <meta property="og:title" content="Property Care 360 | Domestic &amp; Commercial">
-  <meta property="og:description" content="Join for your home or get a monthly price for your managed properties in Cornwall.">
+  <meta property="og:description" content="Domestic care, Commercial servicing in Cornwall or nationwide fault reporting software.">
   <meta property="og:url" content="https://propertycare360.co.uk/join/">
   <meta property="og:type" content="website">
   <meta property="og:image" content="https://propertycare360.co.uk/join/cornwall.webp">
@@ -43,12 +43,17 @@
     .choice svg{flex:none;width:32px;height:32px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
     footer{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;column-gap:24px;margin-top:9px}
     footer a{display:flex;align-items:center;min-height:44px;color:#285762;font-size:.88rem;text-underline-offset:3px}
+    .coast{max-height:clamp(90px,17svh,155px);object-fit:cover;object-position:50% 58%}
+    nav{margin-top:15px;gap:10px}
+    .choice{padding-block:13px}
+    .for{margin:4px 0 7px}
+    @media (max-width:550px){section{padding:16px}.type{font-size:1.12rem}.choice{padding:12px 14px}.choice svg{width:24px;height:24px}}
     @media (max-height:700px) and (orientation:portrait){
       header{margin-bottom:12px}.coast{max-height:16svh;object-fit:cover;object-position:50% 58%}
       section{padding:15px}nav{margin-top:13px;gap:10px}.choice{padding-block:13px}.for{margin:4px 0 8px}
     }
     @media (max-height:480px) and (orientation:landscape){
-      main{width:min(100%,48rem)}.coast{display:none}nav{grid-template-columns:1fr 1fr}header{margin-bottom:12px}section{padding:16px}
+      main{width:min(100%,48rem)}.coast{display:none}nav{grid-template-columns:repeat(3,minmax(0,1fr))}.choice svg{display:none}.type{font-size:1rem}.choice{padding:12px}.choice>span{align-self:flex-start}header{margin-bottom:12px}section{padding:16px}
     }
   </style>
 
@@ -58,26 +63,29 @@
 <main>
   <header>
     <img src="/icon.svg" alt="" width="48" height="48">
-    <div><div class="name">Property Care <span>360</span></div><div class="region">CORNWALL</div></div>
+    <div><div class="name">Property Care <span>360</span></div><div class="region">CORNWALL &amp; UK</div></div>
   </header>
   <div class="panel">
     <img class="coast" src="/join/cornwall.webp" alt="" width="1780" height="620">
     <section aria-labelledby="choose">
-      <h1 id="choose">What do you look after?</h1>
-      <p>Choose your plumbing and heating care.</p>
-      <nav aria-label="Choose your membership">
-        <a class="choice commercial" href="https://commercial.propertycare360.co.uk/pricing.html">
-          <span><span class="type">Commercial</span><span class="for">Holiday lets, parks and managed properties</span><span class="action">Get an instant price</span></span>
+      <h1 id="choose">Which service do you need?</h1>
+      <nav aria-label="Choose your service">
+        <a class="choice" href="/app/?signup=1" referrerpolicy="no-referrer">
+          <span><span class="type">Domestic</span><span class="for">For your home or holiday let in Cornwall</span><span class="action">Join the membership</span></span>
           <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 16h21m-9-9 9 9-9 9"/></svg>
         </a>
-        <a class="choice" href="/app/?signup=1">
-          <span><span class="type">Domestic</span><span class="for">Your home or individual holiday let</span><span class="action">Join the membership</span></span>
+        <a class="choice commercial" href="https://commercial.propertycare360.co.uk/pricing.html" referrerpolicy="no-referrer">
+          <span><span class="type">Commercial Cornwall</span><span class="for">We service your properties and attend call-outs.</span><span class="action">Get a Cornwall quote</span></span>
+          <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 16h21m-9-9 9 9-9 9"/></svg>
+        </a>
+        <a class="choice commercial" href="https://commercial.propertycare360.co.uk/software.html" referrerpolicy="no-referrer">
+          <span><span class="type">Commercial UK software</span><span class="for">Track faults and use your own contractors anywhere in the UK.</span><span class="action">Try the software demo</span></span>
           <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 16h21m-9-9 9 9-9 9"/></svg>
         </a>
       </nav>
     </section>
   </div>
-  <footer><a href="/">Domestic details</a><a href="https://commercial.propertycare360.co.uk/">Commercial details</a></footer>
+  <footer><a href="/">Domestic details</a><a href="https://commercial.propertycare360.co.uk/">Commercial options</a></footer>
 </main>
 </body>
 </html>
