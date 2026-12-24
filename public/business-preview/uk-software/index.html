@@ -778,14 +778,17 @@ let incomingEstimateRaw=null,membershipSelection=null,membershipSaved=false,save
 // Intent controls the entry screen only. The organisation's mode and paid units are server decisions.
 const ukUrl=new URLSearchParams(location.search), ukSite='https://commercial.propertycare360.co.uk/', ukVersion='pc360-commercial-software-2026-12-23-v1';
 const ukEntry=!adminMode&&!validInvite&&!recoveryLink&&!initialHash.has('property')&&!ukUrl.has('billing')&&ukUrl.get('software')==='1';
+// A sign-in link without a quote can omit the count. A checkout link needs one.
+const invalidUKCount=ukEntry&&(ukUrl.has('units')||ukUrl.get('checkout')==='1')&&
+ (ukUrl.getAll('units').length!==1||!/^(?:[1-9][0-9]?|100)$/.test(ukUrl.get('units')));
 const ukUnits=n=>Number.isInteger(+n)&&+n>=1&&+n<=100?+n:1;
-let ukCount=ukUnits(ukUrl.get('units')), ukIntent=ukEntry, ukActive=false, ukRetained=false, ukChoicePending=false, ukTimer, ukPoll=0;
+let ukCount=ukUnits(ukUrl.get('units')), ukIntent=ukEntry&&ukUrl.has('units')&&!invalidUKCount, ukActive=false, ukRetained=false, ukChoicePending=false, ukTimer, ukPoll=0;
 const ukQuote=n=>({v:1,plan:'essential',rows:Array.from({length:n},()=>[0,0,0,0]),calls:0,service:false,grouped:false,review:false});
 const ukCost=p=>new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'}).format(p/100);
 const ukPrice=n=>{const p=validateIncomingEstimate(JSON.stringify(ukQuote(n))).monthly;return ukCost(p)+' a month · '+ukCost(12*p)+' over 12 months. No VAT added.'};
 function ukSignupUrl(){return location.origin+'/business-preview/uk-software/?customer=1'+(ukIntent?'&software=1&units='+ukCount:'')}
 function ukEntrySummary(){
- if(!ukIntent)return;
+ if(!ukIntent||invalidUKCount)return;
  $('#portal-title').textContent='UK software sign-up';
  $('#launch-banner').textContent='Your team handles all repairs. No servicing, call-outs or emergency monitoring.';
  $('#incoming-estimate').hidden=false;
@@ -1055,6 +1058,12 @@ function estimatePricingUrl(value){
  return target.href;
 }
 function refreshEstimateLinks(){
+ // The UK-only test site must not turn an unquoted login into a one-unit quote.
+ if(ukEntry&&!ukIntent&&!ukActive&&!ukChoicePending){
+  const price=pc360Campaign.decorate(new URL('software.html?units=#price',location.href)).href;
+  for(const link of document.querySelectorAll('[data-estimate-link]'))link.href=price;
+  return;
+ }
  const software=!$('#new-owner').hidden?$('#uk-product').value==='uk':ukActive||ukIntent||ukChoicePending;
  const href=software?pc360Campaign.decorate(new URL('https://propertycare360-business-testing.onrender.com/business-preview/uk-software/software.html?units='+(currentProperties.length||ukCount)+'#price')).href:estimatePricingUrl(estimateForNavigation());
  for(const link of document.querySelectorAll('[data-estimate-link]'))link.href=href;
@@ -1066,7 +1075,7 @@ function followEstimateLink(event){
  event.preventDefault();if(busy)return;
  customerView('home',false);openMembershipEditor();
 }
-for(const link of document.querySelectorAll('[data-estimate-link]'))link.addEventListener('click',followEstimateLink);
+if(!invalidUKCount)for(const link of document.querySelectorAll('[data-estimate-link]'))link.addEventListener('click',followEstimateLink);
 $('#clear-incoming-estimate').addEventListener('click',()=>discardEstimate());showIncomingEstimate();
 const call=async(name,params={})=>{const {data,error}=await client.rpc(name,params);if(error)throw error;return data;};
 if(!adminMode){document.body.classList.add('pc360-customer');$('#portal-switch').hidden=true;}if(adminMode){$('#portal-title').textContent='Administrator portal';$('#customer-registration').hidden=true;}else{$('#portal-title').textContent='Customer & staff portal';}
@@ -1469,6 +1478,17 @@ function accountEntry(register,moveFocus=false){
 $('#choose-register').onclick=()=>accountEntry(true,true);
 $('#choose-login').onclick=()=>accountEntry(false,true);
 async function initialisePortal(){
+if(invalidUKCount){
+ if(location.hash)history.replaceState(null,'',location.pathname+location.search);
+ $('#portal-title').textContent='Check your property count';
+ $('#launch-banner').textContent='Choose a whole number from 1 to 100 to see your software price before registering.';
+ refreshEstimateLinks();
+ const review=make('a','Enter your property count');
+ review.href=pc360Campaign.decorate(new URL('software.html?units=#price',location.href)).href;
+ const signIn=make('a','Sign in to an existing account');signIn.href='/business-preview/uk-software/?customer=1';
+ $('#message').replaceChildren(review,' · ',signIn);
+ return;
+}
 if(!allowedConfig(config)){message('Test configuration mismatch. Sign-in disabled.');}
 else{try{const {createClient}=await import('https://esm.sh/@supabase/supabase-js@2.57.4');client=createClient(config.projectUrl,config.publishableKey,{auth:{persistSession:!adminMode&&!recoveryLink,autoRefreshToken:!adminMode&&!recoveryLink,detectSessionInUrl:false,storageKey:adminMode||recoveryLink?'pc360-uk-qa-ephemeral':'pc360-uk-qa-staging-v1'}});
 enrolmentOpen=allowedConfig(config);
