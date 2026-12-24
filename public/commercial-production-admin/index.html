@@ -1732,6 +1732,9 @@ async function hasPdfStructure(blob){
  if(!tail)return false;
  const offset=Number(tail[1]);
  if(offset<9||offset>=start)return false;
+ // An empty wrapper can contain an xref and EOF but no document objects.
+ const objectEnd=text.indexOf('endobj');
+ if(objectEnd<0||objectEnd>=offset)return false;
  const target=text.slice(offset,start);
  // Classic cross-reference table or an indirect cross-reference stream.
  return /^xref[\0\s]/.test(target)&&target.includes('trailer')||

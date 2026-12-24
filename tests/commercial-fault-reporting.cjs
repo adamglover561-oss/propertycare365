@@ -186,6 +186,7 @@ const set=(form,r,more={})=>{const x=form.elements;for(const [name,value]of Obje
  };
  const send=async(file,title='Boiler service report')=>{label.value=title;picker.files=[file];await submit(upload,true)};
  await send(new File(['%PDF-'],'truncated.pdf'));assert.match(status.textContent,/recognised/);assert.equal(uploads,0);
+ await send(new File(['%PDF-1.7\nxref\ntrailer\nstartxref\n9\n%%EOF\n'],'empty.pdf'));assert.match(status.textContent,/recognised/);assert.equal(uploads,0);
  await send(new File(['no pdf'],'fake.pdf'));assert.match(status.textContent,/recognised/);
  await send(new File(['%PDF-',new Uint8Array(10*1024*1024)],'large.pdf'));assert.match(status.textContent,/10 MB/);
  await send(new File(['%PDF-test'],'fake.txt'));await send(pdf(),' ');assert.equal(uploads,0);
