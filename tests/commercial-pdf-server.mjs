@@ -82,4 +82,7 @@ await check('new certificate wrong reference rejected',normal,certPath,422,0,new
 await check('new certificate with cross-site inspection denied',normal,newPath,403,0,{'x-pc360-inspection':'55555555-5555-4555-8555-555555555555'});assert.equal(recordWrites,beforeRecords);
 await check('new certificate validated then inserted once',normal,newPath,201,1,newHeaders);assert.equal(recordWrites,beforeRecords+1);assert.equal(records.get(newId).inspection_id,inspection);assert.equal(objects.size,3);
 await check('new certificate repeated same bytes reuses record',normal,newPath,200,1,newHeaders);assert.equal(recordWrites,beforeRecords+1);assert.equal(objects.size,3);
+const preflight=new Request('https://fixture.supabase.co/functions/v1/pc360-commercial-pdf',{method:'OPTIONS',headers:{origin:'https://propertycare360-commercial.onrender.com'}});
+assert.equal((await handlePdf(preflight,env,send,validatePdf)).status,204);pass.push('Handler: configured CORS preflight');
+assert.equal((await handlePdf(preflight,n=>n==='SUPABASE_SERVICE_ROLE_KEY'?undefined:env(n),send,validatePdf)).status,503);pass.push('Handler: missing Storage credential fails preflight closed');
 console.log(pass.join('\n'));console.log(pass.length+' checks passed');
