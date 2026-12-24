@@ -165,6 +165,14 @@ const set=(form,r,more={})=>{const x=form.elements;for(const [name,value]of Obje
    async download(path){return ok(corrupt==='truncated'?new Blob(['%PDF-']):corrupt==='different'?pdf('different valid report'):storageData.get(path));}
   }
  }};
+ // The real portal must call the validation function, not Storage directly.
+ fake.functions={invoke:async (name,{body,headers})=>{
+  assert.equal(name,'pc360-commercial-pdf');
+  const path=headers['x-pc360-path'],title=decodeURIComponent(headers['x-pc360-title']);
+  if(storageData.has(path))return ok({code:'already_stored'});
+  const result=await fake.storage.from('pc360-business-certificates').upload(path,body,{upsert:false,metadata:{title}});
+  return result.error?{error:result.error}:ok({code:'stored'});
+ }};
  Elem.prototype.click=function(){if(this.tag==='a')downloadName=this.download;this.fire('click')};
  Elem.prototype.remove=function(){this.isConnected=false};
  ctx.setTimeout=(fn,n)=>n===60000?fn():setTimeout(fn,n);
@@ -193,7 +201,7 @@ const set=(form,r,more={})=>{const x=form.elements;for(const [name,value]of Obje
  ctx.mode='manager';await send(pdf());assert.equal(uploads,0);ctx.mode='eng';
  await send(pdf());assert.equal(uploads,1);assert.match(status.textContent,/PDF filed/);
  await send(pdf());assert.equal(uploads,1);assert.match(status.textContent,/Already filed/);
- ackLost=true;await send(pdf('second'),'Second report');assert.equal(reports.length,2);assert.match(status.textContent,/PDF filed/);
+ ackLost=true;await send(pdf('second'),'Second report');assert.equal(reports.length,2);assert.match(status.textContent,/not confirmed/);await send(pdf('second'),'Second report');assert.equal(reports.length,2);assert.match(status.textContent,/Already filed/);
  refuse=true;await send(pdf('third'));assert.match(status.textContent,/not confirmed/);assert.equal(reports.length,2);refuse=false;
  console.log('PASS PDF size, type, session switch, duplicate, double submit, missing response and refused upload');
  ctx.jobs=d.assigned;await run('engineerJobs()');assert.equal(panels(engineer).length,0);
