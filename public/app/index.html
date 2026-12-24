@@ -22,12 +22,28 @@
 </style>
 <link rel="stylesheet" href="/brand.css?v=20261012">
 <script src="/pc360-campaign-v1.js"></script>
+<style>
+.pc-services{display:grid;grid-template-columns:.88fr 1fr 1fr;gap:4px;max-width:36rem;padding:4px;border:1px solid #b9d3ce;border-radius:14px;background:#edf5f3}
+.pc-services>*{display:flex;align-items:center;justify-content:center;text-align:center;border-radius:10px;font-size:clamp(13px,2.5vw,15px);font-weight:700;line-height:1.2;min-height:46px;padding:6px 3px}
+.pc-services span{background:#142e40;color:white}
+.pc-services a{color:#075b56;text-decoration:underline;text-underline-offset:3px}
+.pc-services a:hover{background:white}
+.pc-services a:focus-visible{outline:3px solid #08766d;outline-offset:0}
+@media(max-width:360px){.pc-services{gap:2px;padding:3px;grid-template-columns:.9fr 1fr 1fr}.pc-services>*{font-size:12px}}
+.pc-services{margin-bottom:18px}
+#authView{margin-top:22px}
+</style>
 </head>
 <body>
 <div class="wrap">
 <div class="top"><div class="brand"><svg class="brand-mark" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path d="M400 128a190 190 0 1 0 43 181" fill="none" stroke="#47b9ff" stroke-width="30" stroke-linecap="round"/><path d="m356 129 49 3 6-49" fill="none" stroke="#47b9ff" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/><path d="m148 238 108-88 108 88v120H148Z" fill="none" stroke="#f7f9fc" stroke-width="18" stroke-linejoin="round"/><text x="256" y="319" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="76" font-weight="700" fill="#f7f9fc">360</text></svg><div><h1>Property Care 360</h1><small>Adam Glover Plumbing & Heating</small></div></div><button id="logoutBtn" class="btn secondary hidden">Log out</button></div>
 
 <div id="authView" class="auth card">
+<nav class="pc-services" aria-label="Property Care 360 services">
+  <span aria-current="page">Domestic</span>
+  <a href="https://commercial.propertycare360.co.uk/pricing.html" referrerpolicy="no-referrer">Commercial<br>Cornwall</a>
+  <a href="https://commercial.propertycare360.co.uk/software.html" referrerpolicy="no-referrer">Commercial<br>UK software</a>
+</nav>
 <div class="tabs"><button id="signInTab" class="active">Sign in</button><button id="signUpTab">Create account</button></div>
 <div id="authMessage" class="notice hidden" role="status" aria-live="polite"></div>
 <form id="signInForm" class="stack"><h2>Welcome back</h2><div class="field"><label for="loginEmail">Email</label><input id="loginEmail" type="email" required autocomplete="email"></div><div class="field"><label for="loginPassword">Password</label><input id="loginPassword" type="password" required autocomplete="current-password"></div><button class="btn primary" type="submit">Sign in</button><button id="forgotPasswordBtn" class="btn secondary" type="button">Forgot password?</button></form>
