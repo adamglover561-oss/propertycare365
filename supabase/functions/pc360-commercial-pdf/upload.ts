@@ -34,7 +34,13 @@ export async function handlePdf(req:Request,env:(name:string)=>string|undefined,
  try{
   const origin=req.headers.get('origin');
   if(origin&&!origins.has(origin))return result(403,'origin');
-  if(req.method==='OPTIONS')return new Response(null,{status:204,headers:cors});
+  if(req.method==='OPTIONS'){
+   // Fail preflight closed if server credentials are not configured. Never return them.
+   const cfg=JSON.parse(env('SUPABASE_PUBLISHABLE_KEYS')||'{}').default||env('PC360_BILLING_PUBLISHABLE_KEY')||env('SUPABASE_ANON_KEY');
+   const writeKey=JSON.parse(env('SUPABASE_SECRET_KEYS')||'{}').default||env('SUPABASE_SERVICE_ROLE_KEY');
+   if(!cfg||!writeKey||!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(env('SUPABASE_URL')||''))return result(503,'config');
+   return new Response(null,{status:204,headers:cors});
+  }
   if(req.method!=='POST')return result(405,'method');
   const authorization=req.headers.get('authorization')||'';
   if(!/^Bearer [A-Za-z0-9._-]+$/i.test(authorization))return result(401,'sign_in');
@@ -53,7 +59,7 @@ export async function handlePdf(req:Request,env:(name:string)=>string|undefined,
   if(!['application/pdf','application/octet-stream'].includes(req.headers.get('content-type')?.split(';')[0].toLowerCase()||'')||req.headers.has('content-encoding'))return result(415,'pdf_only');
   if(Number(req.headers.get('content-length'))>maximum)return result(413,'max_10mb');
   const url=env('SUPABASE_URL')!;
-  const key=JSON.parse(env('SUPABASE_PUBLISHABLE_KEYS')||'{}').default||env('SUPABASE_ANON_KEY');
+  const key=JSON.parse(env('SUPABASE_PUBLISHABLE_KEYS')||'{}').default||env('PC360_BILLING_PUBLISHABLE_KEY')||env('SUPABASE_ANON_KEY');
   if(!key||!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url))return result(503,'config');
   const read=(path:string)=>send(url+path,{headers:{apikey:key,authorization},redirect:'error',signal:AbortSignal.timeout(8000)});
   const u=await read('/auth/v1/user');
