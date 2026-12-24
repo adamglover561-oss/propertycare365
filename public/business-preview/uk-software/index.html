@@ -925,7 +925,13 @@ async function openUK(){
  }
  $('#billing-review').hidden=false;
  await refreshBillingStatus();
- if(!live&&ukCurrent(org,rev)&&['past_due','unpaid','canceled','paused'].includes(billingState?.subscription_status)){
+ if(!ukCurrent(org,rev))return true;
+ // A payment can lapse between the covered-units read and the billing read.
+ if(live&&billingState?.membership_active===false){
+  guestInbox?.reset();$('#uk-inbox').replaceChildren($('#guest-open'));
+  $('#uk-title').textContent='Review your subscription';
+ }
+ if(['past_due','unpaid','canceled','paused'].includes(billingState?.subscription_status)){
   ukRetained=true;
   $('#uk-inbox').append(make('p','Review or export existing reports. New QR reports require an active subscription.'));
   guestInbox?.activate();
@@ -977,7 +983,7 @@ function ukAfterBilling(s,resume){
   (inFlight||!['past_due','unpaid','canceled','incomplete_expired'].includes(s.subscription_status));
  if((waitingForPayment||s.membership_active&&$('#guest-open').hidden)&&ukPoll<5){
   const org=$('#org').value,rev=viewRevision;
-  ukTimer=setTimeout(()=>{if(!busy&&!billingBusy&&ukCurrent(org,rev)){ukPoll++;run(account)}},5000);
+  ukTimer=setTimeout(()=>{if(!busy&&!billingBusy&&ukActive&&ukCurrent(org,rev)){ukPoll++;run(openUK)}},5000);
  }
 }
 
@@ -3164,7 +3170,12 @@ async function openMembershipBilling(){
  });
  syncBillingControls();
 }
-$('#billing-refresh').addEventListener('click',()=>{if(!busy&&!billingBusy)void refreshBillingStatus();});
+$('#billing-refresh').addEventListener('click',()=>{
+ if(busy||billingBusy)return;
+ // Re-read the selected business's covered units as well as its payment state.
+ if(ukActive){ukPoll=0;void run(openUK);return;}
+ void refreshBillingStatus();
+});
 $('#billing-terms-check').addEventListener('change',syncBillingControls);
 $('#billing-start').addEventListener('click',()=>{void startMembershipCheckout();});
 $('#billing-manage').addEventListener('click',()=>{void openMembershipBilling();});
