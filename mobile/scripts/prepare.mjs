@@ -1,5 +1,11 @@
 import { readFile,writeFile } from 'node:fs/promises';
 let html=await readFile('../public/app/index.html','utf8');
+// Use the common Commercial account page in the installed companion. Keep sales choices on the website.
+const campaign=await readFile('../public/pc360-campaign-v1.js','utf8');
+const switcher=/<nav class="pc-services"[^>]*>[\s\S]*?<\/nav>/;
+if(!switcher.test(html)||!html.includes('<script src="/pc360-campaign-v1.js"></script>'))throw Error('Check the signed-out service navigation and attribution script');
+html=html.replace(switcher, '<nav aria-label="Property Care 360 services" class="pc-services" style="grid-template-columns:1fr 2fr"><span aria-current="page">Domestic</span><a href="https://propertycare360-commercial.onrender.com/?customer=1">Commercial sign-in<br>Cornwall &amp; UK</a></nav>')
+ .replace('<script src="/pc360-campaign-v1.js"></script>',()=>'<script>'+campaign+'</script>');
 const brandCss=await readFile('../public/brand.css','utf8');
 html=html.replace('<link rel="stylesheet" href="/brand.css?v=20261012">', '<style>'+brandCss+'</style>');
 html=html.replace('https://esm.sh/@supabase/supabase-js@2.57.4','@supabase/supabase-js')
