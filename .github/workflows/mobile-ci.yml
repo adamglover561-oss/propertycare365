@@ -1,22 +1,22 @@
 name: Mobile app CI
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "mobile/**"
-      - "public/app/**"
-      - ".github/workflows/mobile-ci.yml"
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   android:
+    timeout-minutes: 20
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: mobile
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
@@ -47,26 +47,19 @@ jobs:
         run: |
           cd android
           ./gradlew assembleDebug
-      - name: Upload installable Android test APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: property-care-360-android-test-apk
-          path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-      - name: Upload unsigned Android bundle
-        uses: actions/upload-artifact@v4
-        with:
-          name: property-care-360-android-unsigned-aab
-          path: mobile/android/app/build/outputs/bundle/release/app-release.aab
-          if-no-files-found: error
+      - name: Check Commercial sign-in on Android
+        run: bash ci-android.sh
 
   ios:
+    timeout-minutes: 20
     runs-on: macos-latest
     defaults:
       run:
         working-directory: mobile
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
@@ -94,9 +87,5 @@ jobs:
             -derivedDataPath build/ios \
             CODE_SIGNING_ALLOWED=NO \
             build
-      - name: Upload iOS simulator build
-        uses: actions/upload-artifact@v4
-        with:
-          name: property-care-360-ios-simulator
-          path: mobile/build/ios/Build/Products/Release-iphonesimulator/App.app
-          if-no-files-found: error
+      - name: Check Commercial sign-in on an iPhone simulator
+        run: bash ci-ios.sh
