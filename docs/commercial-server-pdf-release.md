@@ -1,16 +1,25 @@
-# Commercial PDF server release candidate – 24 December 2026
+# Commercial PDF validation and download integrity
+24 December 2026
 
-**Client + Storage gate remain private review only.** Standalone production Edge Function pc360-commercial-pdf v1 was deployed 24 December 19:29 UTC, ID 6eb4a569-7dc1-48ed-8b99-29f8a21147d3, JWT required, exact source verified. Actual production preflight returned 204 and unauthenticated POST 401. Existing portal and RLS are unchanged; do not publish this branch or apply the Storage gate until compatibility checks below pass. Live production base 65b4cf5d67dd4290d08420180ad7f3705b5f4845 includes the separately approved checkout foreground status fix.
+The customer portal submits the original bytes of certificates and completed-job reports to the authenticated pc360-commercial-pdf function. Keep verify_jwt enabled. The handler checks a confirmed user, uses that user's permissions to verify each record and rechecks access after parsing. Only an immutable insert into the private PDF bucket uses the server credential. Neither photos nor checkout use that credential.
 
-## Tested
-- Recovered staging-only Edge Function v3; production candidate removes the test-user allowlist, retains verified-account and caller-RLS role checks and rechecks authorization before immutable storage. No secret is included. Scope is the existing private certificate bucket only.
-- Strict structural parser accepts classic and compressed xref PDFs and rejects truncated, empty, unsupported/password-protected and oversized PDFs. It does not validate the truth of a certificate or render content.
-- New certificate records are created only after validation; deterministic inspection/content UUID means retries reuse the same record. Existing certificate attachments are never overwritten. Equivalent duplicate success requires byte-identical content read in the caller's context. Engineer paths use original job reference and SHA-256. An invalid request creates neither new certificate record nor object.
-- Run Node 24+: `node --experimental-strip-types tests/commercial-pdf-server.mjs` (35 handler/parser checks) and `node tests/commercial-fault-reporting.cjs public/commercial-production-admin/index.html` (18 existing regression groups adapted to mock Edge upload and retry). Offline fixtures; no payment, actual customer records, email, or alerts.
+## Supported files and retry behaviour
 
-## Deployment sequence and blockers
-1. Recheck branch head and live Render portal, and review native iOS/Android source and actual installed builds, including existing public Commercial 1.0.2, private 12 and pending public 13. Confirm all legitimate PDF upload callers use server function, correct CORS origin, and browser/mobile binary POST. Native repository was not accessible through the currently connected GitHub account or signed-out cloud browser. Do not remove current direct-insert permission while an installed valid client still needs it.
-2. Staging function v3 is already active and test-user-limited (unauthenticated actual endpoint 401). Actual staging logs 18:14–18:43 show 5 × 201, 7 × 409, 5 × 403, 4 × 422, 1 × 415, 1 × 401 and OPTIONS 204; after v3 deployed at 18:26:47, logs show one 201, one 409 and one 422. These are original fixture tests, not proof of the newly changed certificate creation and duplicate comparison. The staging browser is signed out, and only the original three fixture IDs are available without their credentials. Obtain a verified fictional manager/assigned-engineer session (existing authorized fixture or isolated new test setup) and parity staging before switching the portal; do not use a real customer or send new verification correspondence without approval. Staging certificate schema/policies differ from production, including engineer certificate fields and test-specific restrictions; test with isolated production-parity schema/fictional manager and assigned engineer before promotion. Existing three exact QA files are absent. Do not create live customer records or mutate staging QA accounts. Preserve existing read authorization.
-3. The verified candidate function is already deployed to production with JWT verification enabled and server credentials environment-only. Existing portal still uploads directly. Before client switch, verify the candidate in isolated staging with authorized valid upload and byte-identical download, invalid/no object or row, interruption/retry exactly once, cross-site denial, and no duplicate/overwrite with staged fixtures. Verify real iPhone Files picker and downloaded bytes, not simulator alone. Check over-limit/encrypted message and return to same reference. Do not add spend or create new Apple release.
-4. After all clients have been migrated, publish the approved portal client and apply the reviewed restrictive INSERT-only policy in `commercial-server-pdf-storage-gate.sql`. Existing SELECT policy, historical files, images and unrelated buckets are unaffected. Verify direct bypass refused, server writes work and downloads remain accessible only to their original authorized roles. Any previously issued signed upload URLs may remain valid until expiry; do not rotate signing keys without separate authorization.
-5. Rollback if any legitimate client fails: remove only new restrictive policy using rollback line, restore previous portal deployment 65b4cf5d..., preserve existing documents. No data migration or deletion planned. Do not claim server enforcement until the storage gate and real authorized cross-site/persistence tests pass.
+The server admits supported, unlocked PDFs of up to 10 MiB after structural checks, including the cross-reference chain, catalog and page tree. A structural check cannot establish the truth of the contents, verify a digital signature or scan for malware. Export a new unlocked copy if a valid file uses an unsupported format. An identical retry uses the same inspection and file reference. A failed storage write can leave an incomplete record. Retry on that record. Never replace an existing object. Downloads verify the original SHA-256 against either the job path or the certificate digest returned under the caller's read permissions.
+
+## Release order
+
+1. Confirm the current server matches the three files under supabase/functions/pc360-commercial-pdf and the private production bucket has no pre-validation records. Verify fictional manager and engineer uploads, retries, wrong roles, wrong files and download scope on staging. The staged job read policy is confined to the isolated job. No real alerts or payments are needed.
+2. Apply the digest function and grants in commercial-server-pdf-storage-gate.sql first. Ship the updated portal while retaining the existing foreground membership refresh. Check the exact deployed revision.
+3. Apply the restrictive insert policy for this one bucket and confirm it is active. Existing files, authenticated read policies and unrelated buckets stay unchanged. A previously opened page must reload before attaching a PDF.
+4. If a rollback is needed, revert to a compatible server-validated portal. Keep direct writes closed. Restore the previous production revision only in coordination with its upload policy. Avoid deleting or overwriting any stored document.
+
+## Checks
+
+Run with Node 24 in the repository root.
+
+- node --experimental-strip-types tests/commercial-pdf-server.mjs
+- node tests/commercial-pdf-client.mjs
+- node tests/commercial-fault-reporting.cjs public/commercial-production-admin/index.html
+
+App modules inspected for the 1.0.2 release and the current Commercial app did not upload PDFs directly. The upload controls are in the portal. Simulator results are separate evidence from an installed iPhone.

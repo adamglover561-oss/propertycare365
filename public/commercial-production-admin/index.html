@@ -1774,6 +1774,12 @@ async function certificateReference(org,inspection,file){
 async function uploadCertificateFile(org,id,file,title='',inspection=''){
  return uploadValidatedPdf(certificatePath(org,id),file,title,inspection);
 }
+async function certificateBytesMatch(org,id,blob){
+ try{
+  const expected=await call('pc360_commercial_pdf_digest',{p_file:certificatePath(org,id)});
+  return typeof expected==='string'&&expected.length===64&&expected===await reportFingerprint(blob);
+ }catch{return false;}
+}
 async function loadCertificates(org,page=0){
  const revision=viewRevision,user=verifiedUserId,dest=$('#certificate-list'),current=()=>viewRevision===revision&&!!user&&verifiedUserId===user&&$('#org').value===org&&role()==='manager'&&!$('#account').hidden;dest.replaceChildren();
  const size=25,start=page*size;
@@ -1808,6 +1814,9 @@ async function loadCertificates(org,page=0){
     const readable=await hasPdfStructure(blob);
     if(!current())return;
     if(!readable){$('#certificate-status').textContent='The stored file is not a readable PDF. Contact maintenance with the document reference.';return;}
+    const verified=await certificateBytesMatch(org,item.id,blob);
+    if(!current())return;
+    if(!verified){$('#certificate-status').textContent='Certificate could not be verified. Refresh and try again. If this continues, contact maintenance.';return;}
     const url=URL.createObjectURL(blob),a=make('a','');a.href=url;a.download='PC360-'+item.id.slice(0,8)+'.pdf';document.body.append(a);a.click();$('#certificate-status').textContent='Download requested. Check your downloads for '+a.download+'.';setTimeout(()=>{URL.revokeObjectURL(url);a.remove();},30000);
   },{recoverRead:true});});card.append(download);
   if(!available&&!fe&&i){download.hidden=true;const lab=make('label','Attach or retry PDF'),file=make('input','');file.type='file';file.accept='.pdf,application/pdf';lab.append(file);card.append(lab);
