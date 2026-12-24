@@ -1604,7 +1604,7 @@ async function downloadJobReport(item,notice,current){
    const {data:blob,error}=await client.storage.from(jobReportBucket).download(item.file_path);
    if(!current())return;
    if(error||!blob)throw Error();
-   if(blob.size<5||blob.size>10*1024*1024||await blob.slice(0,5).text()!=='%PDF-'||
+   if(!await hasPdfStructure(blob)||
       jobReportPath(item.job_id,await reportFingerprint(blob))!==item.file_path){
     if(current())notice.textContent='The PDF could not be verified. Contact maintenance with the job reference.';
     return;
@@ -1719,10 +1719,27 @@ async function configureCertificatePanel(org,ins){
  if(viewRevision!==revision||$('#org').value!==org||role()!=='manager'||$('#account').hidden)return;
  if(!certificateInspections.length&&!$('#certificate-status').textContent)$('#certificate-status').textContent='Record an inspection for the property first, then attach its certificate.';
 }
+// Detect incomplete PDFs before storing or offering them. This is a structural check, not a PDF parser.
+async function hasPdfStructure(blob){
+ if(!blob||blob.size<5||blob.size>10*1024*1024)return false;
+ // A single-byte encoding keeps cross-reference byte offsets intact in binary PDFs.
+ const text=new TextDecoder('windows-1252').decode(await blob.arrayBuffer());
+ if(!/^%PDF-\d\.\d[\0\t\f ]*[\r\n]/.test(text))return false;
+ // Incremental saves have multiple trailers. Only the final one can confirm completion.
+ const start=text.lastIndexOf('startxref');
+ if(start<9)return false;
+ const tail=/^startxref[\0\s]+(\d+)[\0\s]+%%EOF[\0\s]*$/.exec(text.slice(start));
+ if(!tail)return false;
+ const offset=Number(tail[1]);
+ if(offset<9||offset>=start)return false;
+ const target=text.slice(offset,start);
+ // Classic cross-reference table or an indirect cross-reference stream.
+ return /^xref[\0\s]/.test(target)&&target.includes('trailer')||
+        /^\d+[\0\s]+\d+[\0\s]+obj\b/.test(target)&&target.includes('stream');
+}
 async function validateCertificatePdf(file){
  if(!file||!file.name.toLowerCase().endsWith('.pdf')||file.size<5||file.size>10*1024*1024)throw Error('Choose a PDF file up to 10 MB.');
- const signature=new Uint8Array(await file.slice(0,5).arrayBuffer());
- if(signature.join(',')!=='37,80,68,70,45')throw Error('This file is not recognised as a PDF.');
+ if(!await hasPdfStructure(file))throw Error('This file is not recognised as a complete PDF. Choose the original PDF and try again.');
 }
 function certificatePath(org,id){return org+'/'+id+'.pdf';}
 async function uploadCertificateFile(org,id,file){
@@ -1761,7 +1778,9 @@ async function loadCertificates(org,page=0){
     const {data:blob,error}=await client.storage.from('pc360-business-certificates').download(certificatePath(org,item.id));
     if(!current())return;
     if(error||!blob){$('#certificate-status').textContent='PDF unavailable. Refresh and check the record.';return;}
-    if(blob.size<5||await blob.slice(0,5).text()!=='%PDF-'){$('#certificate-status').textContent='The stored file is not a readable PDF. Contact maintenance with the document reference.';return;}
+    const readable=await hasPdfStructure(blob);
+    if(!current())return;
+    if(!readable){$('#certificate-status').textContent='The stored file is not a readable PDF. Contact maintenance with the document reference.';return;}
     const url=URL.createObjectURL(blob),a=make('a','');a.href=url;a.download='PC360-'+item.id.slice(0,8)+'.pdf';document.body.append(a);a.click();$('#certificate-status').textContent='Download requested. Check your downloads for '+a.download+'.';setTimeout(()=>{URL.revokeObjectURL(url);a.remove();},30000);
   },{recoverRead:true});});card.append(download);
   if(!available&&!fe&&i){download.hidden=true;const lab=make('label','Attach or retry PDF'),file=make('input','');file.type='file';file.accept='.pdf,application/pdf';lab.append(file);card.append(lab);

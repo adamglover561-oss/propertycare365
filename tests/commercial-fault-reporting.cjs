@@ -15,7 +15,7 @@ const d=process.argv[3]?JSON.parse(fs.readFileSync(process.argv[3],'utf8')):fixt
 const html=fs.readFileSync(process.argv[2]||'public/commercial-production-admin/index.html','utf8');
 const src=html.split('<script type="module">')[1].split('await initialisePortal();')[0];
 class Elem{
- constructor(tag){this.tag=tag;this.hidden=false;this.isConnected=true;this.disabled=false;this.value='';this.dataset={};this.style={};this.handlers={};this.children=[];this.classList={add(){},remove(){},toggle(){}};this.label=null;this.valid=true}
+ constructor(tag){this.tag=tag;this.hidden=false;this.isConnected=true;this.disabled=false;this.value='';this.dataset={};this.style={};this.handlers={};this.children=[];this.classList={tokens:new Set(),add(...a){a.forEach(t=>this.tokens.add(t))},remove(...a){a.forEach(t=>this.tokens.delete(t))},contains(t){return this.tokens.has(t)},toggle(){}};this.label=null;this.valid=true}
  set textContent(t){this.txt=t; this.children=[]}
  get textContent(){return [this.txt||'', ...this.children.map(a=>typeof a==='string'?a:a.textContent)].join(' ')}
  append(...a){for(const c of a){if(typeof c==='object')c.parent=this; this.children.push(c)}}
@@ -24,6 +24,7 @@ class Elem{
  setAttribute(){} removeAttribute(){} focus(){this.focused=true} scrollIntoView(){} select(){} checkValidity(){return this.valid}
  addEventListener(t,fn){(this.handlers[t]??=[]).push(fn)}
  fire(t){let stop=false;for(const f of this.handlers[t]||[]){f({target:this,currentTarget:this,preventDefault(){},stopImmediatePropagation(){stop=true}});if(stop)break;}}
+ before(...a){this.extraBefore=a}
  after(...a){if(!this.parent)this.extra=a;else this.parent.children.splice(this.parent.children.indexOf(this)+1,0,...a)}
  closest(s){return s==='label'?(this.label??=new Elem('label')):null}
  querySelectorAll(t){return this.children.flatMap(c=>typeof c==='object'?[...(c.tag===t?[c]:[]),...c.querySelectorAll(t)]:[])}
@@ -37,11 +38,11 @@ class Elem{
 }
 const els={},get=s=>els[s]??=newEl(s);
 function newEl(s){const e=new Elem('div');e.id=s.slice(1);e.elements=new Proxy({},{get(t,key){return t[key]??=new Elem(key)}});return e}
-const document={hidden:true,querySelector:get,getElementById:s=>get('#'+s),querySelectorAll:()=>[],createElement:(s)=>new Elem(s),createTextNode:t=>t,addEventListener(){},body:new Elem('body'),documentElement:new Elem('html')};
+const document={createComment:t=>new Elem("comment"),hidden:true,querySelector:get,getElementById:s=>get('#'+s),querySelectorAll:()=>[],createElement:(s)=>new Elem(s),createTextNode:t=>t,addEventListener(){},body:new Elem('body'),documentElement:new Elem('html')};
 const storage=()=>{const m=new Map;return {setItem:(k,v)=>m.set(k,v),getItem:k=>m.get(k),removeItem:k=>m.delete(k)}};
 const ok=data=>({data,error:null}),delay=n=>new Promise(r=>setTimeout(r,n));
 const log=[],ctx={console,document,TextEncoder,crypto,localStorage:storage(),sessionStorage:storage(),location:new URL('https://propertycare360-commercial.onrender.com/?customer=1'),URL,URLSearchParams,history:{replaceState(){}},addEventListener(){},setTimeout,clearTimeout,setInterval(){},clearInterval(){},requestAnimationFrame:f=>f(),structuredClone,confirm:()=>false, navigator:{locks:{request:async(k,fn)=>fn()},clipboard:{writeText:async x=>ctx.copied=x}},d,k,mode:'manager',jobs:d.jobs,staff:d.myfaults,sites:d.locations};
-ctx.window=ctx;
+ctx.window=ctx;ctx.TextDecoder=TextDecoder;
 const fake={
  auth:{getUser:async()=>ctx.noSession?ok({user:null}):ok({user:{id:k[ctx.mode]}})},
  rpc(name,p){
@@ -161,7 +162,7 @@ const set=(form,r,more={})=>{const x=form.elements;for(const [name,value]of Obje
     if(ackLost){ackLost=false;throw Error('response lost')}
     return ok({path});
    },
-   async download(path){return ok(corrupt?new Blob(['%PDF-altered']):storageData.get(path));}
+   async download(path){return ok(corrupt==='truncated'?new Blob(['%PDF-']):corrupt==='different'?pdf('different valid report'):storageData.get(path));}
   }
  }};
  Elem.prototype.click=function(){if(this.tag==='a')downloadName=this.download;this.fire('click')};
@@ -171,8 +172,20 @@ const set=(form,r,more={})=>{const x=form.elements;for(const [name,value]of Obje
  const panels=el=>el.querySelectorAll('details').filter(x=>x.className==='engineer-reports');
  assert.equal(panels(engineer).length,1);const panel=panels(engineer)[0],upload=panel.querySelector('form');
  const [label,picker]=upload.querySelectorAll('input'),status=upload.querySelector('p');
- const pdf=(text='test')=>new File(['%PDF-1.4\n'+text+'\n%%EOF'],'report.pdf');
+ // One-page PDF with real byte offsets. A text label between a header and EOF is not a document.
+ const pdf=(text='test')=>{
+  let body='%PDF-1.4\n% '+text+'\n';
+  const offsets=['0000000000 65535 f \n'];
+  for(const object of ['<</Type/Catalog/Pages 2 0 R>>','<</Type/Pages/Kids[3 0 R]/Count 1>>','<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<<>>>>']){
+   offsets.push(String(Buffer.byteLength(body)).padStart(10,'0')+' 00000 n \n');
+   body+=(offsets.length-1)+' 0 obj\n'+object+'\nendobj\n';
+  }
+  const xref=Buffer.byteLength(body);
+  body+='xref\n0 4\n'+offsets.join('')+'trailer\n<</Size 4/Root 1 0 R>>\nstartxref\n'+xref+'\n%%EOF\n';
+  return new File([body],'report.pdf');
+ };
  const send=async(file,title='Boiler service report')=>{label.value=title;picker.files=[file];await submit(upload,true)};
+ await send(new File(['%PDF-'],'truncated.pdf'));assert.match(status.textContent,/recognised/);assert.equal(uploads,0);
  await send(new File(['no pdf'],'fake.pdf'));assert.match(status.textContent,/recognised/);
  await send(new File(['%PDF-',new Uint8Array(10*1024*1024)],'large.pdf'));assert.match(status.textContent,/10 MB/);
  await send(new File(['%PDF-test'],'fake.txt'));await send(pdf(),' ');assert.equal(uploads,0);
@@ -191,7 +204,12 @@ const set=(form,r,more={})=>{const x=form.elements;for(const [name,value]of Obje
  assert(library.textContent.includes(completed.id));assert(library.textContent.includes('Boiler service report'));
  assert(library.textContent.includes(d.properties.find(p=>p.id===completed.property_id).name));
  const download=library.querySelector('button');download.fire('click');await settle();assert(downloadName.endsWith('.pdf'));
- corrupt=true;downloadName='';download.fire('click');await settle();assert.equal(downloadName,'');assert.match(message.textContent,/could not be verified/);
+ for(const sample of ['truncated','different']){
+  corrupt=sample;downloadName='';message.textContent='';download.fire('click');await settle();
+  assert.equal(downloadName,'');assert.match(message.textContent,/could not be verified/);
+ }
+ corrupt=false;
+ console.log('PASS incomplete PDF and different valid report both refused on download');
  filter.value=k.facility;await run('refreshReportLibrary()');assert(!library.textContent.includes(completed.id));
  filter.value='';let release;delayed=new Promise(resolve=>release=resolve);
  const pending=run('refreshReportLibrary()');filter.value=k.facility;await run('refreshReportLibrary()');release(ok(reports));await pending;
@@ -207,7 +225,7 @@ const set=(form,r,more={})=>{const x=form.elements;for(const [name,value]of Obje
  ctx.dashboard=monthData;ctx.mode='manager';
  await run("members=[{org_id:k.org,role:'manager'}];renderOps('manager',dashboard)");
  const management=get('#ops-manager'),months=get('#ops-months');
- assert.match(management.textContent,/Shared call-outs/);assert.match(management.textContent,/Boiler service/);
+ assert.match(management.textContent,/Shared daytime call-outs/);assert.match(management.textContent,/Boiler service/);
  assert.match(months.textContent,/QA caravan/);assert.match(months.textContent,/Monthly maintenance reports/);
  assert.equal(management.querySelectorAll('button').filter(x=>x.textContent.includes('Open job')).length,1);
  management.querySelectorAll('button').find(b=>b.textContent.includes('Next 7 days')).fire('click');
