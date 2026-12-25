@@ -9,7 +9,7 @@ const {webkit,chromium}=require('playwright'),fs=require('node:fs'),path=require
 const ios=process.argv[2]==='ios';
 const hardened=true;
 const source=path.resolve(process.argv[3]);
-const dest='https://propertycare360-commercial.onrender.com/?customer=1';
+const dest=ios?'https://propertycare360-commercial.onrender.com/?customer=1':'https://play.google.com/store/apps/details?id=uk.co.propertycare360.commercial';
 const sizes=[[320,568],[375,667],[390,844],[430,932],[844,390]];
 const fixtureUser={id:'00000000-0000-0000-0000-000000000011',aud:'authenticated',email:'sample@example.invalid',role:'authenticated',user_metadata:{full_name:'Sample User'},app_metadata:{provider:'email'},created_at:new Date().toISOString()};
 const fixtureSession={user:fixtureUser,token_type:'bearer',expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,access_token:'mock-only',refresh_token:'mock-only'};
@@ -88,9 +88,10 @@ async function handle(r) {
  await p.setViewportSize({width:390,height:844});
  await load('?ref=qr_print&utm_campaign=Winter26&units=99&partner=Private&email=dummy%40example.invalid&session=private&customer_id=hidden');
  await link.tap();await p.waitForFunction(()=>window.opened.length>0);
- const result=await p.evaluate(()=>window.opened[0].url);const u=new URL(result);assert.equal(u.origin+u.pathname,new URL(dest).origin+'/');
+ const result=await p.evaluate(()=>window.opened[0].url);const u=new URL(result);if(ios){assert.equal(u.origin+u.pathname,new URL(dest).origin+'/');
  assert.deepEqual(u.searchParams.get('customer'),'1');
- assert(Array.from(u.searchParams.keys()).every(k=>['customer','ref','utm_campaign'].includes(k)));
+ assert(Array.from(u.searchParams.keys()).every(k=>['customer','ref','utm_campaign'].includes(k)));}
+ else assert.equal(result,dest); // No customer identifiers or campaign parameters cross into the store.
  console.log('PASS campaign handoff keys',Array.from(u.searchParams.keys()).join(','));
  assert.equal(remote.length,0);
  await load();await p.locator('#loginEmail').fill('sample@example.invalid');await p.locator('#loginPassword').fill('test-fixture');await p.locator('#signInForm button[type=submit]').tap();
