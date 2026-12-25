@@ -1,0 +1,71 @@
+name: Android release preparation (unsigned)
+
+on:
+  push:
+    branches: [mobile/android-release-20261225]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Install dependencies
+        run: npm ci
+      - name: Unit tests
+        run: npm test && node --test scripts/android-release.test.mjs
+      - name: Build web bundle
+        run: npm run build
+      - name: Generate Android project
+        run: npx cap add android
+      - name: Apply branded native assets
+        run: node scripts/native-assets.mjs
+      - name: Sync Android
+        run: npx cap sync android
+      - name: Build release app bundle
+        run: |
+          chmod +x android/gradlew
+          cd android
+          ./gradlew bundleRelease
+      - name: Validate unsigned release manifest and packaged assets
+        run: |
+          python3 scripts/check_android_release.py android/app/build/outputs/bundle/release/app-release.aab uk.co.propertycare360.app
+          mkdir -p /tmp/pc360-release
+          unzip -q android/app/build/outputs/bundle/release/app-release.aab 'base/assets/public/*' -d /tmp/pc360-release
+      - name: Exercise Android handoff with fixture accounts and mock device bridges
+        run: |
+          npm install --prefix /tmp/pc360-playwright --no-save playwright@1.57.0
+          /tmp/pc360-playwright/node_modules/.bin/playwright install --with-deps chromium
+          NODE_PATH=/tmp/pc360-playwright/node_modules node test/domestic-handoff.test.cjs android /tmp/pc360-release/base/assets/public
+      - name: Build installable Android test APK
+        run: |
+          cd android
+          ./gradlew assembleDebug
+      - name: Upload installable Android test APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: property-care-360-android-test-apk
+          path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+      - name: Upload unsigned Android bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: property-care-360-android-unsigned-aab
+          path: mobile/android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
