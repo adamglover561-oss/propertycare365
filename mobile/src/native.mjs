@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import { App } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
 import { LocalNotifications } from '@capacitor/local-notifications';
@@ -9,10 +10,13 @@ export function setupNative({getState,reload,onReminder}){
   const pending=await LocalNotifications.getPending();if(pending.notifications.length)await LocalNotifications.cancel(pending);
   if(!getState().user||localStorage.getItem('appointment-reminders')!=='on')return;
   if((await LocalNotifications.checkPermissions()).display!=='granted')return;
-  const notifications=upcomingReminders(getState().jobs);if(notifications.length)await LocalNotifications.schedule({notifications});
+  const notifications=upcomingReminders(getState().jobs, Date.now(), Capacitor.getPlatform());if(notifications.length)await LocalNotifications.schedule({notifications});
  });return queue;};
  const button=document.createElement('button');button.className='btn secondary';
- const card=document.createElement('div');card.className='card stack';card.innerHTML='<h3>Phone reminders</h3><p class="muted small">Optional notifications for confirmed appointments, one day and one hour before. Open the app regularly to keep them up to date.</p>';card.append(button);document.getElementById('homePage').append(card);
+ const card=document.createElement('div');card.className='card stack';
+ const timing=Capacitor.getPlatform()==='android'?'around one day and one hour before. Delivery times can vary.':'one day and one hour before.';
+ card.innerHTML='<h3>Phone reminders</h3><p class="muted small">Optional notifications for confirmed appointments, '+timing+' Open the app regularly to keep them up to date.</p>';
+ card.append(button);document.getElementById('homePage').append(card);
  const update=()=>button.textContent=localStorage.getItem('appointment-reminders')==='on'?'Turn off appointment reminders':'Enable appointment reminders';update();
  button.onclick=async()=>{try{if(localStorage.getItem('appointment-reminders')==='on')localStorage.removeItem('appointment-reminders');else{const p=await LocalNotifications.requestPermissions();if(p.display!=='granted'){alert('Notifications are disabled. You can enable them in phone settings.');return;}localStorage.setItem('appointment-reminders','on');}update();await sync();}catch(e){alert('Could not update reminders: '+e.message);}};
  document.addEventListener('click',event=>{

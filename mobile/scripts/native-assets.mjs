@@ -1,5 +1,6 @@
 import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
 import sharp from 'sharp';
+import { configureAndroid } from './android-privacy.mjs';
 
 const exists=async path=>{try{await access(path);return true;}catch{return false;}};
 
@@ -13,6 +14,7 @@ if(await exists('ios/App/App/Assets.xcassets/AppIcon.appiconset')){
 }
 
 if(await exists('android/app/src/main/res')){
+  await configureAndroid('android/app/src/main');
   for(const [density,size] of Object.entries({mdpi:48,hdpi:72,xhdpi:96,xxhdpi:144,xxxhdpi:192})){
     const dir=`android/app/src/main/res/mipmap-${density}`;
     if(!(await exists(dir)))continue;
