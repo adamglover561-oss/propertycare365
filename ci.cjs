@@ -27,6 +27,14 @@ window.checkBilling=(uk,estimate)=>{
  checks.restore=!!safeBillingRedirect('https://checkout.stripe.com/c/pay/example');
  const id='01c8c07a-5316-4419-960e-111122223333';Object.assign(billingState,{checkout_request_id:id,checkout_status:'open',checkout_monthly_pence:amount,checkout_terms_version:terms,checkout_terms_url:billingState.terms_url,checkout_matches_quote:true});
  checks.resume=billingCanStart();billingState.checkout_matches_quote=false;checks.stale=!billingCanStart();
+ Object.assign(billingState,{eligible:false,checkout_status:'none',subscription_status:'past_due',membership_active:false,checkout_request_id:null});
+ renderBillingStatus();checks.unpaid=$('#billing-message').textContent.includes('needs attention')&&!billingCanStart();
+ Object.assign(billingState,{subscription_status:'none',checkout_status:'processing'});renderBillingStatus();
+ checks.pending=$('#billing-message').textContent.includes('processed')&&!billingCanStart();
+ Object.assign(billingState,{subscription_status:'canceled',checkout_status:'expired'});renderBillingStatus();
+ checks.ended=$('#billing-message').textContent.includes('ended')&&!billingCanStart();
+ Object.assign(billingState,{subscription_status:'active',subscription_monthly_pence:amount,checkout_status:'complete',membership_active:true});
+ localQR=true;renderBillingStatus();checks.active=$('#billing-message').textContent.includes('confirmed')&&!billingCanStart();
  return checks;
 };`
 async function setup(browser,width){
@@ -78,15 +86,15 @@ async function run(browser,w){
   }
   await p.goto(home+'/app/?checkout=complete');await p.getByText('Refresh account',{exact:true}).waitFor({state:'attached'});
  }
- await p.goto(links[1]);await fit(p,'Cornwall');await p.locator('#bulk-entry summary').click();await p.fill('#bulk-count','20');await p.fill('#bulk-lpg','1');await p.click('#bulk-add');
+ await p.goto(links[1]);assert(await p.isDisabled('#copy-restore'));await fit(p,'Cornwall');await p.locator('#bulk-entry summary').click();await p.fill('#bulk-count','20');await p.fill('#bulk-lpg','1');await p.click('#bulk-add');
  assert((await p.innerText('#monthly')).includes('162.34'));await fit(p,'20 quote');
  await p.click('#copy-restore');await p.waitForSelector('#restore-manual');const link=await p.inputValue('#restore-manual');
  assert.equal(new URL(link).search,'');const estimate=JSON.parse(new URLSearchParams(new URL(link).hash.slice(1)).get('estimate'));assert.equal(estimate.rows.length,20);
- const other=await setup(browser,w);await other.goto(link);assert((await other.innerText('#monthly')).includes('162.34'));assert(!other.url().includes('#estimate'));await other.context().close();
+ const other=await setup(browser,w);await other.goto(link);assert((await other.innerText('#monthly')).includes('162.34'));assert(!other.url().includes('#estimate'));await other.goto(cw+'/pricing.html?new=1#estimate=invalid');assert(await other.isDisabled('#copy-restore'));assert((await other.innerText('#estimate-restore-status')).includes('could not'));await other.context().close();
  if(w===390)await p.screenshot({path:'quote.png'});
- await p.click('#continue-estimate');await p.waitForURL(portal+'/**');await p.waitForSelector('#login');await fit(p,'Cornwall login');assert((await p.innerText('#incoming-estimate')).includes('162.34'));
+ await p.click('#continue-estimate');await p.waitForURL(portal+'/**',{waitUntil:'domcontentloaded'});await p.waitForSelector('#login');await fit(p,'Cornwall login');assert((await p.innerText('#incoming-estimate')).includes('162.34'));
  const checks=await p.evaluate(e=>checkBilling(false,e),estimate);assert(Object.values(checks).every(Boolean),JSON.stringify(checks));
- await p.goto(links[2]);await fit(p,'UK');for(let i=0;i<3;i++)await p.click('#next');await fit(p,'UK demo');await p.fill('#units','20');await p.locator('#units').blur();assert((await p.innerText('body')).includes('£29.00'));await p.click('#continue');await p.waitForURL(portal+'/**');await p.waitForSelector('#login');await fit(p,'UK login');assert((await p.innerText('#incoming-estimate')).includes('29.00'));const uk=await p.evaluate(()=>checkBilling(true));assert(Object.values(uk).every(Boolean),JSON.stringify(uk));
+ await p.goto(links[2]);await fit(p,'UK');for(let i=0;i<3;i++)await p.click('#next');await fit(p,'UK demo');await p.fill('#units','20');await p.locator('#units').blur();assert((await p.innerText('body')).includes('£29.00'));await p.click('#continue');await p.waitForURL(portal+'/**',{waitUntil:'domcontentloaded'});await p.waitForSelector('#login');await fit(p,'UK login');assert((await p.innerText('#incoming-estimate')).includes('29.00'));const uk=await p.evaluate(()=>checkBilling(true));assert(Object.values(uk).every(Boolean),JSON.stringify(uk));
  await p.context().close();console.log(w,'OK');
 }
 (async()=>{const b=await (process.env.ENGINE==="webkit"?webkit:chromium).launch({});try{await Promise.all(process.argv.slice(2).map(w=>run(b,+w)))}finally{await b.close()}})().catch(e=>{console.log(e.message.slice(-1100),e.stack.split('\n').filter(x=>x.includes('mobile.cjs')).slice(0,3));process.exitCode=1})
