@@ -23,7 +23,7 @@ import WebKit
  self.web.evaluateJavaScript("window.testResult || ''"){v,e in
  self.tries+=1
  let res=v as? String ?? ""
- if !res.isEmpty || self.tries>14 {
+ if res.hasPrefix("PASS "+self.queue.first!+" ") || res.hasPrefix("FAIL") || self.tries>14 {
  self.out+=self.queue.removeFirst()+" "+(res.isEmpty ? "FAIL timeout":res)+"\n"
  let file=FileManager.default.urls(for:.documentDirectory,in:.userDomainMask)[0].appendingPathComponent("result.txt")
  try! self.out.write(to:file,atomically:true,encoding:.utf8)

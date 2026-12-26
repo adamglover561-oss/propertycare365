@@ -6,8 +6,19 @@ api="$ANDROID_HOME/platforms/android-35/android.jar"
 sys='system-images;android-34;google_apis;x86_64'
 sdkmanager "$sys" 'platforms;android-35' 'build-tools;35.0.0' 'emulator' > sdk.log
 tools="$ANDROID_HOME/build-tools/35.0.0"
+export ANDROID_USER_HOME="$HOME/.android"
+export ANDROID_AVD_HOME="$HOME/.android/avd"
+mkdir -p "$ANDROID_AVD_HOME"
 echo no | avdmanager create avd -n qa --package "$sys" -d pixel_6
-emulator -avd qa -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader_indirect -memory 2600 > boot.log 2>&1 &
+avdmanager list avd
+if ! test -s "$ANDROID_AVD_HOME/qa.ini"; then
+  avd="$(find "$HOME" "$ANDROID_HOME" -name qa.ini -type f -print -quit)"
+  test -n "$avd"
+  export ANDROID_AVD_HOME="$(dirname "$avd")"
+fi
+cat "$ANDROID_AVD_HOME/qa.ini"
+emulator -list-avds
+emulator -avd qa -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader -memory 2600 > boot.log 2>&1 &
 pid=$!
 trap 'kill $pid 2>/dev/null || true' EXIT
 mkdir -p assets classes
