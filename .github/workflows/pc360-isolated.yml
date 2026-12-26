@@ -1,0 +1,23 @@
+name: PC360 isolated mobile checks
+on:
+  push:
+    branches: [qa/mobile-journeys-dec26]
+permissions:
+  contents: read
+jobs:
+  journey:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: npm install --ignore-scripts --no-audit --no-fund --no-save playwright@1.56.1
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - run: node ci.cjs 320 360 390 430 768 1280
+        env:
+          ENGINE: ${{ matrix.engine }}
