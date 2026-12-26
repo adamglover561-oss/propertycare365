@@ -101,4 +101,25 @@ async function run(browser,w){
  await p.goto(links[2]);await fit(p,'UK');for(let i=0;i<3;i++)await p.click('#next');await fit(p,'UK demo');await p.fill('#units','20');await p.locator('#units').blur();assert((await p.innerText('body')).includes('£29.00'));await p.click('#continue');await p.waitForURL(portal+'/**',{waitUntil:'domcontentloaded'});await p.waitForSelector('#login');await fit(p,'UK login');assert((await p.innerText('#incoming-estimate')).includes('29.00'));const uk=await p.evaluate(()=>checkBilling(true));assert(Object.values(uk).every(Boolean),JSON.stringify(uk));
  if(w===390){await p.goto(portal+'/?customer=1&software=1&units=101&checkout=1');assert((await p.innerText('#launch-banner')).includes('1 to 100'));}await p.context().close();console.log(w,'OK');
 }
-(async()=>{const b=await (process.env.ENGINE==="webkit"?webkit:chromium).launch({});try{await Promise.all(process.argv.slice(2).map(w=>run(b,+w)))}finally{await b.close()}})().catch(e=>{console.log(e.message.slice(-1100),e.stack.split('\n').filter(x=>x.includes('mobile.cjs')).slice(0,3));process.exitCode=1})
+async function liveSmoke(browser){
+ const c=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block',locale:'en-GB'});
+ const p=await c.newPage();p.setDefaultTimeout(18000);
+ const get=async path=>{const response=await p.goto(path,{waitUntil:'domcontentloaded'});console.log('Public check',new URL(path).pathname,response.status());assert(response.ok());};
+ await get(home+'/');const towns=await p.locator('[aria-label="Local boiler care"] a').evaluateAll(ls=>ls.map(l=>l.href));assert.equal(towns.length,3);
+ const map=await c.request.get(home+'/sitemap.xml');assert(map.ok());const xml=await map.text();
+ for(const dest of towns){assert(xml.includes('<loc>'+dest+'</loc>'));await get(dest);await fit(p,dest);assert.equal(await p.locator('[rel=canonical]').getAttribute('href'),dest);assert.equal(await p.locator('.go').getAttribute('href'),'/app/?signup=1');assert((await p.innerText('h1')).length>12)}
+ await get(home+'/join/');await p.getByText('See prices and join',{exact:true}).waitFor();
+ await p.locator('nav .choice').first().click();await p.locator('#signupName').waitFor();await fit(p,'live Domestic');
+ assert((await p.innerText('#signUpForm')).includes('8 characters'));assert((await p.innerText('#signUpForm')).includes('239.88'));console.log('Live domestic registration OK');
+ await get(cw+'/pricing.html');await p.locator('#bulk-entry summary').click();await p.fill('#bulk-count','20');await p.fill('#bulk-lpg','1');await p.click('#bulk-add');
+ assert((await p.innerText('#monthly')).includes('162.34'));await fit(p,'live Cornwall');
+ await p.click('#copy-restore');await p.waitForFunction(()=>!!document.querySelector('#restore-result').textContent);
+ const manual=await p.inputValue('#restore-manual');
+ if(manual){assert.equal(new URL(manual).origin,cw);const other=await browser.newPage({viewport:{width:360,height:800},isMobile:true});await other.goto(manual);assert((await other.innerText('#monthly')).includes('162.34'));await other.close();console.log('Fresh live browser restored estimate')}
+ console.log('Live link action:',await p.innerText('#restore-result'));
+ await p.click('#continue-estimate');await p.waitForURL(portal+'/**');await p.locator('#signup-form').waitFor();assert((await p.innerText('#incoming-estimate')).includes('162.34'));await fit(p,'live Cornwall signup');
+ await get(cw+'/software.html');for(let n=0;n<3;n++)await p.click('#next');await p.fill('#units','20');await p.locator('#units').blur();await p.click('#continue');await p.waitForURL(portal+'/**');await p.locator('#signup-form').waitFor();await fit(p,'live UK signup');assert((await p.innerText('#incoming-estimate')).includes('29.00'));assert((await p.innerText('#portal-title')).includes('UK software'));console.log('Live UK demo, Cornwall and UK registration OK');
+ await c.close()
+}
+
+(async()=>{const b=await (process.env.ENGINE==="webkit"?webkit:chromium).launch({});try{if(process.env.PUBLIC_CHECK==="yes")return await liveSmoke(b);await Promise.all(process.argv.slice(2).map(w=>run(b,+w)))}finally{await b.close()}})().catch(e=>{console.log(e.message.slice(-1100),e.stack.split('\n').filter(x=>x.includes('mobile.cjs')).slice(0,3));process.exitCode=1})

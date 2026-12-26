@@ -1,4 +1,4 @@
-name: PC360 isolated mobile checks
+name: PC360 mobile and public page checks
 on:
   push:
     branches: [qa/mobile-journeys-dec26]
@@ -20,4 +20,8 @@ jobs:
       - run: npm install --ignore-scripts --no-audit --no-fund --no-save playwright@1.56.1
       - run: node ci.cjs 320 360 390 430 768 1280
         env:
+          ENGINE: ${{ matrix.engine }}
+      - run: node ci.cjs
+        env:
+          PUBLIC_CHECK: 'yes'
           ENGINE: ${{ matrix.engine }}
