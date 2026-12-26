@@ -11,7 +11,30 @@ window.testStart=async (fuel,extra,duplicate)=>{
  const start=()=>acceptTermsAndCheckout({id:'house',heating_fuel:fuel});
  await Promise.all(duplicate?[start(),start()]:[start()]);if(duplicate&&window.writes!==1)throw Error('duplicate consent');
 };`
-const commercialHook=`
+const commercialHook=`window.paymentReturn=async uk=>{
+ ukActive=uk;verifiedUserId='sample';members=[{org_id:billingReturnOrg,role:'manager'}];$('#org').replaceChildren(new Option('QA',billingReturnOrg));savedEstimateOrg=billingReturnOrg;
+ $('#account').hidden=false;$('#membership-editor').hidden=true;
+ membershipSaved=true;membershipSelection=uk?ukQuote(20):{v:1,plan:'custom',rows:[[1,0,0,0],[0,0,0,0]],calls:4,grouped:false,service:true,review:false};
+ const amount=uk?2900:4166;
+ localQR=true;ukPoll=5;
+ const status={eligible:false,enabled:true,software_only:uk,monthly_pence:amount,terms_url:ukSite+(uk?'software-terms.html':'terms.html'),terms_version:uk?ukVersion:'pc360-commercial-2026-12-14-v1',currency:'GBP',vat_pence:0,subscription_status:'none',checkout_status:'processing',membership_active:false};
+ const actions=[];let fail=false;
+ client.functions={invoke:async(name,{body})=>{actions.push(body.action);return fail?{error:new Error('offline')}:{data:{...status}}}};
+ const updates={};
+ const check=async(name,pattern)=>{
+   await refreshBillingStatus();
+   updates[name]=pattern.test($('#billing-message').textContent)&&!billingCanStart();
+ };
+ await check('unconfirmed',billingReturn==='success'?/still being checked/:/No payment is confirmed/);
+ Object.assign(status,{subscription_status:'unpaid',checkout_status:'expired'});await check('declined',/needs attention/);
+ Object.assign(status,{subscription_status:'active',membership_active:true,subscription_monthly_pence:amount,checkout_status:'complete'});await check('paid',/Membership active/);
+ if(uk)updates.confirmation=!$('#uk-confirmation').hidden&&$('#uk-confirmation').textContent.includes('29.00');
+ Object.assign(status,{subscription_status:'canceled',membership_active:false});await check('ended',/ended/);
+ fail=true;await check('unavailable',/could not be checked/);
+ updates.onlyReads=actions.length===5&&actions.every(a=>a==='status');
+ return updates;
+};
+
 window.checkBilling=(uk,estimate)=>{
  const checks={}; verifiedUserId='user'; members=[{role:'manager',org_id:'org'}]; $('#org').replaceChildren(new Option('QA','org')); savedEstimateOrg='org';
  $('#account').hidden=false;$('#membership-editor').hidden=true;
@@ -101,6 +124,32 @@ async function run(browser,w){
  await p.goto(links[2]);await fit(p,'UK');for(let i=0;i<3;i++)await p.click('#next');await fit(p,'UK demo');await p.fill('#units','20');await p.locator('#units').blur();assert((await p.innerText('body')).includes('£29.00'));await p.click('#continue');await p.waitForURL(portal+'/**',{waitUntil:'domcontentloaded'});await p.waitForSelector('#login');await fit(p,'UK login');assert((await p.innerText('#incoming-estimate')).includes('29.00'));const uk=await p.evaluate(()=>checkBilling(true));assert(Object.values(uk).every(Boolean),JSON.stringify(uk));
  if(w===390){await p.goto(portal+'/?customer=1&software=1&units=101&checkout=1');assert((await p.innerText('#launch-banner')).includes('1 to 100'));}await p.context().close();console.log(w,'OK');
 }
+async function signupAndReturn(browser){
+ const p=await setup(browser,390);p.setDefaultTimeout(15000);
+ await p.goto(home+'/app/?signup=1&ref=youtube&utm_source=youtube');
+ await p.fill('#signupName','Example User');await p.fill('#signupEmail','customer@example.invalid');await p.fill('#signupPassword','example12345');
+ await p.click('#signUpForm button');await p.waitForFunction(()=>window.signup);
+ assert.equal(await p.evaluate(()=>window.signup.options.emailRedirectTo),home+'/app/');
+ assert((await p.innerText('#authMessage')).includes('confirm'));
+ console.log('Domestic simulated registration return OK');
+ for(const uk of [false,true]){
+  const url=portal+'/?customer=1&signup=1&checkout=1'+(uk?'&software=1&units=20':'');
+  await p.goto(url);await p.fill('#signup-form [name=email]','customer@example.invalid');await p.fill('#signup-form [name=password]','example12345');await p.click('#signup-form button');
+  await p.waitForFunction(()=>window.signup);
+  assert.equal(await p.evaluate(()=>window.signup.options.emailRedirectTo),portal+'/?customer=1'+(uk?'&software=1&units=20':''));
+  assert((await p.innerText('#message')).includes('confirmation link'));
+  console.log(uk?'UK':'Cornwall','simulated registration return OK');
+  for(const event of ['success','cancelled']){
+   await p.goto(portal+'/?customer=1&billing='+event+'&billing_org=01c8c07a-5316-4419-960e-111122223333');
+   await p.waitForFunction(()=>window.paymentReturn!==undefined);
+   const checks=await p.evaluate(u=>window.paymentReturn(u),uk);
+   assert(Object.values(checks).every(Boolean),JSON.stringify(checks));
+   console.log(uk?'UK':'Cornwall',event,'return pending, decline, paid, cancellation and offline verified');
+  }
+ }
+ await p.context().close();
+}
+
 async function liveSmoke(browser){
  const c=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block',locale:'en-GB'});
  const p=await c.newPage();p.setDefaultTimeout(18000);
@@ -122,4 +171,4 @@ async function liveSmoke(browser){
  await c.close()
 }
 
-(async()=>{const b=await (process.env.ENGINE==="webkit"?webkit:chromium).launch({});try{if(process.env.PUBLIC_CHECK==="yes")return await liveSmoke(b);await Promise.all(process.argv.slice(2).map(w=>run(b,+w)))}finally{await b.close()}})().catch(e=>{console.log(e.message.slice(-1100),e.stack.split('\n').filter(x=>x.includes('mobile.cjs')).slice(0,3));process.exitCode=1})
+(async()=>{const b=await (process.env.ENGINE==="webkit"?webkit:chromium).launch({});try{if(process.env.PUBLIC_CHECK==="yes")return await liveSmoke(b);await Promise.all(process.argv.slice(2).map(w=>run(b,+w)));await signupAndReturn(b)}finally{await b.close()}})().catch(e=>{console.log(e.message.slice(-1100),e.stack.split('\n').filter(x=>x.includes('mobile.cjs')).slice(0,3));process.exitCode=1})
