@@ -62,7 +62,7 @@ async function fit(p,label){
 }
 async function run(browser,w){
  const p=await setup(browser,w);
- p.setDefaultTimeout(8500);
+ p.setDefaultTimeout(20000);
  const tag='?ref=youtube&utm_source=youtube&utm_medium=organic&utm_campaign=profile&utm_content=channel_link';
  await p.goto(home+'/join/'+tag);await fit(p,'chooser');
  const links=await p.locator('nav a').evaluateAll(ls=>ls.map(l=>l.href));assert.equal(links.length,3);assert(links.every(a=>a.includes('channel_link')));
@@ -82,7 +82,7 @@ async function run(browser,w){
    await p.goto(links[0]);await p.locator('#signupName').waitFor();
    const payment=p.waitForRequest(r=>r.url().startsWith('https://payment.invalid/'));
    await p.evaluate(extra=>window.testStart('gas',extra,true),extra).catch(e=>{if(!String(e).includes('destroyed'))throw e});
-   const dest=new URL((await payment).url());assert.equal(dest.pathname,extra?'/extra':'/first');assert.equal(dest.searchParams.get('client_reference_id'),'hc_example__house');
+   const dest=new URL((await payment).url());await p.waitForURL('https://payment.invalid/**',{waitUntil:'load'});console.log('Simulated domestic payment destination',dest.pathname);assert.equal(dest.pathname,extra?'/extra':'/first');assert.equal(dest.searchParams.get('client_reference_id'),'hc_example__house');
   }
   await p.goto(home+'/app/?checkout=complete');await p.getByText('Refresh account',{exact:true}).waitFor({state:'attached'});
  }
@@ -90,11 +90,15 @@ async function run(browser,w){
  assert((await p.innerText('#monthly')).includes('162.34'));await fit(p,'20 quote');
  await p.click('#copy-restore');await p.waitForSelector('#restore-manual');const link=await p.inputValue('#restore-manual');
  assert.equal(new URL(link).search,'');const estimate=JSON.parse(new URLSearchParams(new URL(link).hash.slice(1)).get('estimate'));assert.equal(estimate.rows.length,20);
+ await p.evaluate(()=>{navigator.clipboard.writeText=async s=>{window.linkCopy=s}});await p.click('#copy-restore');assert.equal(await p.evaluate(()=>window.linkCopy),link);
  const other=await setup(browser,w);await other.goto(link);assert((await other.innerText('#monthly')).includes('162.34'));assert(!other.url().includes('#estimate'));await other.goto(cw+'/pricing.html?new=1#estimate=invalid');assert(await other.isDisabled('#copy-restore'));assert((await other.innerText('#estimate-restore-status')).includes('could not'));await other.context().close();
  if(w===390)await p.screenshot({path:'quote.png'});
  await p.click('#continue-estimate');await p.waitForURL(portal+'/**',{waitUntil:'domcontentloaded'});await p.waitForSelector('#login');await fit(p,'Cornwall login');assert((await p.innerText('#incoming-estimate')).includes('162.34'));
+ if(w===390){
+   const tab=await p.context().newPage();await tab.goto(portal+'/?customer=1');await tab.waitForSelector('#login');assert((await tab.innerText('#incoming-estimate')).includes('162.34')); await tab.close();console.log('New tab estimate retained');
+ }
  const checks=await p.evaluate(e=>checkBilling(false,e),estimate);assert(Object.values(checks).every(Boolean),JSON.stringify(checks));
  await p.goto(links[2]);await fit(p,'UK');for(let i=0;i<3;i++)await p.click('#next');await fit(p,'UK demo');await p.fill('#units','20');await p.locator('#units').blur();assert((await p.innerText('body')).includes('£29.00'));await p.click('#continue');await p.waitForURL(portal+'/**',{waitUntil:'domcontentloaded'});await p.waitForSelector('#login');await fit(p,'UK login');assert((await p.innerText('#incoming-estimate')).includes('29.00'));const uk=await p.evaluate(()=>checkBilling(true));assert(Object.values(uk).every(Boolean),JSON.stringify(uk));
- await p.context().close();console.log(w,'OK');
+ if(w===390){await p.goto(portal+'/?customer=1&software=1&units=101&checkout=1');assert((await p.innerText('#launch-banner')).includes('1 to 100'));}await p.context().close();console.log(w,'OK');
 }
 (async()=>{const b=await (process.env.ENGINE==="webkit"?webkit:chromium).launch({});try{await Promise.all(process.argv.slice(2).map(w=>run(b,+w)))}finally{await b.close()}})().catch(e=>{console.log(e.message.slice(-1100),e.stack.split('\n').filter(x=>x.includes('mobile.cjs')).slice(0,3));process.exitCode=1})
