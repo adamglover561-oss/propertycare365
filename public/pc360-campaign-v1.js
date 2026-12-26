@@ -33,7 +33,7 @@
   // Existing partner introductions stay on Domestic, separate from ad attribution.
   const partnerRef = !ambiguous && ref && !channels.has(ref) ? ref : '';
   const name = partnerRef ? one('partner').replace(/[\u0000-\u001f\u007f]/g,'').slice(0,120) : '';
-  const domestic = new Set(['/','/app/','/join/','/partner/','/holiday-home-maintenance-cornwall/',
+  const domestic = new Set(['/truro-boiler-care/','/newquay-boiler-care/','/st-austell-boiler-care/','/','/app/','/join/','/partner/','/holiday-home-maintenance-cornwall/',
     '/lpg-boiler-service-plans-cornwall/','/oil-boiler-service-plans-cornwall/','/sunamp-repairs-cornwall/']);
   const web = new Set(['/','/pricing.html','/terms.html','/software.html']);
   function decorate(url) {
