@@ -28,6 +28,6 @@ export async function hardenAndroid(app){
  await writeFile(join(xmlDir,'pc360_data_extraction_rules.xml'),extractionRules());
  const gradle=join(app,'build.gradle');
  const build=await readFile(gradle,'utf8');
- if(!/\bversionCode\s+(?:1|2)\b/.test(build)||!/\bversionName\s+["']1\.0(?:\.1)?["']/.test(build))throw Error('Unexpected Android version; review before packaging');
- await writeFile(gradle,build.replace(/\bversionCode\s+1\b/,'versionCode 2').replace(/\bversionName\s+["']1\.0["']/,'versionName "1.0.1"'));
+ if(!/\bversionCode\s+[123]\b/.test(build)||!/\bversionName\s+["']1\.0(?:\.1)?["']/.test(build))throw Error('Unexpected Android version; review before packaging');
+ await writeFile(gradle,build.replace(/\bversionCode\s+[12]\b/,'versionCode 3').replace(/\bversionName\s+["']1\.0["']/,'versionName "1.0.1"'));
 }

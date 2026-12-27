@@ -50,7 +50,7 @@ with zipfile.ZipFile(f) as z:
  assert apps[0].get('usesCleartextTraffic') in ('false','0')
  assert apps[0].get('dataExtractionRules') is not None or any(n.endswith('/pc360_data_extraction_rules.xml') for n in ns)
  assert any(n.endswith('/pc360_data_extraction_rules.xml') for n in ns)
- assert attrs['versionCode']=='2' and attrs['versionName']=='1.0.1'
+ assert attrs['versionCode']=='3' and attrs['versionName']=='1.0.1'
  assert not any(name=='uses-permission' and a.get('name','').endswith(('SCHEDULE_EXACT_ALARM','USE_EXACT_ALARM')) for name,a,k in kids)
  print('signature entries:',[n for n in ns if n.startswith('META-INF/') and n.endswith(('.SF','.RSA','.EC'))])
  print('AAB structure OK:',len(ns),'files')

@@ -5,12 +5,15 @@ import { LocalNotifications } from '@capacitor/local-notifications';
 import { upcomingReminders } from './reminders.mjs';
 export async function openExternal(url){const target=new URL(url);if(!['https:','mailto:','tel:'].includes(target.protocol))throw new Error('Unsupported link');if(target.protocol==='https:')await Browser.open({url:target.href});else window.location.assign(target.href);}
 export function setupNative({getState,reload,onReminder}){
- const android=Capacitor.getPlatform()==='android';
- const commercialStore='https://play.google.com/store/apps/details?id=uk.co.propertycare360.commercial';
- // Android clients must not hand users into an external software purchase flow.
- if(android){
-  const link=document.querySelector('#authView .pc-services a');
-  if(link){link.href=commercialStore;link.innerHTML='Commercial app<br>Cornwall &amp; UK';link.setAttribute('aria-label','Commercial app on Google Play (when available)');}
+ const platform=Capacitor.getPlatform();
+ const android=platform==='android';
+ // Keep the cross-app navigation inert until Commercial is publicly available in the UK.
+ const status=document.querySelector('#authView .pc-services [data-commercial]');
+ if(platform==='ios' && status){
+  const link=document.createElement('a');
+  link.href='https://propertycare360-commercial.onrender.com/?customer=1';
+  link.innerHTML='Commercial sign-in<br>Cornwall &amp; UK';
+  status.replaceWith(link);
  }
  let queue=Promise.resolve();
  const sync=()=>{queue=queue.catch(console.error).then(async()=>{
@@ -29,10 +32,9 @@ export function setupNative({getState,reload,onReminder}){
   if(!link)return;
   event.preventDefault();
   if(link.closest('#authView .pc-services')){
-   if(getState().user)return;
+   if(platform!=='ios'||getState().user)return;
    // Both tabs share the same sign-in card. Do not leave a typed password behind when switching services.
    for(const field of document.querySelectorAll('#authView input[type="password"]'))field.value='';
-   if(android){void openExternal(commercialStore).catch(e=>alert(e.message));return;}
   }
   void openExternal(new URL(link.getAttribute('href'),'https://propertycare360.co.uk').href).catch(e=>alert(e.message));
  });

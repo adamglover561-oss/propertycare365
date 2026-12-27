@@ -9,11 +9,12 @@ const {webkit,chromium}=require('playwright'),fs=require('node:fs'),path=require
 const ios=process.argv[2]==='ios';
 const hardened=true;
 const source=path.resolve(process.argv[3]);
-const dest=ios?'https://propertycare360-commercial.onrender.com/?customer=1':'https://play.google.com/store/apps/details?id=uk.co.propertycare360.commercial';
+const dest='https://propertycare360-commercial.onrender.com/?customer=1';
 const sizes=[[320,568],[375,667],[390,844],[430,932],[844,390]];
 const fixtureUser={id:'00000000-0000-0000-0000-000000000011',aud:'authenticated',email:'sample@example.invalid',role:'authenticated',user_metadata:{full_name:'Sample User'},app_metadata:{provider:'email'},created_at:new Date().toISOString()};
 const fixtureSession={user:fixtureUser,token_type:'bearer',expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,access_token:'mock-only',refresh_token:'mock-only'};
 const fakeCustomer={id:'00000000-0000-0000-0000-000000000022',user_id:fixtureUser.id,full_name:'Sample User',email:fixtureUser.email};
+let signup='new';
 const remote=[],events=[],errors=[],dialogs=[];
 const safeHeaders={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'OPTIONS,GET,POST,HEAD','Access-Control-Allow-Headers':'*','Access-Control-Expose-Headers':'*'};
 async function handle(r) {
@@ -27,6 +28,11 @@ async function handle(r) {
   if(req.method()==='OPTIONS')return r.fulfill({status:200,headers:{...safeHeaders,'Access-Control-Allow-Headers':req.headers()['access-control-request-headers']||'*'},body:''});
   events.push(req.method()+' '+url.pathname);
   const answer=json=>r.fulfill({status:200,json,headers:safeHeaders});
+  if(req.method()==='POST'&&url.pathname==='/auth/v1/signup'){
+   if(signup==='session')return answer(fixtureSession);
+   if(signup==='error'||signup==='duplicate-error')return r.fulfill({status:422,headers:safeHeaders,json:{code:signup==='error'?'validation_failed':'user_already_exists',msg:'synthetic error'}});
+   return answer({...fixtureUser,identities:signup==='confirmed'?[]:[{provider:'email'}],confirmation_sent_at:signup==='unconfirmed'?new Date().toISOString():undefined});
+  }
   if(req.method()==='POST'&&url.pathname==='/auth/v1/token')return answer(fixtureSession);
   if(req.method()==='POST'&&url.pathname==='/auth/v1/logout')return answer({});
   if(req.method()==='GET'&&url.pathname==='/auth/v1/user')return answer(fixtureUser);
@@ -58,8 +64,15 @@ async function handle(r) {
  p.on('pageerror',e=>errors.push(e.message.slice(0,100)));
  p.on('dialog',async d=>{dialogs.push(d.message().slice(0,150));await d.dismiss()});
  const load=async(q='')=>{await p.goto('https://localhost/'+q);await p.waitForFunction(()=>typeof window.cb.appStateChange==='function');await p.locator('#signInForm').waitFor()};
- const link=p.locator('.pc-services a'); await load();
- assert.equal(await link.count(),1);assert.equal(await link.getAttribute('href'),dest);
+ const link=p.locator(ios?'.pc-services a':'.pc-services [data-commercial]');
+ const checkStatus=async()=>{
+  assert.equal(await p.locator('.pc-services :is(a,button,[role=link],[role=button],[tabindex])').count(),0);
+  assert.match(await link.innerText(),/Commercial for Android\s+Coming soon/);
+  await link.tap();
+  assert.deepEqual(await p.evaluate(()=>window.opened),[]);
+  assert.equal(remote.length,0);
+ }; await load();
+ assert.equal(await link.count(),1);if(ios)assert.equal(await link.getAttribute('href'),dest);
  await p.locator('#loginEmail').fill('sample@example.invalid');await p.locator('#loginPassword').fill('test-fixture');
  let counter=0;
  for (const [width,height] of sizes) {
@@ -71,6 +84,12 @@ async function handle(r) {
    await p.evaluate(()=>{document.activeElement.blur();scrollTo(0,0)});
    const metrics=await link.evaluate(a=>{const b=a.getBoundingClientRect();return {target:b.height>=44&&b.width>=44,inView:b.top>=0&&b.bottom<=innerHeight&&b.left>=0&&b.right<=innerWidth,accessible:a.contains(document.elementFromPoint(b.left+b.width/2,b.top+b.height/2)),overflow:document.documentElement.scrollWidth>innerWidth+1}});
    assert.deepEqual(metrics,{target:true,inView:true,accessible:true,overflow:false});
+   if(!ios){
+    await checkStatus();
+    assert.equal(events.length,0);
+    assert(await p.locator('#sign'+mode+'Form').isVisible());
+    continue;
+   }
    await link.tap();counter++;
    await p.waitForFunction(num=>window.opened.length>=num,counter);
    assert.deepEqual(await p.evaluate(()=>window.opened.at(-1)),{url:dest});
@@ -80,19 +99,31 @@ async function handle(r) {
    if(hardened)assert(await p.evaluate(()=>[...document.querySelectorAll('#authView input[type="password"]')].every(x=>!x.value)));
    assert.equal(events.length,0);assert.equal(remote.length,0);
   }
-  console.log('PASS',process.argv[2],width,height,'login + signup, 44px, exact URL, return, no submission');
+  console.log('PASS',process.argv[2],width,height,ios?'exact URL, return, no submission':'commercial status only, no submission');
  }
+ if(ios){
  const pw=await p.evaluate(()=>[!!document.querySelector('#loginPassword').value,!!document.querySelector('#signupPassword').value]);
  console.log('Form credential values retained on return (login, signup)',pw);if(hardened)assert.deepEqual(pw,[false,false]);
+ }
  assert.equal(await p.evaluate(()=>window.opened.length),counter);
  await p.setViewportSize({width:390,height:844});
  await load('?ref=qr_print&utm_campaign=Winter26&units=99&partner=Private&email=dummy%40example.invalid&session=private&customer_id=hidden');
+ if(ios){
  await link.tap();await p.waitForFunction(()=>window.opened.length>0);
- const result=await p.evaluate(()=>window.opened[0].url);const u=new URL(result);if(ios){assert.equal(u.origin+u.pathname,new URL(dest).origin+'/');
+ const result=await p.evaluate(()=>window.opened[0].url);const u=new URL(result);assert.equal(u.origin+u.pathname,new URL(dest).origin+'/');
  assert.deepEqual(u.searchParams.get('customer'),'1');
- assert(Array.from(u.searchParams.keys()).every(k=>['customer','ref','utm_campaign'].includes(k)));}
- else assert.equal(result,dest); // No customer identifiers or campaign parameters cross into the store.
+ assert(Array.from(u.searchParams.keys()).every(k=>['customer','ref','utm_campaign'].includes(k)));
  console.log('PASS campaign handoff keys',Array.from(u.searchParams.keys()).join(','));
+ }else{
+  await checkStatus();
+  // A stale or reintroduced anchor must not bypass the native Android guard.
+  assert(await p.evaluate(()=>{
+   const a=document.createElement('a');a.href='https://example.invalid/';
+   document.querySelector('.pc-services').append(a);
+   const denied=!a.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));
+   a.remove();return denied && !window.opened.length;
+  }));
+ }
  assert.equal(remote.length,0);
  await load();await p.locator('#loginEmail').fill('sample@example.invalid');await p.locator('#loginPassword').fill('test-fixture');await p.locator('#signInForm button[type=submit]').tap();
  await p.locator('#appView').waitFor();await p.waitForFunction(()=>document.getElementById('authView').classList.contains('hidden'));
@@ -105,7 +136,37 @@ async function handle(r) {
  assert.equal(events.filter(e=>e==='POST /auth/v1/token').length,1);
  console.log('PASS signed-in link hidden on login, background/resume and restored session');
  await p.locator('#logoutBtn').tap();await p.waitForLoadState('load');await p.waitForFunction(()=>!Object.keys(localStorage).some(k=>k.endsWith('-auth-token')));await p.locator('#signInForm').waitFor();
- await p.waitForFunction(()=>typeof window.cb.appStateChange==='function');assert(await link.isVisible());await link.tap();await p.waitForFunction(()=>window.opened.length===1);assert.deepEqual(await p.evaluate(()=>window.opened[0]),{url:dest});
+ await p.waitForFunction(()=>typeof window.cb.appStateChange==='function');assert(await link.isVisible());if(ios){await link.tap();await p.waitForFunction(()=>window.opened.length===1);assert.deepEqual(await p.evaluate(()=>window.opened[0]),{url:dest});
+ }else{
+  await checkStatus();
+  let neutral;
+  for(signup of ['new','confirmed','unconfirmed','duplicate-error','typo','error','session']){
+   await load();
+   await p.locator('#signUpTab').tap();
+   await p.locator('#signupName').fill('Fixture User');
+   await p.locator('#signupEmail').fill(signup==='typo'?'no-domain':'fixture@example.invalid');
+   await p.locator('#signupPassword').fill('test-fixture');
+   const count=events.length;
+   await p.locator('#signUpForm button[type=submit]').tap();
+   if(signup==='typo'){
+    assert(await p.locator('#signupEmail:invalid').count());assert.equal(events.length,count);continue;
+   }
+   if(signup==='session'){
+    await p.locator('#appView').waitFor();assert(!await p.locator('#authMessage').isVisible());continue;
+   }
+   const message=p.locator('#authMessage');await message.waitFor();
+   const copy=await message.innerText();
+   if(signup==='error'){assert.match(copy,/try again later/);assert(await p.locator('#signUpForm').isVisible());continue;}
+   neutral??=copy;
+   assert.equal(copy,neutral);
+   assert.match(copy,/junk folder.*Forgot password/);
+   assert.doesNotMatch(copy,/account created|already registered|email sent/i);
+   assert.equal(await p.locator('#signupPassword').inputValue(),'');
+   assert(await p.locator('#signInForm').isVisible());
+  }
+  assert.equal(events.filter(e=>e==='POST /auth/v1/signup').length,6);
+  console.log('PASS signup privacy, invalid input, failure and session');
+ }
  assert.equal(events.filter(e=>e==='POST /auth/v1/logout').length,1);
  assert.deepEqual(errors,[]);assert.deepEqual(remote,[]);assert.deepEqual(dialogs,[]);
  console.log('PASS sign-out recovery, no cross-service state, no network, no unexpected requests or JS errors. All authentication and device bridges mocked.');
