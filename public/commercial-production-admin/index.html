@@ -239,6 +239,9 @@ body.pc360-customer #account:has(.uk-wait)>#logout{display:inline-flex}
 #uk-desk summary{cursor:pointer;font-weight:600}
 #uk-desk ol{max-height:220px;overflow:auto}
 #uk-desk input[type=checkbox]{width:20px;height:20px;vertical-align:middle}
+#uk-list-pages input{width:100%;box-sizing:border-box}
+#uk-list-pages button{margin:5px}
+#uk-list li{overflow-wrap:anywhere}
 #uk-desk #guest-open{background:#08776e;color:white;margin:10px 0}
 #uk-choice{background:#e9f5f2;padding:12px;border-radius:12px;margin-bottom:14px}
 #uk-choice select{max-width:100%}
@@ -485,15 +488,16 @@ async function n(t=!1){if(ukOnly)return shiftInbox(t);let v=await h("inbox",{ope
  const chooseUnit=ukOnly&&!I&&!v&&t.active&&t.ready!==false&&t.units.length>0;
  const options=chooseUnit?[...t.units].sort((a,b)=>a.name.localeCompare(b.name,"en-GB",{numeric:true})):[]; 
  const publicUnitKey=name=>btoa(String.fromCharCode(...new TextEncoder().encode(name))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
-async function preparePosters(){
+async function preparePosters(start=0){
+ const group=options.length>100?options.slice(start,start+50):options;
  if(!chooseUnit||options.length<2)return;
- p("Print all posters",`<section class="gpanel">
+ p("Print unit posters",`<section class="gpanel">
  <h2>${V(t.name)}</h2>
- <p>One A4 page per unit, in name order. Each QR code opens the guest form with that location selected.</p>
+ <p>${options.length>100?"Units "+(start+1)+"–"+(start+group.length)+" of "+options.length+". ":""}One A4 page per unit, in name order. Each QR code opens the guest form with that location selected.</p>
  <label for="g-host-number">Host phone for all posters (optional)</label>
  <input id="g-host-number" type="tel" maxlength="24" autocomplete="off" placeholder="Leave blank to write it by hand">
  <small>Use a public site number. It appears on every poster and is not saved to your account.</small>
- <p role="status" id="g-print-progress">Preparing ${options.length} posters…</p>
+ <p role="status" id="g-print-progress">Preparing ${group.length} posters…</p>
  <div id="g-print-action"></div>
  ${H("batchback","Back to site code","plain")}
  <div class="gposter g-run" aria-hidden="true"></div>
@@ -510,9 +514,9 @@ async function preparePosters(){
  if(!run)return;
  const sheets=document.createDocumentFragment();
  try{
-  for(let idx=0;idx<options.length;idx++){
+  for(let idx=0;idx<group.length;idx++){
    if(K||rev!==X)return;
-   const label=options[idx].name;
+   const label=group[idx].name;
    const sheet=document.createElement("div");
    sheet.className="g-unit-sheet";
    sheet.innerHTML=`<b>Property Care 360</b><h2>${V(t.name)}</h2>
@@ -525,13 +529,13 @@ async function preparePosters(){
    const img=sheet.querySelector("img"),canvas=Xt(siteURL+"~"+publicUnitKey(label),6);
    img.src=canvas.toDataURL();canvas.width=canvas.height=0;
    sheets.append(sheet);await img.decode();
-   note.textContent="Preparing "+(idx+1)+" of "+options.length+"…";
+   note.textContent="Preparing "+(idx+1)+" of "+group.length+"…";
    if(idx%5===4)await new Promise(resolve=>setTimeout(resolve,0));
   }
   if(K||rev!==X)return;
   run.append(sheets);
-  note.textContent=options.length+" posters ready. Choose A4 portrait in the print menu. Check the first poster before displaying the set.";
-  F("#g-print-action").innerHTML=H("batchprint",z("Printer")+"Print or save "+options.length+" posters","primary");
+  note.textContent=group.length+" posters ready. Choose A4 portrait in the print menu. Check the first poster before displaying the set.";
+  F("#g-print-action").innerHTML=H("batchprint",z("Printer")+"Print or save "+group.length+" posters","primary");
  }catch{
   if(!K&&rev===X){run.replaceChildren();note.textContent="Couldn’t prepare all posters. Return to the site code and try a single poster."}
  }
@@ -547,8 +551,8 @@ async function preparePosters(){
    <h3>${t.active?C?"Report an issue":"Scan to report an issue":"Code paused"}</h3><p id="g-poster-action">Choose your location and tell your host what’s wrong. No app needed.</p>
    <small>If anyone is in immediate danger, call 999. For urgent help, contact your host directly.</small>
    <div class="g-urgent">Host phone <span></span></div>${I?"<p>Private demo only</p>":""}</div>
-   ${v?`<div class="gconfirm"><b>Replace this code?</b><p>All printed copies will stop working immediately. You\u2019ll need to print new ones.</p>${H("rotate","Replace code","primary")}${H("cancel","Cancel")}</div>`:`${t.active?`${I?H("preview","Try as a guest","primary"):""}${C?"":`<div class="gline">${H("copy",z("Clipboard")+"Copy link")}${H("share",z("Share2")+"Save QR")}</div>${H("print",z("Printer")+"Print poster","plain")}${options.length>1?H("batch",z("Printer")+"Prepare all "+options.length+" unit posters"):""}<input readonly aria-label="Guest link" value="${V(y)}">`}`:""}
-     ${H("edit",z("Settings2")+"Edit "+t.units.length+" locations")}${H(t.active?"pause":"resume",ukOnly?(t.active?"Pause all codes for this site":"Resume all codes for this site"):(t.active?"Pause code":"Resume code"))}${H("change",ukOnly?"Replace all codes for this site":"Replace code","plain")}`}</section>`,async T=>{if(T==="batch")return preparePosters();if(T==="preview")return I(t.token);if(T==="edit")return f(t);if(T==="print")return window.print();if(T==="copy"){try{await navigator.clipboard.writeText(y),F("[data-go=copy]").textContent="Copied"}catch{F("input").select(),g("Press and hold the selected link to copy it.")}return}if(T==="share"){let G=new File([await new Promise(W=>S.toBlob(W))],unitName?"PC360-"+unitName.replace(/[^\p{L}\p{N}_-]+/gu,"-")+"-QR.png":"PC360-Guest-QR.png",{type:"image/png"});if(navigator.canShare?.({files:[G]}))try{await navigator.share({files:[G]})}catch(W){if(W.name!=="AbortError")throw W}else{let W=document.createElement("a");W.href=B,W.download=G.name,W.click()}return}if(T==="change"||T==="cancel")return i(t,T==="change");await h(T,{id:t.id,version:t.version}),await e(t.id)},"codes");
+   ${v?`<div class="gconfirm"><b>Replace this code?</b><p>All printed copies will stop working immediately. You\u2019ll need to print new ones.</p>${H("rotate","Replace code","primary")}${H("cancel","Cancel")}</div>`:`${t.active?`${I?H("preview","Try as a guest","primary"):""}${C?"":`<div class="gline">${H("copy",z("Clipboard")+"Copy link")}${H("share",z("Share2")+"Save QR")}</div>${H("print",z("Printer")+"Print poster","plain")}${options.length>100?'<label for="g-batch">Poster range in name order</label><select id="g-batch">'+Array.from({length:Math.ceil(options.length/50)},(_,i)=>'<option value="'+i*50+'">'+(i*50+1)+'–'+Math.min(i*50+50,options.length)+'</option>').join("")+'</select>'+H("batch",z("Printer")+"Prepare selected posters"):options.length>1?H("batch",z("Printer")+"Prepare all "+options.length+" unit posters"):""}<input readonly aria-label="Guest link" value="${V(y)}">`}`:""}
+     ${H("edit",z("Settings2")+"Edit "+t.units.length+" locations")}${H(t.active?"pause":"resume",ukOnly?(t.active?"Pause all codes for this site":"Resume all codes for this site"):(t.active?"Pause code":"Resume code"))}${H("change",ukOnly?"Replace all codes for this site":"Replace code","plain")}`}</section>`,async T=>{if(T==="batch")return preparePosters(Number(F("#g-batch")?.value||0));if(T==="preview")return I(t.token);if(T==="edit")return f(t);if(T==="print")return window.print();if(T==="copy"){try{await navigator.clipboard.writeText(y),F("[data-go=copy]").textContent="Copied"}catch{F("input").select(),g("Press and hold the selected link to copy it.")}return}if(T==="share"){let G=new File([await new Promise(W=>S.toBlob(W))],unitName?"PC360-"+unitName.replace(/[^\p{L}\p{N}_-]+/gu,"-")+"-QR.png":"PC360-Guest-QR.png",{type:"image/png"});if(navigator.canShare?.({files:[G]}))try{await navigator.share({files:[G]})}catch(W){if(W.name!=="AbortError")throw W}else{let W=document.createElement("a");W.href=B,W.download=G.name,W.click()}return}if(T==="change"||T==="cancel")return i(t,T==="change");await h(T,{id:t.id,version:t.version}),await e(t.id)},"codes");
  if(chooseUnit)F("#g-poster-unit").onchange=event=>{
    const selected=event.target.value;
    unitName=selected===""?"":options[Number(selected)].name;
@@ -561,7 +565,75 @@ async function preparePosters(){
    F("input[readonly]").value=y;
    F("[data-go=copy]").innerHTML=z("Clipboard")+"Copy link";
  };
-}function f(t){let v=new Map(t?.units.map(y=>[y.property,y.name]));p("Choose locations",`<form class="gpanel"><label for="gsite">Site name shown to guests</label><input id="gsite" required minlength="2" maxlength="65" placeholder="Example Holiday Park" value="${V(t?.name)}">
+}function largePicker(t){
+ const names=new Map(t?.units.map(y=>[y.property,y.name]));
+ p("Choose locations",'<form class="gpanel"><label for="gsite">Site name shown to guests</label><input id="gsite" maxlength="65" required minlength="2">'+
+ '<p>Find the units on this site. Select all matches or tick individual units, then check the public names.</p>'+
+ '<input id="gfilter" type="search" placeholder="Search all units" aria-label="Find a property">'+
+ '<div class="gline">'+H("auto","Use unit names for all matches")+H("clear","Clear matches","plain")+'</div>'+
+ '<p id="gcount" role="status"></p><div class="gprops"></div>'+
+ '<div class="gline">'+H("prevpage","Previous 50")+H("nextpage","Next 50")+'</div>'+
+ '<label class="gcheck"><input type="checkbox" required> I’ve checked all selected public names, including those outside this page. Send guest alerts to my verified email, replacing the previous contact for this site.</label>'+
+ '<button type="submit" class="gb primary">Save site code</button></form>',action=>{
+   if(action==="prevpage")offset=Math.max(0,offset-50);
+   if(action==="nextpage"&&offset+50<matches.length)offset+=50;
+   if(action==="auto"||action==="clear"){
+    for(const row of matches){
+     if(action==="clear")names.delete(row.id);
+     else if(!names.has(row.id))names.set(row.id,row.name.trim().slice(0,55));
+    }
+    changed();
+   }
+   draw();
+ },"codes");
+ let offset=0,matches=j;
+ const area=F(".gprops"), site=F("#gsite"), find=F("#gfilter");
+ site.value=t?.name||"";
+ function changed(){
+   F(".gcheck input").checked=false;
+   F("button[type=submit]").textContent="Save site code · "+names.size+" selected";
+ }
+ function draw(){
+   area.replaceChildren();area.scrollTop=0;
+   const slice=matches.slice(offset,offset+50);
+   F("#gcount").textContent=matches.length?(offset+1)+"–"+(offset+slice.length)+" of "+matches.length+" matches":"No matches";
+   F("[data-go=prevpage]").disabled=offset===0;
+   F("[data-go=nextpage]").disabled=offset+50>=matches.length;
+   for(const row of slice){
+     const wrap=document.createElement("div"),label=document.createElement("label"),check=document.createElement("input"),field=document.createElement("input");
+     check.type="checkbox";check.checked=names.has(row.id);
+     field.type="text";field.maxLength=55;field.disabled=!check.checked;field.value=names.get(row.id)||"";
+     field.setAttribute("aria-label","Public unit name for "+row.name);
+     check.onchange=()=>{
+       field.disabled=!check.checked;
+       if(check.checked){field.value=field.value||row.name.trim().slice(0,55);names.set(row.id,field.value)}
+       else names.delete(row.id);
+       changed();
+     };
+     field.oninput=()=>{names.set(row.id,field.value);changed()};
+     label.append(check,document.createTextNode(row.name));wrap.append(label,field);area.append(wrap);
+   }
+ }
+ site.oninput=changed;find.oninput=()=>{
+   const term=find.value.trim().toLowerCase();offset=0;
+   matches=j.filter(row=>row.name.toLowerCase().includes(term));draw();
+ };
+ F("form").onsubmit=event=>{
+   event.preventDefault();
+   const units=j.filter(row=>names.has(row.id)).map(row=>({property:row.id,name:names.get(row.id).trim()}));
+   const name=site.value.trim(),seen=new Set();
+   if(name.length<2||!units.length||units.length!==names.size||units.length>2000)return g("Check the site name and selected units.");
+   for(const unit of units){
+     const key=unit.name.toLowerCase().replace(/\s+/g,' ');
+     if(!key||unit.name.length>55||seen.has(key))return g("Check for an empty or repeated public name at "+j.find(row=>row.id===unit.property).name+".");
+     seen.add(key);
+   }
+   m(async()=>e(await h("save",{id:t?.id,version:t?.version,name,units,notifyMe:true})));
+ };
+ changed();draw();
+}
+
+function f(t){if(ukOnly&&j.length>100)return largePicker(t);let v=new Map(t?.units.map(y=>[y.property,y.name]));p("Choose locations",`<form class="gpanel"><label for="gsite">Site name shown to guests</label><input id="gsite" required minlength="2" maxlength="65" placeholder="Example Holiday Park" value="${V(t?.name)}">
   <p>${ukOnly?"Choose Use unit names to fill the visible list. Check each name and untick any other sites.":"Tick each property to include it. Give it a short public name."} Anyone with the link can see these names. Leave out addresses, people and door codes.</p>
   <div class="gline">${H("auto",ukOnly?"Use unit names":"Select numbered caravans")}${H("clear","Clear","plain")}</div>
   <input id="gfilter" placeholder="Find a property" type="search" aria-label="Find a property">
@@ -844,7 +916,61 @@ function ukAnchor(id){const marker=document.createComment('Local placement');$(i
 const ukBillAnchor=ukAnchor('#billing-review'),ukInboxAnchor=ukAnchor('#guest-open');
 let localQR=false;
 const localConsent=$('#billing-consent span').innerHTML;
+
+let ukAgreement=0;
+function setAgreement(n){
+ ukAgreement=n;
+ const qty=$('#uk-qty');
+ qty.readOnly=!!n;qty.min=String(n||1);qty.max=String(n||100);
+ if(n)qty.value=n;
+ $('#uk-names').maxLength=n?120000:15200;$('#uk-enquire').hidden=!!n;
+ $('#uk-sites button:not([type])').textContent=n?'Save '+n.toLocaleString('en-GB')+' units':'Save units and review payment';
+ $('#uk-sites small').textContent=n?'Use a unique public name for every unit. For multiple parks, include the site in the name. Check the full list before saving.':'Check the names before saving. No payment is taken at this step.';
+ $('#uk-list-pages')?.remove();
+}
+async function ukRecords(org,rev){
+ const rows=[],ids=new Set(),size=250;
+ let total=null;
+ for(let i=0;i<2000;i+=size){
+  const page=await client.from('pc360_business_properties').select('id,name,postcode',{count:'exact'})
+    .eq('org_id',org).order('name').order('id').range(i,i+size-1);
+  if(!ukCurrent(org,rev)||page.error||!Array.isArray(page.data)||!Number.isInteger(page.count)||
+     page.count>2000||total!==null&&total!==page.count)return {error:true};
+  total=page.count;
+  if(page.data.length!==Math.min(size,total-i))return {error:true};
+  for(const row of page.data){
+   if(!row.id||ids.has(row.id))return {error:true};
+   ids.add(row.id);rows.push(row);
+  }
+  if(rows.length===total)return {data:rows};
+ }
+ return {error:true};
+}
+function ukLargeList(rows){
+ const panel=make('div',''),input=make('input',''),count=make('p',''),list=$('#uk-list ol');
+ const prev=make('button','Previous 50'),next=make('button','Next 50');
+ panel.id='uk-list-pages';input.type='search';input.placeholder='Search all unit names';
+ input.setAttribute('aria-label',input.placeholder);count.setAttribute('role','status');
+ prev.type=next.type='button';prev.className=next.className='secondary';
+ panel.append(input,count,prev,next);list.before(panel);
+ const collator=new Intl.Collator('en-GB',{numeric:true});
+ const ordered=[...rows].sort((a,b)=>collator.compare(a.name,b.name));
+ let start=0;
+ function draw(){
+  const term=input.value.trim().toLowerCase(),found=ordered.filter(x=>x.name.toLowerCase().includes(term));
+  const subset=found.slice(start,start+50);
+  list.start=start+1;list.replaceChildren(...subset.map(x=>make('li',x.name)));
+  count.textContent=found.length?(start+1)+'–'+(start+subset.length)+' of '+found.length:'No matching units';
+  prev.disabled=start===0;next.disabled=start+50>=found.length;
+ }
+ input.oninput=()=>{start=0;draw()};
+ prev.onclick=()=>{start=Math.max(0,start-50);draw()};
+ next.onclick=()=>{start+=50;draw()};
+ draw();
+}
+
 function resetUK(){
+ setAgreement(0);
  clearTimeout(ukTimer);localQR=false;$('#local-qr-message').hidden=true;ukActive=false;ukRetained=false;ukChoicePending=false;
  $('#owner-portfolio').classList.remove('uk-mode','uk-wait','cw-managed');
  $('#uk-desk').hidden=true;
@@ -860,6 +986,10 @@ function ukError(msg){$('#uk-feedback').textContent=msg;$('#uk-feedback').focus(
 function ukPreview(){
  const qty=$('#uk-qty'),n=Number(qty.value);
  const size=$('#uk-names').value.split(/\r?\n/).filter(x=>x.trim()).length;
+ if(ukAgreement){
+  $('#uk-preview').textContent=size+' of '+ukAgreement+' named · Agreed UK software plan. Your team manages repairs.';
+  return;
+ }
  $('#uk-preview').textContent=qty.validity.valid?size+' of '+n+' named · '+ukPrice(n):'Choose 1 to 100 units.';
 }
 $('#uk-qty').oninput=ukPreview;$('#uk-names').oninput=ukPreview;
@@ -907,18 +1037,36 @@ async function openUK(){
  $('#uk-inbox').replaceChildren($('#guest-open'));$('#guest-open').hidden=true;
  $('#billing-heading').textContent='UK software subscription';
  $('#billing-consent span').innerHTML='I am authorised to subscribe for this UK business. I accept the <a id="billing-terms-link" target="_blank" rel="noopener noreferrer">UK software terms</a> for 12 months paid monthly, then monthly with 30 days’ written notice to cancel. No visits, servicing or emergency cover are included.';
+ if('agreement_units' in status){
+   if(!Number.isInteger(status.agreement_units)||status.agreement_units<101||status.agreement_units>2000){
+    ukError('Cannot confirm your agreed unit count. Please contact support.');return true;
+   }
+   setAgreement(status.agreement_units);
+   if(status.agreement_active!==true){
+    ukRetained=true;$('#uk-title').textContent='Review your software agreement';
+    $('#uk-inbox').append(make('p','Access is paused. You can review previous reports. Contact support to renew.'));
+    guestInbox?.activate();return true;
+   }
+ }
  const [records,draft]=await Promise.all([
-  client.from('pc360_business_properties').select('id,name,postcode').eq('org_id',org).order('name'),
-  client.from('pc360_business_estimate_drafts').select('selections').eq('org_id',org).maybeSingle()]);
+  ukRecords(org,rev),
+  ukAgreement?{data:null}:client.from('pc360_business_estimate_drafts').select('selections').eq('org_id',org).maybeSingle()]);
  if(!ukCurrent(org,rev))return true;
  if(records.error||draft.error){ukError('Your saved details could not be checked. Refresh the account.');return true}
  const rows=records.data,plan=draft.data?.selections;
+ if(ukAgreement){
+  const included=new Set(status.covered_properties||[]);
+  if(rows.length!==included.size||rows.some(v=>!included.has(v.id))||rows.length&&(!status.paid||rows.length!==ukAgreement)){
+   ukError('Your list does not match the agreed units. Refresh or contact support.');return true;
+  }
+ }
  if(!rows.length){
-  $('#uk-sites').hidden=false;$('#uk-qty').value=ukUnits(plan?.rows?.length||ukCount);ukPreview();return true;
+  $('#uk-sites').hidden=false;$('#uk-qty').value=ukAgreement||ukUnits(plan?.rows?.length||ukCount);ukPreview();return true;
  }
  currentProperties=rows;$('#uk-list').hidden=false;
  $('#uk-list summary').textContent='Review '+siteCount(rows.length);
- for(const row of rows){
+ if(ukAgreement)ukLargeList(rows);
+ else for(const row of rows){
   const li=make('li',row.name+' ');
   if(!status.paid){
    const edit=make('button','Rename');edit.type='button';edit.className='secondary';
@@ -946,6 +1094,7 @@ async function openUK(){
   $('#uk-inbox').append(make('p','Open QR codes to create a site, then print a shared poster or one for each unit. Check the changeover list for urgent reports, hand work to your team and mark repairs resolved.'));
   guestInbox?.activate();
  }else $('#uk-title').textContent='Review your subscription';
+ if(ukAgreement)return true;
  if(plan&&plan.plan==='essential'&&!plan.service&&plan.calls===0&&!plan.grouped&&!plan.review){
   membershipSelection=plan;membershipSaved=true;
  }
@@ -971,17 +1120,17 @@ $('#uk-sites').onsubmit=e=>{
  let locations;
  try{
   if($('#uk-names').value.includes('\t'))throw Error('Paste a single column of names only.');
-  locations=parseLocationList($('#uk-names').value,[]);
+  locations=parseLocationList($('#uk-names').value,[],ukAgreement||100);
   if(locations.some(x=>x.name.length>55))throw Error('Use no more than 55 characters per name so it fits on the guest form.');
   if(locations.length!==n)throw Error('Enter exactly '+n+' names or change the unit count.');
  }catch(error){ukError(error.message);return}
  $('#uk-feedback').textContent='Saving your list…';
  run(async()=>{
   try{
-   if(await call('pc360_software_register_units',{p_org:org,p_locations:locations,p_type:kind})!==n)throw Error();
+   if(await call(ukAgreement?'pc360_large_software_register':'pc360_software_register_units',{p_org:org,p_locations:locations,p_type:kind})!==n)throw Error();
   }catch{if(ukCurrent(org,rev))ukError('Save not confirmed. Refresh to check your units before trying again.');return}
   if(!ukCurrent(org,rev))return;
-  ukCount=n;await openUK();
+  if(!ukAgreement)ukCount=n;await openUK();
   if(ukCurrent(org,rev))$('#uk-title').focus();
  });
 };
@@ -1565,7 +1714,10 @@ if(invalidUKCount){
  review.href=pc360Campaign.decorate(new URL('software.html?units=#price',ukSite)).href;
  for(const link of document.querySelectorAll('[data-estimate-link]'))link.href=review.href;
  const signIn=make('a','Sign in to an existing account');signIn.href='/?customer=1';
- $('#message').replaceChildren(review,' · ',signIn);
+ const enquiry=make('a','100+ property enquiry');
+ const count=ukUrl.get('units');
+ enquiry.href=ukSite+'large-portfolios.html?plan=uk'+(/^[1-9][0-9]{2,6}$/.test(count)?'&units='+count:'');
+ $('#message').replaceChildren(review,' · ',enquiry,' · ',signIn);
  return;
 }
 if(!allowedConfig(config)){message('Production configuration mismatch. Sign-in disabled.');}
@@ -1935,9 +2087,9 @@ $('#property-form').addEventListener('input',event=>{if(event.target?.closest('#
 function locationKey(name,postcode){
  return name.trim().replace(/\s+/g,' ').toLowerCase()+'|'+(postcode||'').toUpperCase().replace(/\s+/g,'');
 }
-function parseLocationList(raw,existing){
+function parseLocationList(raw,existing,maxRows=100){
  const lines=raw.replace(/\r\n?/g,'\n').split('\n').filter(line=>line.trim());
- if(!lines.length||lines.length>100)throw Error('Paste between 1 and 100 rows.');
+ if(!lines.length||lines.length>maxRows)throw Error('Paste between 1 and '+maxRows+' rows.');
  const seen=new Set(existing.map(p=>locationKey(p.name,p.postcode)));
  return lines.map((line,index)=>{
   const parts=line.split('\t').map(x=>x.trim()),[name,postcode='']=parts;
@@ -2920,7 +3072,7 @@ $('#resend-confirmation').addEventListener('click',()=>run(async()=>{const email
 $('#recovery-form').addEventListener('submit',e=>{e.preventDefault();if(busy||!recoveryReady||!e.currentTarget.reportValidity())return;const f=e.currentTarget,p=f.elements.password.value;if(p!==f.elements.confirm.value){message('Passwords do not match.');return;}run(async()=>{const {error}=await client.auth.updateUser({password:p});if(error){message('Password change failed. Request a fresh reset link.');return;}recoveryReady=false;f.reset();$('#recovery').hidden=true;await client.auth.signOut({scope:'global'});$('#login').hidden=false;message('Password updated. Return to the correct sign-in page.');});});
 
 // Checkout journey: property setup leads to a review, never directly to a charge.
-function checkoutJourneyContext(){return !adminMode&&!isOperator&&verifiedUserId&&role()==='manager'&&!$('#account').hidden&&savedEstimateOrg===$('#org').value?{user:verifiedUserId,org:$('#org').value,revision:viewRevision}:null;}
+function checkoutJourneyContext(){return !ukAgreement&&!adminMode&&!isOperator&&verifiedUserId&&role()==='manager'&&!$('#account').hidden&&savedEstimateOrg===$('#org').value?{user:verifiedUserId,org:$('#org').value,revision:viewRevision}:null;}
 function readCheckoutIntent(){
  if(freshCheckoutRecord(checkoutJourneyScope))return checkoutJourneyScope;
  try{const stored=JSON.parse(sessionStorage.getItem(checkoutFlowStorageKey)||'null');if(freshCheckoutRecord(stored)&&typeof stored.user==='string'&&typeof stored.org==='string')return stored;sessionStorage.removeItem(checkoutFlowStorageKey);}catch{}
@@ -3139,7 +3291,7 @@ const billingReasonText={
  payment_processing:'Payment confirmation is still being processed. Refresh membership status; do not start another payment.',
  checkout_reconciliation_required:'An earlier checkout needs checking. Contact support before trying another payment.'
 };
-function billingContext(){return !adminMode&&verifiedUserId&&role()==='manager'&&!$('#account').hidden&&savedEstimateOrg===$('#org').value?{org:$('#org').value,user:verifiedUserId,revision:viewRevision}:null;}
+function billingContext(){return !ukAgreement&&!adminMode&&verifiedUserId&&role()==='manager'&&!$('#account').hidden&&savedEstimateOrg===$('#org').value?{org:$('#org').value,user:verifiedUserId,revision:viewRevision}:null;}
 function sameBillingContext(context){const now=billingContext();return !!now&&now.org===context.org&&now.user===context.user&&now.revision===context.revision;}
 function billingStorageKey(context){return 'pc360-commercial-checkout:'+context.user+':'+context.org;}
 function readBillingRequest(context){try{const value=sessionStorage.getItem(billingStorageKey(context));return billingUuid.test(value||'')?value:null;}catch{return null;}}

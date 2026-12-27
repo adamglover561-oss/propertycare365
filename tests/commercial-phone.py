@@ -95,7 +95,8 @@ def run_one(browser,engine,width,role):
    visible('#certificate-list article')
    assert t.locator('#certificate-form select option').count()==261
    assert t.locator('#inspection-form select[name=property]').input_value()==''
-   assert t.locator('#staff-invite-form select[name=property]').input_value()==''
+   assert t.locator('#staff-invite-form #team-sites').count()==1
+   assert t.locator('#staff-invite-form #team-sites input:checked').count()==0
    assert 'Cottage · TR1 1AA' in t.locator('#certificate-list').inner_text()
    check('records')
    for _ in range(4):t.get_by_role('button',name='Older certificates').click()
