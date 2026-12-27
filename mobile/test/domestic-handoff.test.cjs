@@ -30,7 +30,9 @@ async function handle(r) {
   const answer=json=>r.fulfill({status:200,json,headers:safeHeaders});
   if(req.method()==='POST'&&url.pathname==='/auth/v1/signup'){
    if(signup==='session')return answer(fixtureSession);
-   if(signup==='error'||signup==='duplicate-error')return r.fulfill({status:422,headers:safeHeaders,json:{code:signup==='error'?'validation_failed':'user_already_exists',msg:'synthetic error'}});
+   // auth-js 2.71.1 reads code only on versioned responses, and error_code otherwise.
+   if(signup==='legacy-duplicate')return r.fulfill({status:422,headers:safeHeaders,json:{error_code:'email_exists',msg:'synthetic error'}});
+   if(signup==='error'||signup==='duplicate-error')return r.fulfill({status:422,headers:{...safeHeaders,'X-Supabase-Api-Version':'2024-01-01'},json:{code:signup==='error'?'validation_failed':'user_already_exists',msg:'synthetic error'}});
    return answer({...fixtureUser,identities:signup==='confirmed'?[]:[{provider:'email'}],confirmation_sent_at:signup==='unconfirmed'?new Date().toISOString():undefined});
   }
   if(req.method()==='POST'&&url.pathname==='/auth/v1/token')return answer(fixtureSession);
@@ -140,7 +142,7 @@ async function handle(r) {
  }else{
   await checkStatus();
   let neutral;
-  for(signup of ['new','confirmed','unconfirmed','duplicate-error','typo','error','session']){
+  for(signup of ['new','confirmed','unconfirmed','duplicate-error','legacy-duplicate','typo','error','session']){
    await load();
    await p.locator('#signUpTab').tap();
    await p.locator('#signupName').fill('Fixture User');
@@ -164,7 +166,7 @@ async function handle(r) {
    assert.equal(await p.locator('#signupPassword').inputValue(),'');
    assert(await p.locator('#signInForm').isVisible());
   }
-  assert.equal(events.filter(e=>e==='POST /auth/v1/signup').length,6);
+  assert.equal(events.filter(e=>e==='POST /auth/v1/signup').length,7);
   console.log('PASS signup privacy, invalid input, failure and session');
  }
  assert.equal(events.filter(e=>e==='POST /auth/v1/logout').length,1);
