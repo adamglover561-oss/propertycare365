@@ -31,6 +31,17 @@ with zipfile.ZipFile(f) as z:
  ns=z.namelist()
  assert z.testzip()==None and len(set(ns))==len(ns)
  assert not any(re.search(r'\.(jks|keystore|p12|pem|pfx|env|map)$',n,re.I) for n in ns)
+ native_libs=[n for n in ns if n.endswith('.so')]
+ print('Packaged native libraries:',len(native_libs))
+ for n in native_libs:
+  # Play's 16 KiB page-size requirement applies to 64-bit native code.
+  if not any('/lib/'+abi+'/' in n for abi in ('arm64-v8a','x86_64')):continue
+  import subprocess,tempfile
+  with tempfile.NamedTemporaryFile(suffix='.so') as lib:
+   lib.write(z.read(n));lib.flush()
+   headers=subprocess.check_output(['readelf','-lW',lib.name],text=True)
+  loads=[line.split() for line in headers.splitlines() if line.strip().startswith('LOAD ')]
+  assert loads and all(int(seg[-1],0)>=16384 for seg in loads),n
  cfg=json.loads(z.read('base/assets/capacitor.config.json'))
  assert cfg['appId']==sys.argv[2] and not cfg.get('server',{}).get('cleartext')
  root,attrs,kids=node(z.read('base/manifest/AndroidManifest.xml'))
