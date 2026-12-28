@@ -14,4 +14,8 @@ html=html.replace('https://esm.sh/@supabase/supabase-js@2.57.4','@supabase/supab
 .replace('<script type="module">','<script type="module">\nimport {setupNative,openExternal} from "./src/native.mjs";')
 .replace('function esc(v)','const syncReminders=setupNative({getState:()=>state,reload:()=>loadData(),onReminder:()=>page("bookings")});\nfunction esc(v)')
 .replace('</style>','body{padding-top:env(safe-area-inset-top)}.wrap{padding-bottom:calc(100px + env(safe-area-inset-bottom))}input,select,textarea{font-size:16px!important}</style>');
+if(process.env.PC360_ANDROID_RELEASE==='1'){
+ const { prepareAndroid }=await import('./prepare-android.mjs');
+ html=prepareAndroid(html);
+}
 await writeFile('index.html',html);

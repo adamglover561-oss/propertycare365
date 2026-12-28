@@ -2,6 +2,15 @@ name: Android store release
 
 on:
   workflow_dispatch:
+    inputs:
+      sign_release:
+        description: Sign and upload the validated bundle to GitHub Actions
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: read
 
 jobs:
   signed-aab:
@@ -21,6 +30,7 @@ jobs:
           distribution: temurin
           java-version: "21"
       - name: Check signing secrets
+        if: inputs.sign_release
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -34,8 +44,10 @@ jobs:
       - name: Install dependencies
         run: npm ci
       - name: Unit tests
-        run: npm test
+        run: npm test && node --test scripts/android-release.test.mjs
       - name: Build web bundle
+        env:
+          PC360_ANDROID_RELEASE: "1"
         run: npm run build
       - name: Generate Android project
         run: npx cap add android
@@ -43,12 +55,26 @@ jobs:
         run: node scripts/native-assets.mjs
       - name: Sync Android
         run: npx cap sync android
+      - name: Set Android release version and manifest safeguards
+        run: node --input-type=module -e "import { hardenAndroid } from './scripts/android-release.mjs'; await hardenAndroid('android/app')"
       - name: Build release bundle
         run: |
           chmod +x android/gradlew
           cd android
           ./gradlew bundleRelease
+      - name: Check unsigned bundle, manifest and native library alignment
+        run: |
+          bundle=android/app/build/outputs/bundle/release/app-release.aab
+          python3 -I scripts/check_android_release.py "$bundle" uk.co.propertycare360.app
+          unzip -q "$bundle" 'base/assets/public/*' -d "$RUNNER_TEMP/pc360-release"
+      - name: Test packaged Android login and sign-up with mock accounts
+        run: |
+          pw="$RUNNER_TEMP/pc360-playwright"
+          npm install --prefix "$pw" --no-save --ignore-scripts playwright@1.57.0
+          "$pw/node_modules/.bin/playwright" install --with-deps chromium
+          NODE_PATH="$pw/node_modules" node test/domestic-handoff.test.cjs android "$RUNNER_TEMP/pc360-release/base/assets/public"
       - name: Sign release bundle
+        if: inputs.sign_release
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -67,6 +93,7 @@ jobs:
           jarsigner -verify -verbose -certs android/app/build/outputs/bundle/release/app-release.aab
           rm -f upload-keystore.jks
       - name: Upload signed Android bundle
+        if: inputs.sign_release
         uses: actions/upload-artifact@v4
         with:
           name: property-care-360-android-signed-aab
