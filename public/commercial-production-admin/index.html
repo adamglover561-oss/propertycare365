@@ -375,7 +375,53 @@ a.cw-phone:focus-visible{outline:3px solid #087f75;outline-offset:3px}
 const shiftTime=new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/London'});
 const urgent=r=>r.impact!=='routine';
 const shiftStamp=value=>shiftTime.format(new Date(value));
-function needsCheck(r){return urgent(r)||(r.state==='new'?Date.now()-Date.parse(r.created)>=30*60000:Date.now()-Date.parse(r.created)>=86400000)}
+const dutyNames={office:'Duty manager',maintenance:'Maintenance',housekeeping:'Housekeeping',contractor:'Outside contractor',backup:'Backup manager'};
+function dutyLabel(r){return dutyNames[r.handover?.duty]||'Unassigned'}
+function chaseReason(r){
+ const step=r.handover;
+ if(!['new','internal'].includes(r.state))return '';
+ if(step&&Date.parse(step.due)<=Date.now())return 'Check overdue';
+ if(step&&!step.confirmed&&Date.now()-Date.parse(step.assigned)>=30*60000)return 'No confirmation · contact backup';
+ if(urgent(r))return 'Urgent';
+ if(r.state==='new'&&Date.now()-Date.parse(r.created)>=30*60000)return 'Needs review';
+ if(r.state==='internal'&&Date.now()-Date.parse(r.created)>=86400000)return 'Open over a day';
+ return '';
+}
+function needsCheck(r){return !!chaseReason(r)}
+function dutyText(r){
+ const step=r.handover;
+ if(!step)return '';
+ return [dutyLabel(r),step.confirmed?'Confirmed by manager '+shiftStamp(step.confirmed):'Awaiting confirmation', 'Check by '+shiftStamp(step.due)+' UK time'].join(' · ');
+}
+function dutyControl(r){
+ if(!ukOnly)return '';
+ const summary=r.handover?'<p><b>'+V(dutyText(r))+'</b></p>':'';
+ if(reportsOnly||!['new','internal'].includes(r.state))return summary;
+ return summary+'<div class="g-duty">'+(r.handover&&!r.handover.confirmed?H('accept-duty','Record that they accepted'):'')+
+ H('choose-duty',r.handover?'Reassign or change check time':'Record handover','plain')+'</div>';
+}
+function handoverScreen(r){
+ const choices=Object.entries(dutyNames).map(([v,n])=>'<option value="'+v+'">'+n+'</option>').join('');
+ const times=[[15,'15 minutes'],[30,'30 minutes'],[60,'1 hour'],[120,'2 hours'],[240,'4 hours'],[480,'8 hours'],[1440,'24 hours']].map(([v,n])=>'<option value="'+v+'">'+n+'</option>').join('');
+ p('Record handover',`<section class="gpanel g-duty"><h3>${V(r.unit)} · ${V(r.ref)}</h3>
+ <p>Contact the person directly first. Saving records this for your team and moves the report to In house. No message is sent.</p>
+ <label>Who is taking the job?<select id="g-duty-role"><option value="">Choose a role</option>${choices}</select></label>
+ <label>Check progress in<select id="g-duty-next">${times}</select></label>
+ <p>The inbox flags an overdue check or a handover still unconfirmed after 30 minutes. For urgent help use your usual direct contact now.</p>
+ ${r.handover?'<p>This replaces the previous handover and clears its confirmation.</p>':''}
+ ${H('record','Save handover','primary')}${H('cancel','Cancel','plain')}</section>`,async key=>{
+  if(key!=='record')return a(r);
+  const duty=F('#g-duty-role').value,minutes=Number(F('#g-duty-next').value);
+  if(!duty){g('Choose a role first.');return}
+  return saveDuty(r,{action:'assign',duty,minutes});
+ },$);
+}
+async function saveDuty(r,input){
+ const saved=await h('handover',{id:r.id,previous:r.state,version:r.handover?.version||0,...input});
+ if(K)return;
+ if(saved?.state!=='internal')throw Error('Refresh settings');
+ ee='';await shiftInbox();
+}
 function shiftAge(r){
  const minutes=Math.max(0,Math.floor((Date.now()-Date.parse(r.created))/60000));
  return minutes<1?'Just now':minutes<60?minutes+' min ago':minutes<1440?Math.floor(minutes/60)+' hr ago':Math.floor(minutes/1440)+'d ago';
@@ -385,8 +431,8 @@ function saveList(rows,open){
   const field=String(value??'').replace(/[\u0000-\u001f\u007f-\u009f]/g,' ').replace(/"/g,'""');
   return '"'+(/^[\s\p{Cf}]*[=+\-@＝＋－＠]/u.test(field)?"'":"")+field+'"';
  }
- const sheet=[['Site','Unit','Reference','Reported (UK)','Priority','Issue type','Status','Description',...(open?['Check now','Assigned to','Due by','Checked by']:[])],
- ...rows.map(r=>[r.site,r.unit,r.ref,shiftStamp(r.created),urgent(r)?'Urgent':'Routine',Vt[r.impact][0],Wt[r.state],r.issue,...(open?[needsCheck(r)?'Yes':'','', '', '']:[])])];
+ const sheet=[['Site','Unit','Reference','Reported (UK)','Priority','Issue type','Status','Description','Assigned role','Confirmation recorded (UK)','Check by (UK)',...(open?['Check now','Checked by']:[])],
+ ...rows.map(r=>[r.site,r.unit,r.ref,shiftStamp(r.created),urgent(r)?'Urgent':'Routine',Vt[r.impact][0],Wt[r.state],r.issue,dutyLabel(r),r.handover?.confirmed?shiftStamp(r.handover.confirmed):'',r.handover?shiftStamp(r.handover.due):'',...(open?[chaseReason(r),'']:[])])];
  const link=document.createElement('a');
  link.href=URL.createObjectURL(new Blob(['\ufeff',sheet.map(line=>line.map(safe).join(',')).join('\r\n')+'\r\n'],{type:'text/csv;charset=utf-8'}));
  link.download='PC360-'+(open?'changeover':'history')+'-'+new Date().toISOString().slice(0,10)+'.csv';
@@ -402,7 +448,7 @@ function printList(rows,open,when,total){
  ${rows.map(r=>`<div><b>${urgent(r)?'URGENT · ':''}${V(r.unit)} · ${V(r.site)}</b>
  <small>${V(r.ref)} · ${V(shiftStamp(r.created))} · ${Wt[r.state]}</small>
  <p><strong>${Vt[r.impact][0]}</strong> &nbsp; ${V(r.issue)}</p>
- ${open?'<small>Assigned to ________________________ &nbsp; Completed at _______________</small>':''}</div>`).join('')}`;
+ ${r.handover?'<p>'+V(dutyText(r))+'</p>':''}${open?'<small>'+V(chaseReason(r))+' &nbsp; Assigned to ______________ &nbsp; Checked by _______________</small>':''}</div>`).join('')}`;
  document.getElementById(doc.id)?.remove();
  const clear=()=>{doc.remove();window.removeEventListener('afterprint',clear)};
  document.body.append(doc);window.addEventListener('afterprint',clear);
@@ -433,16 +479,16 @@ async function shiftInbox(auto=false,limit=500){
  const focus=restore&&prior.matches(':focus'),caret=focus?prior.selectionStart:0;
  let term=restore?prior.value:'',mode=restore?F('.g-modes [aria-pressed=true]')?.dataset.go||'all':'all',shown=restore?Math.max(40,c('#g-results .grow').length):40;
  ee=signature;
- raw.sort((u,v)=>(open?(urgent(v)-urgent(u))||(Date.parse(u.created)-Date.parse(v.created)):Date.parse(v.created)-Date.parse(u.created))||String(u.ref).localeCompare(String(v.ref)));
+ raw.sort((u,v)=>(open?(urgent(v)-urgent(u))||(needsCheck(v)-needsCheck(u))||(Date.parse(u.created)-Date.parse(v.created)):Date.parse(v.created)-Date.parse(u.created))||String(u.ref).localeCompare(String(v.ref)));
  const filters=open?[['all','All',()=>true],['urgent','Urgent',urgent],['chase','Check now',needsCheck],['new','New',r=>r.state==='new'],['internal','In house',r=>r.state==='internal']]:[['all','All',()=>true],['resolved','Resolved',r=>r.state==='resolved'],['dismissed','Dismissed',r=>r.state==='dismissed']];
  let matches=[];
  function draw(){
   const needle=F('#g-shift-search').value.toLowerCase().trim();
   const test=filters.find(([key])=>key===mode)[2];
-  matches=raw.filter(r=>test(r)&&(!needle||[r.unit,r.site,r.ref,r.issue,Vt[r.impact][0]].some(part=>String(part).toLowerCase().includes(needle))));
+  matches=raw.filter(r=>test(r)&&(!needle||[r.unit,r.site,r.ref,r.issue,Vt[r.impact][0],dutyLabel(r)].some(part=>String(part).toLowerCase().includes(needle))));
   for(const btn of c('.g-modes button'))btn.setAttribute('aria-pressed',String(btn.dataset.go===mode));
   F('#g-tally').textContent=matches.length+' of '+raw.length+(more?' loaded':'')+(open?' open':' past');
-  F('#g-results').innerHTML=matches.slice(0,shown).map((r,k)=>H('row'+k,`<div class="g-when">${urgent(r)?'Urgent':'Routine'} · ${shiftAge(r)}</div>`+qe(r),urgent(r)?'grow g-priority':'grow')).join('')||
+  F('#g-results').innerHTML=matches.slice(0,shown).map((r,k)=>H('row'+k,`<div class="g-when">${urgent(r)?'Urgent':'Routine'} · ${shiftAge(r)}</div>`+qe(r)+(r.handover?'<div class="gdutyline">'+V(dutyText(r))+'</div>':'')+(open&&needsCheck(r)?'<strong>'+V(chaseReason(r))+'</strong>':''),open&&needsCheck(r)?'grow g-priority':'grow')).join('')||
    (raw.length?`<div class="gpanel">No matches.${H('clear','Clear filters')}</div>`:`<div class="gpanel">${open?'No open reports.':'No past reports.'}${open&&!reportsOnly?H('codes','Manage QR codes'):''}</div>`);
   F('[data-go=more]').hidden=matches.length<=shown;
   F('.g-export').hidden=!matches.length||more||changed;
@@ -467,7 +513,7 @@ async function shiftInbox(auto=false,limit=500){
  <div class="gline"><b id="g-tally" role="status"></b>${H('reload',z('RefreshCw')+'Refresh','plain')}</div>
  <small>${open?'Urgent first, then oldest.':'Newest first.'} <span id="g-asof">${stamp}</span> UK time</small>
  ${changed?'<p role="alert">Reports changed while loading. Refresh before exporting.</p>':more?'<p role="alert">Partial list. Load all reports to check priority and export.</p>'+(limit<100050?H('load','Load more reports'):'Please contact support.') :''}
- ${open&&raw.some(needsCheck)?'<div class="gpanel" role="status"><b>Check before arrival</b><p>Check now includes urgent issues, new reports waiting 30 minutes and in-house work reported at least a day ago. Confirm who is covering each job. Contact your backup directly if needed.</p></div>':''}
+ ${open&&raw.some(needsCheck)?'<div class="gpanel" role="status"><b>Check before arrival</b><p>Check urgent and overdue work, reports open in house for a day, and new or unconfirmed jobs waiting 30 minutes. Contact your backup directly if needed.</p></div>':''}
  <div class="g-modes">${filters.map(([key,name,predicate])=>H(key,`${name}<strong>${raw.filter(predicate).length}</strong>`)).join('')}</div>
  <div class="gfind">${z('Search')}<input type="search" id="g-shift-search" data-tab="${$}" maxlength="120" autocomplete="off" aria-label="Search reports by site, unit, reference or keyword" placeholder="Unit, site, ref or keyword" value="${V(term)}"></div>
  <div class="g-export">${H('print',z('Printer')+'Print / PDF')}${H('csv',z('Download')+'CSV')}<small>Includes all matching reports. Keep guest details private.</small></div>
@@ -487,7 +533,12 @@ async function n(t=!1){if(ukOnly)return shiftInbox(t);let v=await h("inbox",{ope
    <small>${$==="open"?"Updates every 15 seconds while this inbox is open. ":""}${ukOnly?"Your team arranges all repairs.":"Only a manager can send a guest report to Property Care 360."}</small>`,S=>S.startsWith("row")?a(v[Number(S.slice(3))]):(J+=S==="next"?50:S==="prev"?-50:0,n()),$),t&&((x.closest(".gmodal")||document.scrollingElement).scrollTop=y),$==="open"&&(te=setInterval(()=>{!document.hidden&&!Y&&m(()=>n(!0))},15e3))}async function a(t,v=""){const urgentHelp=cornwall&&!ukOnly&&!I&&t.impact!=="routine"&&["new","internal"].includes(t.state)?`<div class="gwarning">For urgent help, call the Cornwall 24-hour line on <a class="cw-phone" href="tel:+447904404426">07904 404426</a>. Sending a report does not book a visit. Call-outs are by arrangement, subject to availability. We agree out-of-hours charges separately before attending.</div>`:"";let C=v==="forwarded",y=v?`<div class="gconfirm"><h3>${C?"Send this to Property Care 360?":v==="dismissed"?"Dismiss this report?":"Mark this resolved?"}</h3>
    <p>${C?"This creates a maintenance request for "+V(E(t.property)||t.unit)+". The description and any photo will go to the Commercial team. Your usual agreement applies.":"This moves it to History without contacting an engineer."}</p>
    ${H("yes",C?"Confirm and send":v==="dismissed"?"Confirm dismissal":"Confirm resolution","primary")}${H("no","Cancel","plain")}</div>`:["new","internal"].includes(t.state)?(ukOnly?"":H("forwarded",z("Send")+"Send to Property Care 360","primary"))+(t.state==="new"?H("internal",z("House")+"Handle in house"):H("resolved",z("Check")+"Mark resolved"))+H("dismissed","Dismiss report","plain"):t.job&&_?H("job","View job","primary"):"";if(p("Report details",`<section class="gpanel">${qe(t)}<div id="gimage"></div>${urgentHelp}
-   <p>Property on file<br><b>${V(E(t.property)||"Check property before sending")}</b></p>${y}</section>${H($,"Back to reports","plain")}`,async S=>{if(S==="job")return _(t.job);if(S==="no")return a(t);if(!["internal","yes"].includes(S))return a(t,S);let B=await h(S==="yes"?v:S,{id:t.id,previous:t.state}),[T,G]={internal:["Kept in house",ukOnly?"Arrange any repairs with your team, then mark the report resolved.":"Your team can handle this or send it on later. No job has been raised."],resolved:["Marked resolved","Closed without contacting an engineer."],dismissed:["Report dismissed","Moved to History. No job has been raised."],forwarded:["Sent to PC360","A maintenance request is now in the Commercial job queue."]}[B.state];p("Guest reports",`<section class="gpanel gsuccess"><span>${z("CheckCircle")}</span><h2>${T}</h2><p>${V(t.unit)} \xB7 ${V(t.ref)}</p><p>${G}</p>${B.state==="forwarded"?urgentHelp:""}${B.job&&_?H("job","View job","primary"):""}${H("open","Back to inbox")}</section>`,()=>_(B.job),"open")},$),t.picture&&!K){let S=F("#gimage"),B=X;S.textContent="Loading photo\u2026",h("photo",{id:t.id}).then(T=>{!K&&X===B&&(S.innerHTML=ue(T)||"Photo expired.")}).catch(()=>{S.textContent="Photo unavailable. Try reopening this report."})}}async function e(t){let v=await h("sites",{});if(!K){if($="codes",t&&v.find(C=>C.id===t))return i(v.find(C=>C.id===t));p("Site QR codes",`<div class="gpanel">${ukOnly?"<h2>Site and unit posters</h2><p>Create a site code first. Open it to print a shared poster or choose a unit to prefill its location.</p>":"<h2>One code per site</h2><p>Print the same code for every caravan or cottage at that site. Choose the names guests can see.</p>"}
+   <p>Property on file<br><b>${V(E(t.property)||"Check property before sending")}</b></p>${!v?dutyControl(t):''}${y}</section>${H($,"Back to reports","plain")}`,async S=>{if(ukOnly&&!reportsOnly&&S==='choose-duty')return handoverScreen(t);
+ if(ukOnly&&!reportsOnly&&S==='accept-duty'){
+   if(confirm('Has the person confirmed they have taken this job? This records your confirmation only.'))return saveDuty(t,{action:'confirm'});
+   return;
+ }
+ if(S==="job")return _(t.job);if(S==="no")return a(t);if(!["internal","yes"].includes(S))return a(t,S);let B=await h(S==="yes"?v:S,{id:t.id,previous:t.state}),[T,G]={internal:["Kept in house",ukOnly?"Arrange any repairs with your team, then mark the report resolved.":"Your team can handle this or send it on later. No job has been raised."],resolved:["Marked resolved","Closed without contacting an engineer."],dismissed:["Report dismissed","Moved to History. No job has been raised."],forwarded:["Sent to PC360","A maintenance request is now in the Commercial job queue."]}[B.state];p("Guest reports",`<section class="gpanel gsuccess"><span>${z("CheckCircle")}</span><h2>${T}</h2><p>${V(t.unit)} \xB7 ${V(t.ref)}</p><p>${G}</p>${B.state==="forwarded"?urgentHelp:""}${B.job&&_?H("job","View job","primary"):""}${H("open","Back to inbox")}</section>`,()=>_(B.job),"open")},$),t.picture&&!K){let S=F("#gimage"),B=X;S.textContent="Loading photo\u2026",h("photo",{id:t.id}).then(T=>{!K&&X===B&&(S.innerHTML=ue(T)||"Photo expired.")}).catch(()=>{S.textContent="Photo unavailable. Try reopening this report."})}}async function e(t){let v=await h("sites",{});if(!K){if($="codes",t&&v.find(C=>C.id===t))return i(v.find(C=>C.id===t));p("Site QR codes",`<div class="gpanel">${ukOnly?"<h2>Site and unit posters</h2><p>Create a site code first. Open it to print a shared poster or choose a unit to prefill its location.</p>":"<h2>One code per site</h2><p>Print the same code for every caravan or cottage at that site. Choose the names guests can see.</p>"}
    ${v.map((C,y)=>H("code"+y,`${z("QrCode")}<span>${V(C.name)}<small>${C.units.length} locations \xB7 ${C.ready===!1?"Needs attention":C.active?"Active":"Paused"}</small></span>`,"glink")).join("")}
    ${H("create",z("Plus")+"New site code","primary")}</div>`,C=>C==="create"?f():i(v[+C.slice(4)]),"codes")}}function i(t,v=!1){let C=I&&(t.name!=="Porth Bay Holiday Park"||t.version!==1||t.token!=="trial"),siteURL=L+"#"+t.token,y=siteURL,S=Xt(y),B=S.toDataURL(),unitName="";
  const chooseUnit=ukOnly&&!I&&!v&&t.active&&t.ready!==false&&t.units.length>0;
@@ -779,6 +830,7 @@ function f(t){if(ukOnly&&j.length>100)return largePicker(t);let v=new Map(t?.uni
 .g360 .g-shift .g-modes [data-go=urgent][aria-pressed=true]{background:#963c1c;color:white;border-color:#963c1c}
 .g360 .g-shift .g-export{grid-template-columns:1.4fr 1fr;grid-auto-flow:row}
 .g360 .g-export small{grid-column:1/-1;font-size:.8rem}
+.g360 .g-duty{border-top:1px solid var(--edge);margin:12px 0;padding:10px 0}.g360 .g-duty label,.g360 .g-duty select{display:block;width:100%;font:inherit;margin:8px 0}.g360 .g-duty select{padding:10px;color:var(--ink);border:1px solid #94b4ae;border-radius:9px;background:white}.g360 .gdutyline{margin:8px 0;font-size:.9rem;line-height:1.5}
 .g360 .g-shift .g-when{font-size:.86rem;font-weight:800;margin-bottom:8px;color:var(--dim)}
 .g360 .g-shift .g-priority{border-left:5px solid #b04924}
 .g360 .g-shift .g-priority .g-when,.g360 .g-priority .gtype{color:#973b18}
@@ -1162,7 +1214,7 @@ async function openUK(){
  if(live){
   currentProperties=rows.filter(x=>covered.has(x.id));
   $('#uk-title').textContent='Guest reports and QR codes';
-  $('#uk-inbox').append(make('p','Create a site in QR codes. Try one routine report with your team before putting up posters. Match the reference in your inbox, agree who owns the repair and mark it resolved after checking the work.'));
+  $('#uk-inbox').append(make('p','Create a site in QR codes. Try one routine report with your team before putting up posters. Open the matching reference and choose Record handover. Contact your team directly. Record acceptance and mark the report resolved after checking the work.'));
   guestInbox?.activate();
  }else {
   $('#uk-title').textContent=status.trial_available?'Choose how to start':'Review your subscription';
