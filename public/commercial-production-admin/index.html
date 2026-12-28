@@ -233,6 +233,8 @@ body.pc360-customer #account:has(.uk-wait)>#logout{display:inline-flex}
 #uk-desk .uk-grid{margin:16px 0;align-items:flex-end}
 #uk-desk .uk-grid>*{flex:1 1 190px;min-width:0;margin:0}
 #uk-desk textarea{width:100%;box-sizing:border-box;font:inherit;padding:10px;border-radius:10px;border:1px solid #a5bcb9}
+#uk-trial{background:#eef8f5;color:#133f41;border:1px solid #afdbcf;padding:16px;border-radius:16px;margin:16px 0}
+#uk-trial h3{margin:0 0 8px}#uk-trial label,#uk-trial small,#uk-trial button{display:block;margin:12px 0;line-height:1.5}#uk-trial button:last-child{margin-bottom:0}#uk-trial[hidden],#uk-payment[hidden],#uk-trial button[hidden]{display:none!important}
 #uk-desk #uk-note,#uk-preview,#uk-confirmation{background:#e7f6f2;color:#124c4b;padding:12px;border-radius:12px}
 #uk-desk #uk-feedback:empty {display:none}
 #uk-desk #uk-feedback{font-weight:600;color:#814813}
@@ -288,9 +290,10 @@ a.cw-phone:focus-visible{outline:3px solid #087f75;outline-offset:3px}
     <label>Unit names<textarea id="uk-names" rows="5" required maxlength="15200" placeholder="Lodge 1&#10;Lodge 2"></textarea></label>
     <p id="uk-preview" role="status"></p>
     <p id="uk-enquire"><a href="https://commercial.propertycare360.co.uk/large-portfolios.html?plan=uk" target="_blank" rel="noopener noreferrer">Managing 100+ properties? Request a tailored quote</a></p>
-    <button>Save units and review payment</button><p><small>Check the names before saving. No payment is taken at this step.</small></p>
+    <button>Save units and see options</button><p><small>Check the names first. Saving does not start a trial or take payment.</small></p>
   </form>
   <p id="uk-feedback" role="status" tabindex="-1"></p>
+  <section id="uk-trial" aria-live="polite" hidden></section>
   <div id="uk-inbox"></div>
   <details id="uk-list" hidden><summary></summary><ol></ol></details>
   <div id="uk-payment"></div>
@@ -372,6 +375,7 @@ a.cw-phone:focus-visible{outline:3px solid #087f75;outline-offset:3px}
 const shiftTime=new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/London'});
 const urgent=r=>r.impact!=='routine';
 const shiftStamp=value=>shiftTime.format(new Date(value));
+function needsCheck(r){return urgent(r)||(r.state==='new'?Date.now()-Date.parse(r.created)>=30*60000:Date.now()-Date.parse(r.created)>=86400000)}
 function shiftAge(r){
  const minutes=Math.max(0,Math.floor((Date.now()-Date.parse(r.created))/60000));
  return minutes<1?'Just now':minutes<60?minutes+' min ago':minutes<1440?Math.floor(minutes/60)+' hr ago':Math.floor(minutes/1440)+'d ago';
@@ -381,8 +385,8 @@ function saveList(rows,open){
   const field=String(value??'').replace(/[\u0000-\u001f\u007f-\u009f]/g,' ').replace(/"/g,'""');
   return '"'+(/^[\s\p{Cf}]*[=+\-@＝＋－＠]/u.test(field)?"'":"")+field+'"';
  }
- const sheet=[['Site','Unit','Reference','Reported (UK)','Priority','Issue type','Status','Description'],
- ...rows.map(r=>[r.site,r.unit,r.ref,shiftStamp(r.created),urgent(r)?'Urgent':'Routine',Vt[r.impact][0],Wt[r.state],r.issue])];
+ const sheet=[['Site','Unit','Reference','Reported (UK)','Priority','Issue type','Status','Description',...(open?['Check now','Assigned to','Due by','Checked by']:[])],
+ ...rows.map(r=>[r.site,r.unit,r.ref,shiftStamp(r.created),urgent(r)?'Urgent':'Routine',Vt[r.impact][0],Wt[r.state],r.issue,...(open?[needsCheck(r)?'Yes':'','', '', '']:[])])];
  const link=document.createElement('a');
  link.href=URL.createObjectURL(new Blob(['\ufeff',sheet.map(line=>line.map(safe).join(',')).join('\r\n')+'\r\n'],{type:'text/csv;charset=utf-8'}));
  link.download='PC360-'+(open?'changeover':'history')+'-'+new Date().toISOString().slice(0,10)+'.csv';
@@ -419,7 +423,7 @@ async function shiftInbox(auto=false,limit=500){
  }
  const prior=F('#g-shift-search');
  const stamp=shiftStamp(Date.now());
- const signature=JSON.stringify([raw,more,changed,open]);
+ const signature=JSON.stringify([raw,more,changed,open,Math.floor(Date.now()/60000)]);
  if(auto&&ee===signature&&prior){
   F('#g-asof').textContent=stamp;
   return;
@@ -430,7 +434,7 @@ async function shiftInbox(auto=false,limit=500){
  let term=restore?prior.value:'',mode=restore?F('.g-modes [aria-pressed=true]')?.dataset.go||'all':'all',shown=restore?Math.max(40,c('#g-results .grow').length):40;
  ee=signature;
  raw.sort((u,v)=>(open?(urgent(v)-urgent(u))||(Date.parse(u.created)-Date.parse(v.created)):Date.parse(v.created)-Date.parse(u.created))||String(u.ref).localeCompare(String(v.ref)));
- const filters=open?[['all','All',()=>true],['urgent','Urgent',urgent],['new','New',r=>r.state==='new'],['internal','In house',r=>r.state==='internal']]:[['all','All',()=>true],['resolved','Resolved',r=>r.state==='resolved'],['dismissed','Dismissed',r=>r.state==='dismissed']];
+ const filters=open?[['all','All',()=>true],['urgent','Urgent',urgent],['chase','Check now',needsCheck],['new','New',r=>r.state==='new'],['internal','In house',r=>r.state==='internal']]:[['all','All',()=>true],['resolved','Resolved',r=>r.state==='resolved'],['dismissed','Dismissed',r=>r.state==='dismissed']];
  let matches=[];
  function draw(){
   const needle=F('#g-shift-search').value.toLowerCase().trim();
@@ -463,6 +467,7 @@ async function shiftInbox(auto=false,limit=500){
  <div class="gline"><b id="g-tally" role="status"></b>${H('reload',z('RefreshCw')+'Refresh','plain')}</div>
  <small>${open?'Urgent first, then oldest.':'Newest first.'} <span id="g-asof">${stamp}</span> UK time</small>
  ${changed?'<p role="alert">Reports changed while loading. Refresh before exporting.</p>':more?'<p role="alert">Partial list. Load all reports to check priority and export.</p>'+(limit<100050?H('load','Load more reports'):'Please contact support.') :''}
+ ${open&&raw.some(needsCheck)?'<div class="gpanel" role="status"><b>Check before arrival</b><p>Check now includes urgent issues, new reports waiting 30 minutes and in-house work reported at least a day ago. Confirm who is covering each job. Contact your backup directly if needed.</p></div>':''}
  <div class="g-modes">${filters.map(([key,name,predicate])=>H(key,`${name}<strong>${raw.filter(predicate).length}</strong>`)).join('')}</div>
  <div class="gfind">${z('Search')}<input type="search" id="g-shift-search" data-tab="${$}" maxlength="120" autocomplete="off" aria-label="Search reports by site, unit, reference or keyword" placeholder="Unit, site, ref or keyword" value="${V(term)}"></div>
  <div class="g-export">${H('print',z('Printer')+'Print / PDF')}${H('csv',z('Download')+'CSV')}<small>Includes all matching reports. Keep guest details private.</small></div>
@@ -888,7 +893,7 @@ function ukEntrySummary(){
  $('#incoming-estimate').hidden=false;
  $('#incoming-estimate-heading').textContent='Your software plan';$('#incoming-estimate-review').nextElementSibling.hidden=true;
  $('#incoming-estimate-details').textContent=ukCount+(ukCount===1?' unit · ':' units · ')+ukPrice(ukCount);
- $('#incoming-estimate-review').textContent='For UK businesses. Confirm your email, set up the unit list and review before paying.';
+ $('#incoming-estimate-review').textContent='New UK software customers can try 14 days free. No card or automatic charge. Confirm your email, save your units, then choose the trial. Prices above apply only if you subscribe.';
  $('#clear-incoming-estimate').hidden=true;
  $('#customer-registration p').textContent='Use at least 12 characters. Confirm your email, then sign in to set up your business.';
  // Keep the quote when a visitor checks the privacy notice before registering.
@@ -924,8 +929,8 @@ function setAgreement(n){
  qty.readOnly=!!n;qty.min=String(n||1);qty.max=String(n||100);
  if(n)qty.value=n;
  $('#uk-names').maxLength=n?120000:15200;$('#uk-enquire').hidden=!!n;
- $('#uk-sites button:not([type])').textContent=n?'Save '+n.toLocaleString('en-GB')+' units':'Save units and review payment';
- $('#uk-sites small').textContent=n?'Use a unique public name for every unit. For multiple parks, include the site in the name. Check the full list before saving.':'Check the names before saving. No payment is taken at this step.';
+ $('#uk-sites button:not([type])').textContent=n?'Save '+n.toLocaleString('en-GB')+' units':'Save units and see options';
+ $('#uk-sites small').textContent=n?'Use a unique public name for every unit. For multiple parks, include the site in the name. Check the full list before saving.':'Check the names first. Saving does not start a trial or take payment.';
  $('#uk-list-pages')?.remove();
 }
 async function ukRecords(org,rev){
@@ -969,7 +974,71 @@ function ukLargeList(rows){
  draw();
 }
 
+let ukTrialClock;
+function resetTrial(){
+ clearTimeout(ukTrialClock);
+ $('#uk-trial').hidden=true;
+ $('#uk-trial').replaceChildren();
+ $('#uk-payment').hidden=false;
+}
+function showTrial(status,org,rev,active){
+ const box=$('#uk-trial'),pay=$('#uk-payment');
+ if(ukAgreement||status.paid||(!status.trial_available&&!status.trial_until))return;
+ const expiry=Date.parse(status.trial_until),remaining=expiry-Date.parse(status.server_time);
+ const eligible=status.trial_available===true&&!status.trial_until;
+ const date=Number.isFinite(expiry)?new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/London'}).format(expiry)+' UK time':'';
+ box.hidden=false;
+ const tag=make('h3',eligible?'Try it free for 14 days':active?'Free trial · ends '+date:'Trial access has stopped');
+ tag.tabIndex=-1;box.append(tag);
+ if(eligible){
+  box.append(make('p','No card, no automatic payment. The 14 days start when you press the button below. New reports stop at expiry unless you choose to subscribe.'));
+  const label=make('label',''),accept=make('input',''),terms=make('a','free trial terms');
+  accept.type='checkbox';accept.id='uk-trial-accept';
+  terms.href='https://commercial.propertycare360.co.uk/software.html#trial';
+  terms.target='_blank';terms.rel='noopener noreferrer';
+  label.append(accept,' I’m authorised to accept the ',terms,' for this business. Our team will check reports and provide guests with a direct contact.');
+  const start=make('button','Start my free 14 days');start.id='uk-start-trial';start.type='button';
+  start.onclick=()=>{
+   if(busy||billingBusy||!ukCurrent(org,rev)||!start.isConnected)return;
+   if(!accept.checked){ukError('Accept the free trial terms first.');accept.focus();return}
+   $('#uk-feedback').textContent='Checking your trial…';
+   run(async()=>{
+    try{await call('pc360_start_software_trial',{p_org:org,p_terms:'uk-trial-2026-12-28-v1'})}
+    catch{if(ukCurrent(org,rev))ukError('Trial not confirmed. Refresh to check access. This button never takes payment.');return}
+    if(!ukCurrent(org,rev))return;
+    await openUK();
+    if(ukCurrent(org,rev))($('#uk-trial h3')||$('#uk-title')).focus();
+   });
+  };
+  box.append(label,start);
+ }else if(active){
+  const days=Math.ceil(remaining/86400000);
+  box.append(make('p', (days<=2?'Ending soon. ':'')+'Your trial stops automatically. No payment will be taken. Keep direct contact details beside every code.'));
+  const refresh=()=>{
+   if(!ukCurrent(org,rev)||!tag.isConnected)return;
+   if(busy||billingBusy){ukTrialClock=setTimeout(refresh,3000);return}
+   tag.textContent='Checking access…';run(openUK);
+  };
+  if(Number.isFinite(remaining))ukTrialClock=setTimeout(refresh,Math.max(1500,remaining+500));
+ }else{
+  box.append(make('p','New QR reports are paused. Remove or cover printed codes and use direct contact. You can still review and export reports. No trial charge or automatic renewal.'));
+ }
+ if((eligible||active)&&!billingReturn){
+  pay.hidden=true;
+  const upgrade=make('button',eligible?'See paid plan instead':'Review paid plan');
+  upgrade.type='button';upgrade.className='secondary';upgrade.id='uk-paid-choice';
+  upgrade.setAttribute('aria-controls','uk-payment');upgrade.setAttribute('aria-expanded','false');
+  upgrade.onclick=()=>{
+   if(!ukCurrent(org,rev)||!upgrade.isConnected||busy||billingBusy)return;
+   pay.hidden=false;upgrade.setAttribute('aria-expanded','true');upgrade.hidden=true;
+   $('#billing-heading').tabIndex=-1;$('#billing-heading').focus();
+  };
+  box.append(make('small','Optional subscription · '+ukPrice(currentProperties.length)+' Only a separate checkout starts the paid term.'),upgrade);
+ }
+}
+
 function resetUK(){
+ resetTrial();
  setAgreement(0);
  clearTimeout(ukTimer);localQR=false;$('#local-qr-message').hidden=true;ukActive=false;ukRetained=false;ukChoicePending=false;
  $('#owner-portfolio').classList.remove('uk-mode','uk-wait','cw-managed');
@@ -1086,14 +1155,19 @@ async function openUK(){
   }
   $('#uk-list ol').append(li);
  }
- const covered=new Set(status.covered_properties||[]);
- const live=status.paid===true&&covered.size&&rows.some(p=>covered.has(p.id));
+ const trial=status.paid===false&&status.trial_active===true&&status.qr_access===true&&Array.isArray(status.trial_properties)&&status.trial_properties.length>0;
+ const covered=new Set((trial?status.trial_properties:status.covered_properties)||[]);
+ const live=(trial||status.paid===true)&&covered.size&&rows.some(p=>covered.has(p.id));
+ showTrial(status,org,rev,trial&&live);
  if(live){
   currentProperties=rows.filter(x=>covered.has(x.id));
   $('#uk-title').textContent='Guest reports and QR codes';
-  $('#uk-inbox').append(make('p','Open QR codes to create a site, then print a shared poster or one for each unit. Check the changeover list for urgent reports, hand work to your team and mark repairs resolved.'));
+  $('#uk-inbox').append(make('p','Create a site in QR codes. Try one routine report with your team before putting up posters. Match the reference in your inbox, agree who owns the repair and mark it resolved after checking the work.'));
   guestInbox?.activate();
- }else $('#uk-title').textContent='Review your subscription';
+ }else {
+  $('#uk-title').textContent=status.trial_available?'Choose how to start':'Review your subscription';
+  if(status.trial_until){ukRetained=true;guestInbox?.activate()}
+ }
  if(ukAgreement)return true;
  if(plan&&plan.plan==='essential'&&!plan.service&&plan.calls===0&&!plan.grouped&&!plan.review){
   membershipSelection=plan;membershipSaved=true;
@@ -1102,11 +1176,16 @@ async function openUK(){
  await refreshBillingStatus();
  if(!ukCurrent(org,rev))return true;
  // A payment can lapse between the covered-units read and the billing read.
- if(live&&billingState?.membership_active===false){
+ if(billingState?.membership_active||['pending','open','processing','reconciliation_required'].includes(billingState?.checkout_status)){
+  $('#uk-payment').hidden=false;
+  if($('#uk-paid-choice'))$('#uk-paid-choice').hidden=true;
+  if(billingState?.membership_active||status.trial_available)$('#uk-trial').hidden=true;
+ }
+ if(live&&!trial&&billingState?.membership_active===false){
   guestInbox?.reset();$('#uk-inbox').replaceChildren($('#guest-open'));
   $('#uk-title').textContent='Review your subscription';
  }
- if(['past_due','unpaid','canceled','paused'].includes(billingState?.subscription_status)){
+ if(!trial&&!ukRetained&&['past_due','unpaid','canceled','paused'].includes(billingState?.subscription_status)){
   ukRetained=true;
   $('#uk-inbox').append(make('p','Review or export existing reports. New QR reports require an active subscription.'));
   guestInbox?.activate();
