@@ -115,6 +115,8 @@ details p{padding:0 0 8px}
 dl{margin:0}
 dl div{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--pc-line);padding:8px 0;font-size:.89rem}
 dd{font-weight:730;margin:0}
+#trial{padding:clamp(18px,4vw,36px);margin:28px 0;background:#e7f5f0;color:var(--pc-navy);border-radius:20px;line-height:1.6}
+#trial h2{font-size:clamp(1.45rem,3vw,2rem);margin:10px 0}#trial p{margin:12px 0;max-width:83ch}#trial a{color:#07524f;font-weight:700}
 #help{padding:48px 0;display:grid;grid-template-columns:.8fr 1.2fr;gap:32px}
 #help h2{margin:.6rem 0 1.25rem}
 #help .side{font-size:.94rem;max-width:32ch}
@@ -134,7 +136,7 @@ footer a{color:#e1f4f0;padding:11px 0}
 @media(max-width:440px){.handover-resource .resource-download{width:100%}}
 @media print{
  body:has(#handover:not([hidden])){background:white;color:#132d3f}
- body:has(#handover:not([hidden])) :is(header,footer,.pcbrand-skip,#price,#help,#free-handover,.intro,.topline,.stage,#ticket,#demo-price,#next,#reset,#tools){display:none!important}
+ body:has(#handover:not([hidden])) :is(header,footer,.pcbrand-skip,#price,#help,#trial,#free-handover,.intro,.topline,.stage,#ticket,#demo-price,#next,#reset,#tools){display:none!important}
  body:has(#handover:not([hidden])) :is(main,.hero,.trial,.deck,#handover){display:block;width:100%;max-width:none;border:none;margin:0;padding:0;box-shadow:none;background:white}
  #handover #print-only{display:block;padding:0 0 16px;font-weight:700;font-size:1.15rem}
  #handover li{break-inside:avoid}
@@ -155,8 +157,8 @@ footer a{color:#e1f4f0;padding:11px 0}
 <p class="eyebrow">UK software for holiday parks &amp; lets</p>
 <h1 id="title">See what needs fixing <span>before check-in.</span></h1>
 <p class="lead">Guests and staff scan a QR code in their lodge and report a fault with an optional photo. Your manager gets an email and can print a changeover list with urgent repairs first.</p>
-<div class="route"><a class="btn" href="#price">Check your price <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v17m-7-7 7 7 7-7"/></svg></a><p><b>From £14.99/month</b> 12 months, paid monthly</p></div>
-<p class="scope">You choose and pay your own contractors. Software only, with no visits, servicing, call-outs or emergency monitoring.</p>
+<div class="route"><a class="btn" href="#price">Try 14 days free <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v17m-7-7 7 7 7-7"/></svg></a><p><b>No card required</b> No automatic charge</p></div>
+<p class="scope">For new UK software customers with 1–100 units. Paid plans from £14.99/month for 12 months. You choose and pay your own contractors. Software only, with no visits, servicing, call-outs or emergency monitoring.</p>
 </div>
 <article class="trial" id="demo" aria-label="Interactive sample report">
 <div class="topline"><h2 style="font-size:.93rem;letter-spacing:0">Try the demo</h2><small>Sample only. Nothing is sent.</small></div>
@@ -209,7 +211,7 @@ footer a{color:#e1f4f0;padding:11px 0}
 <section id="price" tabindex="-1" aria-labelledby="cost-title">
 <div>
 <p class="eyebrow">Essential · UK software</p>
-<h2 id="cost-title">Price your portfolio</h2>
+<h2 id="cost-title">Try your own units free for 14 days</h2>
 <p class="guide">Count each lodge, caravan, flat or cottage you want people to select when they report a fault.</p>
 <label for="units">How many properties? (1–100)</label>
 <div class="step">
@@ -229,13 +231,13 @@ footer a{color:#e1f4f0;padding:11px 0}
 </div>
 <div id="cost">
 <div aria-live="polite" aria-atomic="true">
-<h3 id="portfolio">Your total</h3>
+<h3 id="portfolio">Optional subscription</h3>
 <div><strong id="monthly">—</strong><span id="period"> per month</span></div>
 <p id="initial" class="total">12 monthly payments</p>
 </div>
 <p id="standard-terms">No VAT is added. After 12 months, the subscription continues monthly with 30 days’ written notice to end it. <a href="/software-terms.html">Read the software terms</a>.</p>
-<a class="btn" id="continue" aria-disabled="true" role="link">Continue to setup</a>
-<p id="standard-steps" class="small">Confirm your email, name your properties and review the price before paying through Stripe. No payment is taken here.</p>
+<a class="btn" id="continue" aria-disabled="true" role="link">Set up my free trial</a>
+<p id="standard-steps" class="small">Confirm your email, save your units and press “Start my free 14 days”. No card or automatic subscription. <a href="#trial">Read the free trial terms</a>.</p>
 <div id="quote-actions" hidden>
 <button type="button" id="copy-quote">Copy quote for a colleague</button>
 <a id="ask-setup">Email Adam about setup</a>
@@ -244,12 +246,21 @@ footer a{color:#e1f4f0;padding:11px 0}
 <textarea id="manual-quote" aria-label="Quote to copy" readonly hidden></textarea>
 </div>
 </section>
+<section id="trial" aria-labelledby="trial-heading" tabindex="-1">
+<p class="eyebrow">UK software · Free trial terms</p>
+<h2 id="trial-heading">What happens during the 14 days?</h2>
+<p><b>Try a real handover.</b> Create a QR code, submit a routine test and check that the same reference appears in your manager inbox. Agree who will handle it, then check the work and mark it resolved.</p>
+<p><b>Starting the trial.</b> One free trial per new business and registering manager, for 1–100 listed units. Your 14 days (336 hours) start when you accept these terms and start the trial in the portal. That screen shows your end time. No card, payment or cancellation is required.</p>
+<p><b>Your team runs the site.</b> You arrange all repairs. There is no emergency monitoring or attendance. Keep checking the portal and display direct contact details beside every code. Use neutral unit names and keep personal details out of reports and photos. The <a href="/software-terms.html#data">data and privacy arrangements</a> apply during the trial, with your business controlling site reports.</p>
+<p><b>When access ends.</b> New QR reports stop automatically. Cover or remove posters. You can still review and export existing reports subject to retention limits. To keep using the codes, choose a paid plan on the same account. Only a separate subscription checkout starts the paid term of 12 months, billed monthly, and replaces any remaining trial time.</p>
+<small>Trial version uk-trial-2026-12-28-v1 · 28 December 2026 · <a href="#price">Choose your units</a></small>
+</section>
 <section id="help" aria-labelledby="questions">
 <div><p class="eyebrow">Before you start</p><h2 id="questions">Using the software</h2>
 <p class="side">Need someone to attend in Cornwall? <a href="/pricing.html">Compare local maintenance plans</a>.<br>For software questions, <a href="mailto:adamglover561@gmail.com?subject=UK%20software%20enquiry">email us</a>.</p></div>
 <div>
 <details><summary>Do I have to type every property name?</summary><p>No. For numbered units, enter a name such as Lodge and choose “Fill numbered names” to create Lodge 1, Lodge 2 and so on. For individual names, paste a list with one name per line. Check the names before saving and keep guest details out of the list.</p></details>
-<details><summary>How do I get my site QR code?</summary><p>Once your subscription is active, open Guest reports &amp; QR codes. Choose the properties to include and give each a public name. Print one poster for the whole site or choose a unit to prefill its name. Guests can correct the location before sending. Anyone with the code can see your list of public names, so leave out private details.</p></details>
+<details><summary>How do I get my site QR code?</summary><p>Once your free trial or paid subscription is active, open Guest reports &amp; QR codes. Choose the properties to include and give each a public name. Print one poster for the whole site or choose a unit to prefill its name. Guests can correct the location before sending. Anyone with the code can see your list of public names, so leave out private details.</p></details>
 <details><summary>Do guests or staff need an account?</summary><p>No. They scan the code on their phone, check the location and describe the issue. They can also add a photo. Only your business manager needs dashboard access to handle reports.</p></details>
 <details><summary>What can I hand over at changeover?</summary><p>Your manager can search open reports by unit or reference and see urgent issues first. Print the list for the team, save it as a PDF using your browser’s print menu or download a CSV for a spreadsheet. Mark a repair resolved when the work is done to take it off the list.</p></details>
 <details><summary>Who gets the alert and arranges repairs?</summary><p>The manager who last saved the site code receives the email alert. Your manager reviews the report, contacts your own contractor directly and marks it resolved when the work is done. Resolved reports appear in History. The software does not alert or book a Property Care 360 engineer.</p></details>
@@ -402,11 +413,11 @@ footer a{color:#e1f4f0;padding:11px 0}
     get('unit-error').hidden = !!n;
     get('minus').disabled = n <= 1;
     get('plus').disabled = !n || n >= 100;
-    get('portfolio').textContent = n ? label : 'Your total';
+    get('portfolio').textContent = n ? 'Optional subscription · '+label : 'Optional subscription';
     get('monthly').textContent = n ? money(monthly(n)) : '—';
     get('period').hidden = !n;
     get('initial').textContent = n ? money(monthly(n)*12) + ' over the first 12 months' : 'Check your property count';
-    cta.textContent = large ? 'Enquire about '+raw+' properties' : 'Continue to setup';
+    cta.textContent = large ? 'Enquire about '+raw+' properties' : 'Set up my free trial';
     get('standard-terms').hidden = get('standard-steps').hidden = large;
     if (large) {
       get('portfolio').textContent = raw+' properties';
@@ -434,9 +445,10 @@ footer a{color:#e1f4f0;padding:11px 0}
       'Property Care 360 Commercial | UK fault reporting',
       price + ' (' + money(monthly(n)*12) + ' for the first 12 months). No VAT added.',
       'Initial 12-month term, then monthly. Give 30 days’ written notice to end at the end of the initial term or later.',
+      'New UK software customers can try 14 days free. No card required. The trial ends automatically.',
       'Guests and staff scan a QR code to report issues. Your team manages repairs. Software only. No visits or emergency monitoring.',
       'Try the demo: ' + base + '#demo',
-      'Review the price: ' + base + '#price',
+      'Set up the free trial or review the price: ' + base + '#price',
       'Terms: https://commercial.propertycare360.co.uk/software-terms.html'
     ].join('\n');
     get('ask-setup').href = 'mailto:adamglover561@gmail.com?subject=' +
